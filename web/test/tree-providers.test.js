@@ -193,6 +193,12 @@ describe("commands that do not apply", () => {
         // The commands pane: tree commands act on the current item
         const commands = host.querySelector("commands-pane");
         await commands.updateComplete;
+        // Groups start folded: open the Navigation pane group
+        const groups = [...commands.renderRoot.querySelectorAll("button.group")];
+        expect(groups.every((g) => g.getAttribute("aria-expanded") === "false")).to.be.true;
+        expect(commands.renderRoot.querySelector("button.command")).to.be.null;
+        groups.find((g) => g.textContent.trim() === "Navigation pane").click();
+        await commands.updateComplete;
         const del = [...commands.renderRoot.querySelectorAll("button.command")].find((b) => b.textContent.includes("Delete") && !b.textContent.includes("cells"));
         expect(del.getAttribute("aria-disabled")).to.equal("true");
         expect(del.title).to.equal("a reference");

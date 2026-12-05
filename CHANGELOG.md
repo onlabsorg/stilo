@@ -4,6 +4,11 @@ All notable changes to Stilo are listed here, newest first. Versions follow
 [semantic versioning](https://semver.org/); before 1.0, any version may
 change the interfaces.
 
+## Unreleased
+
+- **The groups of the commands pane start folded**: a click on a group's
+  heading shows its commands, another click hides them again.
+
 ## 0.11.0 — 2026-11-27
 
 - **Folders in the navigation pane start folded**, at every level: opening

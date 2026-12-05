@@ -31,7 +31,8 @@ copied, sent, compared and kept like any other file.
 Try it:
 
 - Press **F1**: the commands pane opens on the right, with every command and
-  its keys. Press **F1** again to close it.
+  its keys, by group. Click a group's heading to show its commands. Press
+  **F1** again to close it.
 - Press **Ctrl+B** to hide the navigation pane, and again to show it.
 - Press **Alt+T** to switch between the dark and the light theme.
 

@@ -682,6 +682,9 @@ accept are not part of Stilo.
 - 2026-11-27: **0.11.0 released**: tagged `v0.11.0`, published on PyPI and
   npm, with the changes of 2026-11-27 above (folders start folded, and a
   packed package opens its index with a click).
+- 2026-12-05: **the groups of the commands pane start folded**: a click
+  on a group's heading shows its commands. The tutorial's first lesson
+  says how.
 
 ## Known limitations
 

@@ -367,6 +367,9 @@ describe("the commands pane's Extensions group", () => {
             await stilo.extensions.activate({ id: "broken", apiVersion: "2", activate() {} });
             await pane.updateComplete;
             expect(pane.renderRoot.querySelector("h3.extensions")).to.exist;
+            expect(pane.renderRoot.querySelector(".extension")).to.be.null;
+            pane.renderRoot.querySelector("h3.extensions button").click();
+            await pane.updateComplete;
             const rows = [...pane.renderRoot.querySelectorAll(".extension")];
             expect(rows.map((r) => r.textContent.trim())).to.deep.equal(["word-count", "broken: not activated"]);
             expect(rows[1].title).to.contain("API version 2");

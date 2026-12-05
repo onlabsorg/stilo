@@ -17,7 +17,7 @@ its own page: [The editor](editor.md).*
 | `src/components/context-menu.js` | `<context-menu>`: a menu at a point of the window |
 | `src/components/move-dialog.js` | `<move-dialog>`: Move to…, choosing a folder       |
 | `src/components/stilo-dialog.js` | `<stilo-dialog>`: a modal dialog (the `ui` service's `dialog`, `confirm`, `prompt`) |
-| `src/components/commands-pane.js` | `<commands-pane>`: the command list, by group, foldable; the Extensions group |
+| `src/components/commands-pane.js` | `<commands-pane>`: the command list, by group, foldable (folded at first); the Extensions group |
 | `src/components/comments-pane.js` | `<comments-pane>`: the comments of each line (`comments`) |
 | `src/components/errors-pane.js` | `<errors-pane>`: the errors of the document (`errors`) |
 | `src/components/shared.js`     | Shared styles (`base`) and icons for the components |

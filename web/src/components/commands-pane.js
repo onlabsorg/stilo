@@ -4,7 +4,7 @@ import { closeIcon, chevronIcon } from "../icons.js";
 import { StiloController } from "../core/context.js";
 import { formatKeys } from "../core/keys.js";
 
-/** The key of the Extensions group among the folded ones, apart from the
+/** The key of the Extensions group among the open ones, apart from the
  * commands' groups, which may have any name. */
 const EXTENSIONS = Symbol("extensions");
 
@@ -13,7 +13,7 @@ const EXTENSIONS = Symbol("extensions");
  * shortcut from the `keys` service. A click runs it. A command that does
  * not apply now (`enabled`) is greyed out, with the reason as hover text.
  *
- * Groups fold and unfold on a click on their heading.
+ * Groups start folded, and fold and unfold on a click on their heading.
  *
  * Its close button closes the right pane (`ui`).
  *
@@ -23,7 +23,7 @@ const EXTENSIONS = Symbol("extensions");
  */
 export class CommandsPane extends LitElement {
     static properties = {
-        _collapsed: { state: true },
+        _expanded: { state: true },
     };
 
     static styles = [
@@ -121,18 +121,18 @@ export class CommandsPane extends LitElement {
 
     constructor() {
         super();
-        this._collapsed = new Set();
+        this._expanded = new Set();
         this._stilo = new StiloController(this, (stilo) => [stilo.commands, stilo.keys, stilo.extensions, stilo.document, stilo.tree]);
     }
 
     _toggle(group) {
-        const collapsed = new Set(this._collapsed);
-        collapsed.has(group) ? collapsed.delete(group) : collapsed.add(group);
-        this._collapsed = collapsed;
+        const expanded = new Set(this._expanded);
+        expanded.has(group) ? expanded.delete(group) : expanded.add(group);
+        this._expanded = expanded;
     }
 
     _renderGroup(group, list) {
-        const open = !this._collapsed.has(group);
+        const open = this._expanded.has(group);
         return html`<h3>
                 <button class="group" aria-expanded=${open} @click=${() => this._toggle(group)}>
                     <span class="chevron ${open ? "open" : ""}">${chevronIcon}</span>${group}
@@ -159,7 +159,7 @@ export class CommandsPane extends LitElement {
         const active = extensions?.list() ?? [];
         const failed = extensions?.failures ?? [];
         if (!active.length && !failed.length) return "";
-        const open = !this._collapsed.has(EXTENSIONS);
+        const open = this._expanded.has(EXTENSIONS);
         return html`<h3 class="extensions">
                 <button class="group" aria-expanded=${open} @click=${() => this._toggle(EXTENSIONS)}>
                     <span class="chevron ${open ? "open" : ""}">${chevronIcon}</span>Extensions
