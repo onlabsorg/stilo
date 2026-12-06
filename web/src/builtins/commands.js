@@ -29,6 +29,7 @@ const can = (capability, reason) => (stilo) => stilo.info.has(capability) || rea
 const canMove = can("move", "the server cannot move items");
 const canUpload = can("upload", "the server does not take uploaded files");
 const canFolders = can("folders", "the server cannot create or delete folders");
+const canHome = can("home", "the server has no package home");
 /** Deleting a folder needs `folders`, a file only `files`. */
 const canDelete = (stilo, { node } = {}) => ((node ?? stilo.tree.target)?.type === "folder" ? canFolders(stilo) : true);
 
@@ -133,7 +134,8 @@ export const definitions = [
     treeCommand("tree-rename", "Rename", "F2", files.rename, all(canMove, itemUnlocked)),
     treeCommand("tree-duplicate", "Duplicate", "", files.duplicate, besideWritable),
     treeCommand("tree-move", "Move to…", "", files.moveTo, all(canMove, itemUnlocked)),
-    treeCommand("tree-copy-link", "Copy link", "", files.copyLink),
+    treeCommand("tree-copy-link", "Copy relative path", "", files.copyLink),
+    treeCommand("tree-copy-home-path", "Copy package path", "", files.copyHomePath, canHome),
     treeCommand("tree-download", "Download", "", files.download, downloadable),
     treeCommand("tree-open-root", "Open as root", "", files.openAsRoot),
     treeCommand("tree-delete", "Delete", "Delete", files.deleteItem, all(canDelete, itemUnlocked)),
@@ -152,6 +154,9 @@ export const definitions = [
     // The editor's commands follow, from the editor itself (`editorCommands`)
 ];
 
+/** The commands that copy an item's path, on every item of the tree. */
+const COPY_PATHS = ["tree-copy-link", "tree-copy-home-path"];
+
 /**
  * The menus: command ids by group, in order. The navigation pane's menu
  * `tree/document` opens on a document, `tree/other` on any other file,
@@ -159,15 +164,17 @@ export const definitions = [
  * editor (its commands run with `{line, cell}`).
  */
 export const menus = {
-    "tree/document": { edit: ["tree-rename", "tree-duplicate", "tree-move", "tree-copy-link"], delete: ["tree-delete"] },
-    "tree/other": { edit: ["tree-rename", "tree-move", "tree-copy-link", "tree-download"], delete: ["tree-delete"] },
+    "tree/document": { edit: ["tree-rename", "tree-duplicate", "tree-move"], path: COPY_PATHS, delete: ["tree-delete"] },
+    "tree/other": { edit: ["tree-rename", "tree-move", "tree-download"], path: COPY_PATHS, delete: ["tree-delete"] },
     "tree/folder": {
         new: ["new-document", "tree-new-folder", "tree-upload"],
         place: ["tree-open-root", "tree-rename", "tree-move"],
+        path: COPY_PATHS,
         delete: ["tree-delete"],
     },
     "tree/archive": {
         place: ["tree-open-root", "tree-rename", "tree-move", "tree-download"],
+        path: COPY_PATHS,
         delete: ["tree-delete"],
     },
     "tree/pane": { new: ["new-document", "tree-new-folder", "tree-upload"], view: ["tree-refresh", "tree-show-other"] },

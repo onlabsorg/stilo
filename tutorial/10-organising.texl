@@ -72,7 +72,8 @@ exists, has a comment, and has a hidden line.
 | **Rename** (F2) | Changes the name of a document or folder |
 | **Move to…** | Moves it to another folder |
 | **Duplicate** | Copies a document next to it, under a new name |
-| **Copy link** | Copies its address, for a link or an import (lesson 8) |
+| **Copy relative path** | Copies its address from the open document, for a link or an import (lesson 8) |
+| **Copy package path** | Copies its address from the package folder, `~/…` (lesson 8) |
 | **Upload files…** | Adds files from your computer to a folder: images, PDFs, data |
 | **Download** | Saves a file, or a packed package (`.texlz`, lesson 14), on your computer |
 | **Delete** | Moves it to a hidden `.trash` folder, a folder with everything in it: nothing is erased |

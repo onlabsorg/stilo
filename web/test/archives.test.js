@@ -118,7 +118,7 @@ describe("packed packages", () => {
         const menu = pane.renderRoot.querySelector("context-menu");
         await menu.updateComplete;
         const labels = [...menu.renderRoot.querySelectorAll("button .label")].map((l) => l.textContent);
-        expect(labels).to.deep.equal(["Open as root", "Rename", "Move to…", "Download", "Delete"]);
+        expect(labels).to.deep.equal(["Open as root", "Rename", "Move to…", "Download", "Copy relative path", "Copy package path", "Delete"]);
     });
 
     it("read as a file in the navigation pane: a click opens the index, a double-click unfolds", async () => {

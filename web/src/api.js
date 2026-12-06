@@ -205,6 +205,22 @@ export class Transport {
         return response.headers.get("ETag");
     }
 
+    /**
+     * The package home of a folder (`""` is the root), as the server resolves
+     * `~` (protocol, "Package home"): a HEAD of `<folder>/~/package.texl`,
+     * whose redirect leads to `<home>/package.texl`, whether that file exists
+     * or not. `null` if the server does not redirect it.
+     */
+    async homeOf(folder) {
+        const probe = this.contentUrl(folder ? `${folder}/~/package.texl` : "~/package.texl");
+        const response = await this.send(probe, { method: "HEAD", cache: "no-store" });
+        const prefix = `${API}/files/`;
+        const url = response.redirected && response.url ? new URL(response.url) : null;
+        if (!url || !url.pathname.startsWith(prefix) || !url.pathname.endsWith("/package.texl")) return null;
+        const manifest = decodeURIComponent(url.pathname.slice(prefix.length));
+        return manifest.split("/").slice(0, -1).join("/");
+    }
+
     /** QUERY the tree of a folder (`""` is the root). */
     async readTree(path, depth) {
         const query = depth ? `?depth=${depth}` : "";

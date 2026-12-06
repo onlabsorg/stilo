@@ -1,6 +1,7 @@
 import { expect } from "@open-wc/testing";
 import { createStilo, Commands, Keys, Menus, matchesKeys, isMac } from "../src/core/index.js";
 import { activateBuiltins } from "../src/builtins/index.js";
+import * as files from "../src/builtins/files.js";
 
 const key = (init) => new KeyboardEvent("keydown", { cancelable: true, ...init });
 const mod = isMac ? { metaKey: true } : { ctrlKey: true };
@@ -123,7 +124,9 @@ describe("Stilo's own commands", () => {
             "tree-rename",
             "tree-duplicate",
             "tree-move",
+            "-",
             "tree-copy-link",
+            "tree-copy-home-path",
             "-",
             "tree-delete",
         ]);
@@ -135,6 +138,65 @@ describe("Stilo's own commands", () => {
             "tree-refresh",
             "tree-show-other",
         ]);
+    });
+});
+
+describe("copying a tree item's path", () => {
+    /** Stilo with `open` as the open document, a server whose homes are in
+     * `homes` (folder → home, `null` for no redirect), and a clipboard
+     * recording what is copied in `stilo.copied`. */
+    function setUp(open, homes) {
+        const stilo = createStilo();
+        stilo.document._path = open;
+        stilo.transport.use(async (url) => {
+            const folder = decodeURIComponent(new URL(url).pathname).replace(/^\/_api\/files\//, "").replace(/\/?~\/package\.texl$/, "");
+            const home = homes[folder];
+            if (home === null) return { redirected: false, url };
+            return { redirected: true, url: new URL(`/_api/files/${home ? `${home}/` : ""}package.texl`, url).href };
+        });
+        stilo.copied = [];
+        navigator.clipboard.writeText = async (text) => void stilo.copied.push(text);
+        return stilo;
+    }
+    const file = (path) => ({ path, name: path.split("/").pop(), type: "file" });
+    const folder = (path) => ({ path, name: path.split("/").pop(), type: "folder" });
+    afterEach(() => delete navigator.clipboard.writeText);
+
+    it("copies the path from the open document's package home", async () => {
+        const stilo = setUp("beam/docs/check.texl", { "beam/docs": "beam", "steel": "steel" });
+        await files.copyHomePath(stilo, file("beam/references/steel-revA.texlz"));
+        await files.copyHomePath(stilo, folder("beam/my data"));
+        await files.copyHomePath(stilo, folder("beam"));
+        expect(stilo.copied).to.deep.equal(["~/references/steel-revA.texlz", "~/my%20data", "~/"]);
+        expect(stilo.ui.status).to.equal("Path copied: ~/");
+    });
+
+    it("does not copy an item outside that home", async () => {
+        const stilo = setUp("beam/docs/check.texl", { "beam/docs": "beam" });
+        await files.copyHomePath(stilo, file("library/steel.texl"));
+        expect(stilo.copied).to.deep.equal([]);
+        expect(stilo.ui.status).to.contain("steel.texl is outside the package");
+    });
+
+    it("uses the server root as the home of a folder without a package, and the item's own without an open document", async () => {
+        const stilo = setUp(null, { library: "", "steel/sections": "steel" });
+        await files.copyHomePath(stilo, file("library/steel.texl"));
+        await files.copyHomePath(stilo, file("steel/sections/ipe.texl"));
+        expect(stilo.copied).to.deep.equal(["~/library/steel.texl", "~/sections/ipe.texl"]);
+    });
+
+    it("says so when the server does not resolve the home", async () => {
+        const stilo = setUp("a.texl", { "": null });
+        await files.copyHomePath(stilo, file("b.texl"));
+        expect(stilo.copied).to.deep.equal([]);
+        expect(stilo.ui.status).to.equal("Could not find the package home");
+    });
+
+    it("copies the path relative to the open document, of files and folders alike", async () => {
+        const stilo = setUp("beam/docs/check.texl", {});
+        await files.copyLink(stilo, file("beam/analysis.texl"));
+        await files.copyLink(stilo, folder("steel"));
+        expect(stilo.copied).to.deep.equal(["../analysis.texl", "../../steel"]);
     });
 });
 

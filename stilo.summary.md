@@ -685,6 +685,13 @@ accept are not part of Stilo.
 - 2026-12-05: **the groups of the commands pane start folded**: a click
   on a group's heading shows its commands. The tutorial's first lesson
   says how.
+- 2026-12-06: **copying an item's path from the navigation pane**, to
+  write an import or a link: every item (documents, other files, folders,
+  packed packages) has **Copy relative path** (from the open document; it
+  was Copy link, on files only) and **Copy package path** (from the
+  package home, `~/…`, as the server resolves `~`; refused for an item
+  outside the open document's package). The tutorial's lessons on links
+  and on organising files show both.
 
 ## Known limitations
 

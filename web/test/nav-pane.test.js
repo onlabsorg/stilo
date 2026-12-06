@@ -68,13 +68,13 @@ describe("nav-pane menus", () => {
     it("offers the document commands on a document", async () => {
         const el = await pane(tree, { open: ["projects"] });
         await rightClick(el, row(el, "beam").querySelector(".item"));
-        expect(labels(el)).to.deep.equal(["Rename", "Duplicate", "Move to…", "Copy link", "Delete"]);
+        expect(labels(el)).to.deep.equal(["Rename", "Duplicate", "Move to…", "Copy relative path", "Copy package path", "Delete"]);
     });
 
     it("offers the folder commands on a folder", async () => {
         const el = await pane();
         await rightClick(el, row(el, "projects").querySelector(".item"));
-        expect(labels(el)).to.deep.equal(["New document…", "New folder…", "Upload files…", "Open as root", "Rename", "Move to…", "Delete"]);
+        expect(labels(el)).to.deep.equal(["New document…", "New folder…", "Upload files…", "Open as root", "Rename", "Move to…", "Copy relative path", "Copy package path", "Delete"]);
     });
 
     it("offers the pane commands on the empty area", async () => {
@@ -251,7 +251,7 @@ describe("nav-pane other files", () => {
     it("offers the commands for other files", async () => {
         const el = await pane(withOthers);
         await rightClick(el, row(el, "report.pdf").querySelector(".item"));
-        expect(labels(el)).to.deep.equal(["Rename", "Move to…", "Copy link", "Download", "Delete"]);
+        expect(labels(el)).to.deep.equal(["Rename", "Move to…", "Download", "Copy relative path", "Copy package path", "Delete"]);
     });
 
     it("says there are no documents when nothing is left", async () => {

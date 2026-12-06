@@ -6,6 +6,12 @@ change the interfaces.
 
 ## Unreleased
 
+- **Copy an item's path from the navigation pane**, to write an import or
+  a link: the menu of every item, folders and packed packages included,
+  has **Copy relative path** (the path from the open document; it was
+  Copy link, on files only) and **Copy package path** (the path from the
+  package home, `~/…`, which stays right wherever the document moves in
+  its package).
 - **The groups of the commands pane start folded**: a click on a group's
   heading shows its commands, another click hides them again.
 

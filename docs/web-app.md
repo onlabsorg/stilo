@@ -503,7 +503,11 @@ its extension, which cannot become `.texl`), `moveTo` (the dialog carries
 the warning about links), `deleteItem` (closes the open document if it was
 deleted; for a folder the question counts the documents and other files
 that go with it; a packed package is deleted as a file), `copyLink`
-(relative to the open document, `relativeLink` in `route.js`), `download`
+(Copy relative path: the item's path relative to the open document,
+`relativeLink` in `route.js`, for any item), `copyHomePath` (Copy package
+path: `~/` and the path from the package home of the open document, or of
+the item without one, as the server resolves `~`, `transport.homeOf`; an
+item outside that home is refused with a status message), `download`
 (a file, or a packed package as its file, by its public URL with
 `?download`, since a read of a packed package leads to its index; S25) and
 `openAsRoot`. `rename` keeps a packed package's `.texlz`, as a
@@ -691,6 +695,7 @@ Its methods:
 | `uploadFile(path, file)`   | CREATE, with the bytes of a `File` | —        |
 | `updateFile(path, text, etag)` | UPDATE with `If-Match`, of a document or another file (`rewrite`), with a text or a `Blob` | the new ETag |
 | `sha256(path)`             | GET with `?download`, then hashed here (`crypto.subtle`, a secure context) | the SHA-256 of the file's bytes, hex: a packed package's identity (S29) |
+| `homeOf(folder)`           | HEAD of `<folder>/~/package.texl`, following its redirect | the folder's package home, as the server resolves `~`, or `null` |
 | `readTree(path, depth?)`   | QUERY the tree           | the tree           |
 | `createFolder(path)`       | CREATE a folder          | —                  |
 | `moveItem(path, to)`       | MOVE                     | —                  |

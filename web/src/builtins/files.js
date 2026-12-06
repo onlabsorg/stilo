@@ -258,13 +258,33 @@ export async function deleteItem(stilo, node) {
     ui.notify(`Deleted ${name}`);
 }
 
-/** Copy a file's link, relative to the open document: what `texl.import`
- * or a Markdown link or image there needs. */
-export async function copyLink({ document, ui }, node) {
-    if (!node) return askForItem({ ui });
-    if (node.type === "folder") return ui.notify("Copy link works on files, not folders");
-    const link = relativeLink(document.path, node.path);
-    ui.notify((await copyText(link)) ? `Link copied: ${link}` : `Could not copy the link: ${link}`);
+/** Copy `path` and say so. */
+async function copyPath({ ui }, path) {
+    ui.notify((await copyText(path)) ? `Path copied: ${path}` : `Could not copy the path: ${path}`);
+}
+
+/** Copy an item's path relative to the open document (from the server root
+ * without one): what `texl.import`, or a Markdown link or image, there
+ * needs. A folder or packed package imports as its index (S25). */
+export async function copyLink(stilo, node) {
+    if (!node) return askForItem(stilo);
+    await copyPath(stilo, relativeLink(stilo.document.path, node.path));
+}
+
+/** Copy an item's path from the package home of the open document, `~/…`
+ * (S10; without an open document, from the item's own home), the import
+ * path that stays right wherever the document moves in its package. The
+ * server says where the home is, by its `~` rule. An item outside that
+ * home has no such path. */
+export async function copyHomePath(stilo, node) {
+    const { document, transport, ui } = stilo;
+    if (!node) return askForItem(stilo);
+    const home = await transport.homeOf(parentFolder(document.path ?? node.path));
+    if (home === null) return ui.notify("Could not find the package home");
+    if (home && !isIn(node.path, home))
+        return ui.notify(`${node.name ?? baseName(node.path)} is outside the package of the open document: copy its relative path instead`);
+    const rest = home ? node.path.slice(home.length + 1) : node.path;
+    await copyPath(stilo, `~/${rest.split("/").map(encodeURIComponent).join("/")}`);
 }
 
 /** Download a file, or a packed package as the one file it is, by its

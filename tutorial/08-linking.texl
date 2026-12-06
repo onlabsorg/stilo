@@ -42,8 +42,8 @@ with **Ctrl+S**, and come back: this line shows the new mass. Put it back to
 An address can also be relative to the document, as
 `references/steel/sections.texl` from here, or `../steel/sections.texl` from
 a document in another folder of `references`. In the navigation pane,
-right-click a document and choose
-**Copy link** to get its address from the open document.
+right-click a document and choose **Copy package path** to get its address
+with `~`, or **Copy relative path** to get it from the open document.
 <!--{ li07 : markdown }-->
 ## Links to read
 
@@ -59,8 +59,8 @@ An image is written as a link with `!` in front, as
 
 Try it: on an empty line at the end of this lesson, press **m** for
 Markdown and write a link to `files/beam-drawing.pdf`. The navigation pane
-shows the PDF in the folder `files`: right-click it and choose **Copy link**
-to get its address, then paste it into the link.
+shows the PDF in the folder `files`: right-click it and choose **Copy relative
+path** to get its address, then paste it into the link.
 
 More in the manual: [Linking documents](https://www.onlabs.org/manual/editor/linking.html).
 <!--{ li08 : rich }-->
