@@ -6,6 +6,14 @@ change the interfaces.
 
 ## Unreleased
 
+- **Variables pane**: a new panel in the right pane, opened by the **{x}**
+  button at the right edge, lists every name the open document gives, in
+  order of name, with its value. A namespace, a list or a tuple shows how
+  many values it holds and unfolds on a click to show them; everything
+  starts folded. An undefined value shows in red, with what went wrong as
+  hover text. For embedders, `<texl-editor>` now has a `data` property
+  (the names bound by the last rendering) and fires `data-change` after
+  every rendering.
 - **Readable source code in the dark theme**: in a cell being edited, the
   highlighting of formulas and Markdown uses the One Dark colours, made for
   dark backgrounds, and the cursor and the selection are clearly visible.

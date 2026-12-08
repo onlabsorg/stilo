@@ -221,7 +221,7 @@ test("opens and closes a panel from the panel rail", async () => {
             b.getAttribute("aria-label"),
         ),
     );
-    assert.deepEqual(labels, ["Commands", "Errors", "Comments"]);
+    assert.deepEqual(labels, ["Commands", "Errors", "Comments", "Variables"]);
     await page.click('stilo-app >>> panel-rail >>> button[data-id="commands"]');
     await page.waitForSelector("stilo-app >>> commands-pane", { timeout: 10000 });
     await page.click('stilo-app >>> panel-rail >>> button[data-id="commands"]');

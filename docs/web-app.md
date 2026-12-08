@@ -20,8 +20,9 @@ its own page: [The editor](editor.md).*
 | `src/components/commands-pane.js` | `<commands-pane>`: the command list, by group, foldable (folded at first); the Extensions group |
 | `src/components/comments-pane.js` | `<comments-pane>`: the comments of each line (`comments`) |
 | `src/components/errors-pane.js` | `<errors-pane>`: the errors of the document (`errors`) |
+| `src/components/variables-pane.js` | `<variables-pane>`: the names the document binds and their values (`variables`) |
 | `src/components/shared.js`     | Shared styles (`base`) and icons for the components |
-| `src/core/`                    | The core services (S17): `createStilo()`, `Service`, `StiloController`, `<stilo-provider>`; `commands`, `keys`, `menus`, `ui`, `panels`, `topBar`, `status` (`registry.js`), `errors`, `comments`, `editor`, `document`, `router`, `tree`, `extensions` |
+| `src/core/`                    | The core services (S17): `createStilo()`, `Service`, `StiloController`, `<stilo-provider>`; `commands`, `keys`, `menus`, `ui`, `panels`, `topBar`, `status` (`registry.js`), `errors`, `variables`, `comments`, `editor`, `document`, `router`, `tree`, `extensions` |
 | `src/builtins/`                | Stilo's own contributions, registered through the services: `commands.js` (commands, keys, menus), `panels.js` (the right pane's panels), `go-to.js` (going to a place the errors or comments pane points to), `files.js` (the commands on files and folders); `index.js` (`activateBuiltins`) |
 | `src/api.js`                   | The protocol client, `Transport`: the only module that talks to the server |
 | `src/builtins/server.js`       | What the server says, applied through the services: its read-only items (a `tree.readOnly` provider) and its asking for a login (a transport middleware) |
@@ -44,7 +45,8 @@ hook.
   `commands`, `keys` and `menus` (see [Commands](#commands-keys-and-menus)),
   `ui`, `panels`, `topBar` and `status` (see
   [The window](#the-window-ui-panels-topbar-and-status)), `errors`
-  (see [Errors](#errors-errors)), `comments` (see
+  (see [Errors](#errors-errors)), `variables` (see
+  [Variables](#variables-variables)), `comments` (see
   [Comments](#comments-comments)), `editor`, `document` and `router` (see
   [The document](#the-document-editor-document-and-router)), `tree` (see
   [The tree](#the-tree-tree)), `extensions` (see
@@ -207,7 +209,8 @@ there; buttons that run an action are `topBar` items (S28). `<stilo-app>` render
 pane's height (Stilo's own scroll their list inside it); a panel of
 several elements (a header, then the content) stacks them from the top,
 and the pane scrolls. Stilo's panels are registered by
-`builtins/panels.js`: commands (10), errors (20), comments (30); the
+`builtins/panels.js`: commands (10), errors (20), comments (30),
+variables (40); the
 errors badge is their count, which `builtins/panels.js` sets whenever
 it changes.
 
@@ -295,6 +298,33 @@ rendering, the editor's `DocumentError`s ([API](component/api.md)):
 `goTo` on a click. `builtins/go-to.js` handles `go-to`: it selects that
 line, opening the other document first if needed.
 
+## Variables: `variables`
+
+The `variables` service holds the names the open document bound in its
+latest rendering, with their values: the editor's `data` (Texl's, the
+values converted to JavaScript; [API](component/api.md)). The `texl`
+namespace every document binds is left out.
+
+| Member          | Is or does                                             |
+|-----------------|--------------------------------------------------------|
+| `list`          | `[{name, value}]`, in order of name (`x2` before `x10`) |
+| `set(data)`     | Takes the names of a new rendering (the editor's `data-change`) |
+| `clear()`       | Forgets them, when another document opens              |
+
+`core/variables.js` also exports how a value is shown: `valueKind(value)`
+(`"number"`, `"text"`, `"boolean"`, `"nothing"`, `"undefined"`,
+`"function"`, `"promise"`, `"namespace"`, `"list"`, `"tuple"`, `"other"`),
+`isContainer`, `children(value)` (`[{name, value}]`: a namespace's members
+by name, a list's or tuple's items by index from 0) and
+`describeValue(value)` (one line: `"text"` in quotes, `TRUE`, `Nothing`,
+`List of 3`, …).
+
+`<variables-pane>` shows `list`, one row per name; a namespace, list or
+tuple unfolds on a click, its own containers folded, and everything starts
+folded. What is unfolded stays so while the document changes, and folds
+again when another document opens. It shows at most 200 values of one
+container, then how many more there are.
+
 ## Comments: `comments`
 
 The `comments` service holds the cell comments of the open document, read
@@ -325,7 +355,7 @@ history and selection start fresh; after every rendering the app
 attaches the current one (`attach(element)`). The service passes on
 the editor's events as its own: `edit` (the editor's `change`),
 `comments-click`, `errors-change`, `error-click`, `selection-change`,
-`mark-click`.
+`mark-click`, `data-change`.
 
 **Marks.** `decorate(provider)` adds a mark provider (a checker, say) and
 returns `dispose()`: `provider({path, value, cells})` returns the marks of
@@ -361,7 +391,7 @@ reason as hover text, and `save` refuses it.
 
 | Method       | Does                                                       |
 |--------------|------------------------------------------------------------|
-| `load(path)` | Resets the status, comments, errors and source view, reads the file, waits for the new editor and gives it the text; fires `open` (`{path, text}`). Used by the router |
+| `load(path)` | Resets the status, comments, errors, variables and source view, reads the file, waits for the new editor and gives it the text; fires `open` (`{path, text}`). Used by the router |
 | `save()`     | Commits the cell being edited, then `updateFile` with the editor's value and the ETag of the last read or write; a cell that refuses its edit stops the save, a `412` shows "changed on the server, reload it". A save that did not happen shows as a warning when the user can fix it in the editor (a read-only document, a cell to correct), as an error when the server refused it or could not be reached. Fires `save` (`{path}`) |
 | `reload()`   | Reads the document again, after confirming if dirty         |
 | `discard()`  | Forgets the unsaved changes (the document is going away)    |
@@ -534,7 +564,8 @@ opens a document, and the router applies the route again on `popstate`.
 
 The editor's events go to the services directly: an edit makes the
 document dirty and the comments are read again; `errors-change` and
-`error-click` go to `errors`, `comments-click` to `comments`.
+`error-click` go to `errors`, `data-change` to `variables`,
+`comments-click` to `comments`.
 
 ## Commands, keys and menus
 

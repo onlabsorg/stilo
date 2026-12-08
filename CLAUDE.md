@@ -337,7 +337,8 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   on a cell (`editor/cell`, from the editor's `cell-menu`; S29) and the
   Move to… dialog, handles link clicks and the window's shortcuts.
 - `web/src/components/top-bar.js`, `panel-rail.js`, `nav-pane.js`,
-  `commands-pane.js`, `comments-pane.js`, `errors-pane.js` — the parts of
+  `commands-pane.js`, `comments-pane.js`, `errors-pane.js`,
+  `variables-pane.js` — the parts of
   the layout, views of the services: they read them through context and
   call them. The top bar holds actions (`topBar` items); the panel rail, at
   the right edge, always shown, holds only the panels' buttons (S28). `context-menu.js` — the menu `nav-pane.js` opens, and `<stilo-app>` on a cell.
@@ -351,7 +352,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   the navigation pane's menus and the menu on a cell, `editor/cell`;
   editor commands call the editor's
   `runCommand(name)`, tree commands have ids `tree-*`), `panels.js` (the
-  errors, comments and commands panels), `go-to.js` (going to a place a
+  commands, errors, comments and variables panels), `go-to.js` (going to a place a
   pane points to, in another document if needed), `files.js` (the
   commands on files and folders, one function each), `server.js` (the
   server's read-only items, and its `401` with a login address: a Stilo
@@ -364,7 +365,9 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   (`enabled`, `disabledReason`: a command that does not apply is greyed
   out with the reason, and does not run),
   `keys.js` (shortcuts bound to commands, `when` = `global`, `tree` or
-  `editor`; `formatKeys`, `isMac`), `menus.js`, `info.js` (what the server
+  `editor`; `formatKeys`, `isMac`), `menus.js`, `variables.js` (the names the open document binds, from
+  the editor's `data-change`, by name; how a value is shown:
+  `valueKind`, `children`, `describeValue`), `info.js` (what the server
   is and can do, `/_api/info`; `has(capability)`), `ui.js` (status and its level, navigation
   pane, open panel, source view, dialogs: `dialog`, `confirm`, `prompt`,
   `write` (a short rich text with the `rich` cell's editor, as Markdown;
@@ -411,7 +414,8 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
     tags' positions).
     Public surface: `value`, `url`, `rows`, `readonly`, `loader`,
     `marks` (by cell name; event `mark-click`),
-    `rendered`, `errors`, `editing`,
+    `rendered`, `errors`, `data` (the names bound; event `data-change`),
+    `editing`,
     `runCommand(name)`, `select(line)`, `commands`, events `change`,
     `comments-click`, `errors-change`, `error-click`, `selection-change`,
     `name-conflict`, `cell-menu` (a context menu asked for on a cell,

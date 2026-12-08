@@ -57,7 +57,7 @@ export class Document extends Service {
      * router: open documents with `router.go`, so the address follows.
      */
     async load(path) {
-        const { editor, ui, comments, errors, transport } = this._stilo;
+        const { editor, ui, comments, errors, variables, transport } = this._stilo;
         this._path = path ?? null;
         this._error = "";
         this._dirty = false;
@@ -66,6 +66,7 @@ export class Document extends Service {
         ui.notify("");
         comments.clear();
         errors.clear();
+        variables.clear();
         ui.setSource(null);
         this.changed();
         if (!path) return;

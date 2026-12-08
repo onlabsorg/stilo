@@ -9,6 +9,7 @@ const EVENTS = {
     change: "edit",
     "comments-click": "comments-click",
     "errors-change": "errors-change",
+    "data-change": "data-change",
     "error-click": "error-click",
     "selection-change": "selection-change",
     "mark-click": "mark-click",
@@ -26,7 +27,8 @@ const EVENTS = {
  * A new `<texl-editor>` is made for every document, so value, undo history
  * and selection start fresh. The view that makes it attaches it here; the
  * service passes on its events (`edit`, `comments-click`, `errors-change`,
- * `error-click`, `selection-change`, `mark-click`, with the editor's
+ * `error-click`, `selection-change`, `mark-click`, `data-change`, with
+ * the editor's
  * `detail`) and lets others use it without holding on to the element.
  * Mark providers (`decorate`) put marks on its cells.
  */

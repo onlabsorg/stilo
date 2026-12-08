@@ -125,7 +125,9 @@ function isMod(e) {
  * value fires `error-click`, whose `detail` has the line number (`line`, from
  * 1) and the error (`error`). The errors of the document are in `errors`;
  * `errors-change` is fired after every rendering, with the same list in
- * `detail.errors`. Showing them is up to the page.
+ * `detail.errors`. Showing them is up to the page. The names the document
+ * bound are in `data`; `data-change` is fired before `errors-change`, with
+ * them in `detail.data`.
  * A cell whose marker says `| hidden` is out of sight, as a hidden row in
  * Excel: it keeps its line number and still renders, the numbers skip it,
  * and a double rule above the next line shows where it is. The arrow keys
@@ -435,6 +437,8 @@ export class TexlEditor extends LitElement {
         this._reportedConflicts = "";
         this._outputs = [];
         this._errors = [];
+        /** The names the document bound, as of the last rendering. */
+        this._data = {};
         /** The returned undefined values, as `ErrorPlace`s; a mark's index is its place here. */
         this._errorPlaces = [];
         /** The hover text of each marked error, for the cells. */
@@ -534,6 +538,17 @@ export class TexlEditor extends LitElement {
         return this._errors;
     }
 
+    /**
+     * The names the document bound, as of the last rendering: Texl's `data`,
+     * the values converted to JavaScript (a namespace is an object, a list
+     * an array, a tuple a `Tuple`, an undefined value a `TexlUndefined`).
+     * Every document binds `texl`. `data-change` is fired with it after
+     * every rendering.
+     */
+    get data() {
+        return this._data;
+    }
+
     /** Resolves when the outputs of the current cells are rendered. */
     rendered = Promise.resolve();
 
@@ -558,6 +573,8 @@ export class TexlEditor extends LitElement {
         this._errors = errors;
         this._errorPlaces = places;
         this._errorMessages = places.map(({ error }) => error.rootCause);
+        this._data = doc?.data ?? {};
+        this.dispatchEvent(new CustomEvent("data-change", { detail: { data: this._data }, bubbles: true, composed: true }));
         this.dispatchEvent(new CustomEvent("errors-change", { detail: { errors }, bubbles: true, composed: true }));
     }
 

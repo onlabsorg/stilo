@@ -347,6 +347,6 @@ describe("the extension API contract", () => {
         expect(seen.edits).to.equal(1);
         // Stilo's own are all there
         expect(stilo.commands.get("save")).to.exist;
-        expect(stilo.panels.list().map((p) => p.id)).to.deep.equal(["commands", "errors", "comments"]);
+        expect(stilo.panels.list().map((p) => p.id)).to.deep.equal(["commands", "errors", "comments", "variables"]);
     });
 });

@@ -7,6 +7,9 @@ export const menuIcon = icon(svg`<path d="M4 7h16M4 12h16M4 17h16" />`);
 export const commandsIcon = icon(svg`<path d="M9 6h11M9 12h11M9 18h11" /><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.5" />`);
 export const commentsIcon = icon(svg`<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />`);
 export const errorsIcon = icon(svg`<path d="M12 4 3 20h18z" /><path d="M12 10v4M12 17h.01" />`);
+export const variablesIcon = icon(
+    svg`<path d="M8 4C6 4 6 5.5 6 7v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 1.5 0 3 2 3M16 4c2 0 2 1.5 2 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 1.5 0 3-2 3" /><path d="M10 10l4 4M14 10l-4 4" />`,
+);
 export const folderIcon = icon(svg`<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />`);
 export const fileIcon = icon(svg`<path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M14 3v5h5" />`);
 export const otherFileIcon = icon(svg`<path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />`);

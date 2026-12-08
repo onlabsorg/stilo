@@ -20,7 +20,7 @@ to Word and Excel users, and renders them from the command line.
 
 | Part   | What                                                          |
 |--------|---------------------------------------------------------------|
-| Web app | The user interface (Lit web components, Vite): top bar, navigation pane with all the folder's files (documents, and other files greyed out) and commands to manage and upload them, the editor, right pane with commands, errors and cell comments, opened from a narrow bar of buttons at the right edge of the window (the panel rail); the top bar holds the other buttons. Light and dark theme. |
+| Web app | The user interface (Lit web components, Vite): top bar, navigation pane with all the folder's files (documents, and other files greyed out) and commands to manage and upload them, the editor, right pane with commands, errors, cell comments and the document's variables, opened from a narrow bar of buttons at the right edge of the window (the panel rail); the top bar holds the other buttons. Light and dark theme. |
 | Editor | Inside the web app: `<texl-editor>`, a document as a stack of typed cells (rich text, the default; text, Markdown, table, formula, data table and chart; formulas as `<% %>` tags; LaTeX equations in Markdown and tables), live rendering, cell comments, errors shown where they happen. Until 2026-10-26 the separate `texl-editor` package. |
 | Server | Python (FastAPI): serves one folder of documents and the web app, for one user. |
 | CLI    | The `stilo` command: `stilo init [folder]` makes a folder a package, with the Stilo library in it (run again in a package, it only adds the library if missing); `stilo pack [folder]` packs a package into one `.texlz` file; `stilo render <file>` prints a rendered document (or writes it to a file), says how many errors it has and can explain them; `stilo serve [folder]` starts the server on a folder; `stilo tutor` opens the tutorial. |
@@ -698,6 +698,14 @@ accept are not part of Stilo.
   clearly; formulas keep their colours inside Markdown headings and
   quotations. Light mode is unchanged, apart from Markdown headings, links
   and code, which now have some colour too.
+- 2026-12-08: **the Variables pane**: a new panel of the right pane, opened
+  from the panel rail, lists every name the open document gives, in order
+  of name, with its value (`name: value`). Groups of values (namespaces,
+  lists, tuples) show how many values they hold and unfold on a click;
+  everything starts folded. A value in error shows in red, with what went
+  wrong on hover. For pages that embed the editor, it now also gives the
+  names of its last rendering. The tutorial's lessons on the window and
+  on formulas mention it.
 
 ## Known limitations
 

@@ -40,6 +40,11 @@ shows a small ƒ, as the formula only gives a name.
 Once the check shows ✓ Done, this line shows the area: **<% area ; "…" %> m²**.
 Change `length = 4` to `length = 5` in the line *Names* above, and watch
 the area follow; then put it back.
+
+To see every name of the document with its value, click the **{x}** button
+at the right edge of the window: the Variables pane opens. A name that
+holds several values (a list, or a group of names) shows how many; click it
+to see them.
 <!--{ fo08 : markdown }-->
 ## A line that is only a formula
 

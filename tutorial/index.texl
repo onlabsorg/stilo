@@ -32,7 +32,7 @@ have saved.
 | 1  | [Welcome](01-welcome.texl) | The window, your first edit, your copy of the tutorial | <% tutorial.progress l01 %> |
 | 2  | [Cells](02-cells.texl) | Select, edit, move, insert, delete, undo, save | <% tutorial.progress l02 %> |
 | 3  | [Rich text](03-rich-text.texl) | Formatting, headings, lists, links | <% tutorial.progress l03 %> |
-| 4  | [Formulas](04-formulas.texl) | Formulas in text, names, Formula cells | <% tutorial.progress l04 %> |
+| 4  | [Formulas](04-formulas.texl) | Formulas in text, names, the Variables pane, Formula cells | <% tutorial.progress l04 %> |
 | 5  | [Cell types](05-cell-types.texl) | Rich text, Markdown, Text; the type keys and menu | <% tutorial.progress l05 %> |
 | 6  | [Tables and equations](06-tables-and-equations.texl) | Tables as grids, alignment, LaTeX equations | <% tutorial.progress l06 %> |
 | 7  | [Data tables](07-data-tables.texl) | Tables of values to compute with | <% tutorial.progress l07 %> |

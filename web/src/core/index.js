@@ -11,6 +11,7 @@ import { Panels } from "./panels.js";
 import { TopBar, Status, Views } from "./registry.js";
 import { Errors } from "./errors.js";
 import { Comments } from "./comments.js";
+import { Variables } from "./variables.js";
 import { Editor } from "./editor.js";
 import { Document } from "./document.js";
 import { Router } from "./router.js";
@@ -30,6 +31,7 @@ export { Panels } from "./panels.js";
 export { Registry, TopBar, Status, Views } from "./registry.js";
 export { Errors } from "./errors.js";
 export { Comments } from "./comments.js";
+export { Variables, valueKind, isContainer, children, describeValue } from "./variables.js";
 export { Editor } from "./editor.js";
 export { Document } from "./document.js";
 export { Router } from "./router.js";
@@ -60,6 +62,7 @@ export function createStilo({ transport = new Transport() } = {}) {
     // Each of these listens to the ones before it
     stilo.editor = new Editor(stilo);
     stilo.errors = new Errors(stilo);
+    stilo.variables = new Variables(stilo);
     stilo.document = new Document(stilo);
     stilo.comments = new Comments(stilo);
     stilo.router = new Router(stilo);
