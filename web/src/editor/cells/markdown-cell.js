@@ -2,10 +2,10 @@ import { html } from "lit";
 import { Marked } from "marked";
 import { sanitizeOutput } from "../errors.js";
 import { mathMarkdown, mathStyles, matchInlineMath } from "../math.js";
-import { syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
 import { markdown } from "@codemirror/lang-markdown";
 import { TextCell } from "./text-cell.js";
 import { TAG_OPEN, TAG_CLOSE } from "../swan.js";
+import { markdownHighlighting } from "../code-theme.js";
 
 // Markdown does not look inside a tag: its Swan code is not emphasis, links
 // and the like. Tags are found within a paragraph or other inline text.
@@ -86,7 +86,7 @@ export class MarkdownCell extends TextCell {
     languageExtensions() {
         return [
             markdown({ extensions: [texlTags, texlMath] }),
-            syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+            markdownHighlighting,
             super.languageExtensions(),
         ];
     }

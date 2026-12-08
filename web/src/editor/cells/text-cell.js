@@ -4,6 +4,7 @@ import { EditorView, keymap, drawSelection } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { TexlCell } from "../texl-cell.js";
 import { swanTags, insertTag, insertComment } from "../swan.js";
+import { codeTheme } from "../code-theme.js";
 
 // Keys the editor uses to leave edit mode (Mod-Enter commits, Escape
 // discards): CodeMirror must not handle them.
@@ -99,6 +100,7 @@ export class TextCell extends TexlCell {
         return [
             history(),
             drawSelection(),
+            codeTheme,
             EditorView.lineWrapping,
             this.languageExtensions(),
             keymap.of([...cellKeymap, ...historyKeymap]),

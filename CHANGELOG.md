@@ -6,6 +6,9 @@ change the interfaces.
 
 ## Unreleased
 
+- **Readable source code in the dark theme**: in a cell being edited, the
+  highlighting of formulas and Markdown uses the One Dark colours, made for
+  dark backgrounds, and the cursor and the selection are clearly visible.
 - **Copy an item's path from the navigation pane**, to write an import or
   a link: the menu of every item, folders and packed packages included,
   has **Copy relative path** (the path from the open document; it was

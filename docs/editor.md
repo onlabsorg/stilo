@@ -450,6 +450,12 @@ strings, numbers, names and operators, which get `cm-swan-*` classes.
 `insertTag` and `insertComment` are CodeMirror commands that wrap the
 selection.
 
+The colours of the source editors are in `code-theme.js`: `codeTheme` (the
+cursor, the selection, the `cm-swan-*` and `cm-texl-*` classes) and
+`markdownHighlighting` (the Markdown cell's highlighting). Each colour is a
+`--texl-code-*` custom property with a fallback for a light background;
+Stilo's dark theme sets them to the One Dark palette (`theme.css`).
+
 → [Swan helpers](component/api.md#swan-helpers)
 
 ## Security

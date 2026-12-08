@@ -455,7 +455,9 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
     `web-test-runner.config.js` imitates.
   - `registry.js` — `registerCell(CellClass)`; unknown types fall back to
     `text`. `document.js` — parse/serialise (round-trip exact), tags and markers
-    (`tagSpans`, `spanningTag`, `cellsFromSource`), cell names, comments, `outputSpans`, `splitRendering`. `swan.js` — Swan highlighting. `engine.js`
+    (`tagSpans`, `spanningTag`, `cellsFromSource`), cell names, comments, `outputSpans`, `splitRendering`. `swan.js` — Swan highlighting. `code-theme.js` — the colours of the
+    source editors (cursor, selection, Swan, Markdown), as `--texl-code-*`
+    properties; the dark ones in `theme.css`. `engine.js`
     — loads the wasm module once, creates engines.
 - `web/test/` — the editor's browser tests.
 - `web/package-check/` — `check.js` (`npm run check-package`) and

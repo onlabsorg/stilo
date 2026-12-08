@@ -5,8 +5,9 @@
 // language: Texl finds its tags before anything else reads the text, so a
 // tag is highlighted wherever it is, also inside Markdown code blocks.
 
-import { EditorSelection, RangeSetBuilder } from "@codemirror/state";
-import { Decoration, EditorView, ViewPlugin } from "@codemirror/view";
+import { EditorSelection, Prec, RangeSetBuilder } from "@codemirror/state";
+import { Decoration, ViewPlugin } from "@codemirror/view";
+import { codeTheme } from "./code-theme.js";
 
 /** The delimiters of a Texl tag. */
 export const TAG_OPEN = "<%";
@@ -126,22 +127,12 @@ function highlighter(decorate) {
     );
 }
 
-const theme = EditorView.baseTheme({
-    ".cm-texl-tag": { backgroundColor: "rgb(124 58 237 / 0.07)" },
-    ".cm-texl-delimiter": { color: "#7c3aed", fontWeight: "bold" },
-    ".cm-swan-comment": { color: "#6b7280", fontStyle: "italic" },
-    ".cm-swan-string": { color: "#a31515" },
-    ".cm-swan-number": { color: "#116644" },
-    ".cm-swan-atom": { color: "#221199" },
-    ".cm-swan-definition": { color: "#0000ff" },
-    ".cm-swan-property": { color: "#00509e" },
-    ".cm-swan-operator": { color: "#7c3aed" },
-    ".cm-swan-bracket": { color: "#555" },
-});
 
 /** Highlights the Swan expressions in the `<% %>` tags of a template. */
 export function swanTags() {
-    return [highlighter(tagDecorations), theme];
+    // Highest precedence: the marks are drawn inside those of the language,
+    // so a tag in a Markdown heading or quotation keeps its own colours.
+    return [Prec.highest(highlighter(tagDecorations)), codeTheme];
 }
 
 function expressionDecorations(doc) {
@@ -152,13 +143,13 @@ function expressionDecorations(doc) {
 
 /** Highlights a text that is all Swan, e.g. the expression of a formula. */
 export function swanExpression() {
-    return [highlighter(expressionDecorations), theme];
+    return [highlighter(expressionDecorations), codeTheme];
 }
 
 /**
  * Command: puts `<%  %>` around each selection, or at the cursor, and
  * leaves the cursor (or the selected text) between the delimiters.
- * @param {EditorView} view
+ * @param {import("@codemirror/view").EditorView} view
  */
 export function insertTag(view) {
     return wrapSelections(view, `${TAG_OPEN} `, ` ${TAG_CLOSE}`);
@@ -167,7 +158,7 @@ export function insertTag(view) {
 /**
  * Command: puts a cell comment, `<!--[  ]-->`, around each selection, or at
  * the cursor, and leaves the cursor (or the selected text) inside it.
- * @param {EditorView} view
+ * @param {import("@codemirror/view").EditorView} view
  */
 export function insertComment(view) {
     return wrapSelections(view, "<!--[ ", " ]-->");

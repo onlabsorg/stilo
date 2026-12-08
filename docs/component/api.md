@@ -672,6 +672,10 @@ back to the next fonts in `--texl-font`.
 | `--texl-icon-active`        | `#4b5563`                 | Hovered type icon |
 | `--texl-menu-bg`, `--texl-menu-border`, `--texl-menu-text`, `--texl-menu-icon`, `--texl-menu-active-bg` | light card | Type menu |
 | `--texl-error`              | `#c2410c`                 | Why a commit was refused |
+| `--texl-code-cursor`, `--texl-code-selection` | `currentColor`, `#d7d4f0` | Cursor and selection in the source editors |
+| `--texl-code-comment`, `-string`, `-number`, `-atom`, `-definition`, `-property`, `-operator`, `-bracket` | colours for a light background | Swan highlighting (`cm-swan-*`); Markdown reuses `comment` (quotes, HTML comments), `string` (code), `number` (escapes), `property` (labels) |
+| `--texl-code-delimiter`, `--texl-code-tag-bg` | `#7c3aed`, faint violet | The `<%` `%>` delimiters, the background of a tag |
+| `--texl-code-heading`, `-link`, `-url`, `-mark` | colours for a light background | Markdown highlighting: headings, link text, URLs, markup characters (`#`, `*`, `` ` ``, …) |
 
 | Part           | Element |
 |----------------|---------|

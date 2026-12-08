@@ -13,6 +13,7 @@ import { MarkdownCell } from "./markdown-cell.js";
 import { sanitizeOutput } from "../errors.js";
 import { typesetEquation } from "../math.js";
 import { swanExpression, TAG_CLOSE, TAG_OPEN } from "../swan.js";
+import { codeTheme } from "../code-theme.js";
 import { acceptsRich, paragraphsOfText, parseRich, serializeRich } from "../rich/markdown.js";
 import { isOneEquation, schema } from "../rich/schema.js";
 import {
@@ -339,7 +340,6 @@ export class RichCell extends MarkdownCell {
             }
             .field .cm-content {
                 padding: 0;
-                caret-color: currentColor;
             }
             .field .cm-line {
                 padding: 0;
@@ -657,6 +657,7 @@ export class RichCell extends MarkdownCell {
                 extensions: [
                     codeHistory(),
                     CodeView.lineWrapping,
+                    codeTheme,
                     this._field.swan ? swanExpression() : [],
                     codeKeymap.of([
                         { key: "Enter", run: run(() => this._applyField(true)) },

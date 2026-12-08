@@ -692,6 +692,12 @@ accept are not part of Stilo.
   package home, `~/…`, as the server resolves `~`; refused for an item
   outside the open document's package). The tutorial's lessons on links
   and on organising files show both.
+- 2026-12-08: **readable source text in the dark theme**: in a cell being
+  edited, formulas and Markdown are coloured with a well-known palette
+  for dark backgrounds (One Dark), and the cursor and the selection show
+  clearly; formulas keep their colours inside Markdown headings and
+  quotations. Light mode is unchanged, apart from Markdown headings, links
+  and code, which now have some colour too.
 
 ## Known limitations
 
