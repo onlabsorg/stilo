@@ -4,7 +4,7 @@ All notable changes to Stilo are listed here, newest first. Versions follow
 [semantic versioning](https://semver.org/); before 1.0, any version may
 change the interfaces.
 
-## Unreleased
+## 0.12.0 — 2026-12-09
 
 - **Variables pane**: a new panel in the right pane, opened by the **{x}**
   button at the right edge, lists every name the open document gives, in
