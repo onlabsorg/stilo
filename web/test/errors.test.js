@@ -210,6 +210,37 @@ describe("errors", () => {
         });
     });
 
+    describe("tables in the output", () => {
+        it("puts each table in a box that scrolls sideways", () => {
+            const box = document.createElement("div");
+            box.innerHTML = sanitizeOutput("<p>a</p><table><tr><td>1</td></tr></table>");
+            const table = box.querySelector("table");
+            expect(table.parentElement.className).to.equal("table-box");
+            expect(box.querySelectorAll(".table-box")).to.have.length(1);
+        });
+
+        it("does not box a table inside another", () => {
+            const box = document.createElement("div");
+            box.innerHTML = sanitizeOutput("<table><tr><td><table><tr><td>1</td></tr></table></td></tr></table>");
+            expect(box.querySelectorAll(".table-box")).to.have.length(1);
+            expect(box.firstElementChild.className).to.equal("table-box");
+        });
+
+        it("lets a table wider than its cell scroll, with its words whole", async () => {
+            const editor = await editorWith(
+                marker("aaaa", "markdown") + "| Document | Revision | Prepared | Checked |\n| --- | --- | --- | --- |\n| MZ-001 | B | Anna | Marco |\n",
+            );
+            editor.style.width = "20rem";
+            const cell = cells(editor)[0];
+            await cell.updateComplete;
+            const tableBox = cell.shadowRoot.querySelector(".table-box");
+            expect(tableBox.scrollWidth).to.be.greaterThan(tableBox.clientWidth);
+            const th = cell.shadowRoot.querySelector("th");
+            expect(th.getClientRects().length).to.equal(1);
+            expect(th.offsetHeight).to.be.lessThan(40);
+        });
+    });
+
     describe("output of a document that holds a later cell's marker", () => {
         const source = `${marker("aaaa")}<% texl.import("./lib.texl") ~> (lib -> lib.text) %> A\n${marker("bbbb")}B <% 1 + "a" %>\n`;
         const outputs = (editor) => cells(editor).slice(0, 2).map((cell) => cell.output);

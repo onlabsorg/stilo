@@ -35,6 +35,7 @@ export class GridCell extends MarkdownCell {
         css`
             .grid-tools {
                 display: flex;
+                flex-wrap: wrap;
                 align-items: center;
                 gap: 0.25rem;
                 margin-bottom: 0.35rem;
@@ -47,11 +48,17 @@ export class GridCell extends MarkdownCell {
                 border-radius: 4px;
                 background: transparent;
                 color: var(--texl-text-muted, #687085);
+                white-space: nowrap;
                 cursor: pointer;
             }
             .grid-tools button:hover {
                 color: var(--texl-accent, #2563eb);
                 border-color: currentColor;
+            }
+            /* A grid wider than the cell (on a phone) scrolls sideways */
+            .grid-box {
+                overflow-x: auto;
+                overscroll-behavior-x: contain;
             }
             table.grid {
                 border-collapse: collapse;
@@ -67,6 +74,7 @@ export class GridCell extends MarkdownCell {
             .grid input {
                 box-sizing: border-box;
                 width: 100%;
+                min-width: 5rem;
                 border: 0;
                 padding: 0.2rem 0.4rem;
                 font-family: var(--texl-mono, ui-monospace, monospace);
@@ -112,7 +120,7 @@ export class GridCell extends MarkdownCell {
 
     /** The grid of fields. */
     _renderGrid() {
-        return html`<table class="grid">
+        return html`<div class="grid-box"><table class="grid">
             ${this._grid.rows.map(
                 (row, r) =>
                     html`<tr>
@@ -133,7 +141,7 @@ export class GridCell extends MarkdownCell {
                         )}
                     </tr>`,
             )}
-        </table>`;
+        </table></div>`;
     }
 
     /** The class of the field at `row`, `col`. */

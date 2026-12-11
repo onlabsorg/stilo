@@ -105,7 +105,8 @@ function isMod(e) {
  * selected line in view.
  *
  * Two vertical lines (`--texl-margin-line`) rule a margin on each side of
- * the cells, as on legal paper, both `--texl-margin` wide. The left margin
+ * the cells, as on legal paper, both `--texl-margin` wide (by default
+ * 6rem, narrower on a narrow sheet, down to 2.25rem on a phone). The left margin
  * (part `left-margin`) is for the editor's own objects about each line; it
  * shows the line number, 1, 2, 3, ..., also on the empty lines below the
  * document, as in Excel. The user knows cells by their line number; their
@@ -186,14 +187,20 @@ export class TexlEditor extends LitElement {
             outline: none;
             background: var(--texl-paper, #fff);
             border-top: 1px solid var(--texl-line, #e4e6ea);
+            /* The margins follow the sheet's width (cqi), not the window's */
+            container-type: inline-size;
         }
-        /* One row per line: left margin, cell, right margin */
+        /* One row per line: left margin, cell, right margin. The margins
+           are 6rem wide, narrower on a narrower sheet, down to 3.5rem; on
+           a narrow sheet (a phone) 2.25rem, so that the cells keep most of
+           the width */
         .sheet {
+            --margin: clamp(3.5rem, 15cqi, 6rem);
             display: grid;
             grid-template-columns:
-                var(--texl-margin, 6rem)
+                var(--texl-margin, var(--margin))
                 minmax(0, 1fr)
-                var(--texl-margin, 6rem);
+                var(--texl-margin, var(--margin));
         }
         .margin {
             box-sizing: border-box;
@@ -369,6 +376,26 @@ export class TexlEditor extends LitElement {
         .margin.right {
             border-left: 1px solid var(--texl-margin-line, #7aa2f0);
             padding: 0.25rem 0.5rem;
+        }
+        /* On a narrow sheet the margins keep their content in less room:
+           the line number goes under the type icon */
+        @container (max-width: 30rem) {
+            .sheet {
+                --margin: 2.25rem;
+            }
+            .margin.left {
+                flex-direction: column;
+                align-items: center;
+                justify-content: flex-start;
+                padding-inline: 0.125rem;
+            }
+            .margin.left .line-number {
+                margin: 0;
+                line-height: 1rem;
+            }
+            .margin.right {
+                padding-inline: 0.125rem;
+            }
         }
         .comment-count,
         .error-count {

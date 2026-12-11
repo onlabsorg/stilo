@@ -192,18 +192,44 @@ export function hasErrorMark(text) {
     return text.includes(MARK_OPEN);
 }
 
+/** A table, perhaps: its HTML holds `<table`. */
+const MAY_HAVE_TABLE = /<table\b/i;
+
+/** The class of the box around a table, which scrolls sideways. */
+export const TABLE_BOX = "table-box";
+
 /**
  * Sanitises a cell's HTML output: documents are untrusted. Then shows the
  * marks of `markErrors` as highlighted `[[Undefined]]` values, carrying the
  * mark's index in `data-error`. A mark inside an attribute, such as the
  * address of a link, becomes the plain text: nothing there can be highlighted.
+ * Each table not inside another goes in a `div` of class `TABLE_BOX`, which
+ * scrolls sideways when the table is wider than the cell (a phone).
  * @param {string} output
  * @param {string[]} [messages] - The hover text of each mark, by index.
  * @returns {string} Safe HTML.
  */
 export function sanitizeOutput(output, messages = []) {
-    if (!MAY_HAVE_MARK.test(output)) return DOMPurify.sanitize(output);
+    const marks = MAY_HAVE_MARK.test(output);
+    const tables = MAY_HAVE_TABLE.test(output);
+    if (!marks && !tables) return DOMPurify.sanitize(output);
     const fragment = DOMPurify.sanitize(output, { RETURN_DOM_FRAGMENT: true });
+    if (marks) showAllMarks(fragment, messages);
+    if (tables)
+        for (const table of fragment.querySelectorAll("table")) {
+            if (table.parentElement?.closest("table")) continue;
+            const box = document.createElement("div");
+            box.className = TABLE_BOX;
+            table.replaceWith(box);
+            box.append(table);
+        }
+    const box = document.createElement("div");
+    box.append(fragment);
+    return box.innerHTML;
+}
+
+/** Shows the marks of `markErrors` in a sanitised fragment. */
+function showAllMarks(fragment, messages) {
     const walker = document.createTreeWalker(fragment, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -214,9 +240,6 @@ export function sanitizeOutput(output, messages = []) {
                 attribute.value = attribute.value.replace(MARK_IN_ATTRIBUTE, UNDEFINED_TEXT);
             }
     }
-    const box = document.createElement("div");
-    box.append(fragment);
-    return box.innerHTML;
 }
 
 /** Replaces the marks in a text node with highlighted values. */

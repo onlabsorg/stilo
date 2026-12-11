@@ -243,10 +243,12 @@ export class DataCell extends GridCell {
     static styles = [
         GridCell.styles,
         css`
+            /* On a narrow cell (a phone) the hint goes under the name */
             .data-name {
                 display: flex;
+                flex-wrap: wrap;
                 align-items: baseline;
-                gap: 0.75rem;
+                gap: 0.35rem 0.75rem;
                 margin-bottom: 0.35rem;
                 font-size: 0.85rem;
                 color: var(--texl-text-muted, #687085);
@@ -257,6 +259,8 @@ export class DataCell extends GridCell {
                 margin-left: 0.4rem;
                 padding: 0.1rem 0.4rem;
                 width: 12rem;
+                max-width: calc(100% - 0.4rem);
+                box-sizing: border-box;
                 border: 1px solid var(--texl-line, #e4e6ea);
                 border-radius: 4px;
                 background: transparent;

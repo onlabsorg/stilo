@@ -651,7 +651,7 @@ back to the next fonts in `--texl-font`.
 | `--texl-paper`              | `#fff`                    | Sheet background |
 | `--texl-line`               | `#e4e6ea`                 | Rules between lines |
 | `--texl-line-height`        | `2rem`                    | Minimum height of a cell |
-| `--texl-margin`             | `6rem`                    | Width of each margin |
+| `--texl-margin`             | `6rem` (see below)        | Width of each margin; by default it follows the sheet's width: 6rem, down to 3.5rem, and 2.25rem on a sheet narrower than 30rem (a phone) |
 | `--texl-margin-line`        | `#7aa2f0`                 | The vertical margin lines |
 | `--texl-line-number`        | `#c4c8cf`                 | Line numbers |
 | `--texl-line-number-active` | `#9aa0aa`                 | Line numbers, selected or hovered |

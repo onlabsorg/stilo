@@ -53,9 +53,12 @@ content needs it.
     In read-only mode the name of a cell read without one is not given
     (`selection` neither): the editor's name for it is random and never
     written, so a host could not anchor anything to it.
-  - Both margins are `--texl-margin` wide (6rem); they are the CSS parts
-    `left-margin` and `right-margin`.
-    **(open)** The layout on narrow screens.
+  - Both margins are `--texl-margin` wide; they are the CSS parts
+    `left-margin` and `right-margin`. By default their width follows the
+    sheet's own width (a container query, not the window's): 6rem, less
+    on a narrower sheet (15% of it, at least 3.5rem), and 2.25rem on a
+    sheet narrower than 30rem (a phone), where the line number goes under
+    the type icon. So on a phone the cells keep most of the width.
 
 - The user moves between cells with the keyboard (or mouse) and presses
   Enter to edit one, as in Excel. A click elsewhere in the sheet commits the cell
@@ -163,7 +166,10 @@ like Verdana and unambiguous shapes (1 l I, 0 O), at 15.5 px with line
 height 1.6. Paragraphs and list items are justified, with automatic
 hyphenation where the browser has it for the page's language. Tables span
 the full width less a small margin on each side (`--texl-table-inset`,
-1em), columns sized by their content; they are ruled as in print (a strong
+1em), columns sized by their content; a table wider than its cell (on a
+phone) scrolls sideways in its own box rather than breaking its words
+(`sanitizeOutput` puts each table in a `div.table-box`; so does the grid
+of a `table` or `data` cell being edited). They are ruled as in print (a strong
 rule above and below, a thin one under the header, hairlines between
 rows) with
 tabular figures, so numbers line up. A table's caption is an HTML

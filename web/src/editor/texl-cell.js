@@ -205,7 +205,13 @@ export class TexlCell extends LitElement {
         }
         /* Tables: full width less a small margin on each side; a strong rule
            above and below, a thin one under the header, hairlines between
-           rows */
+           rows. A table wider than the cell (on a phone) scrolls sideways
+           in its box (sanitizeOutput), rather than breaking its words */
+        .view .table-box {
+            margin: 0.6em var(--texl-table-inset, 1em) 1em;
+            overflow-x: auto;
+            overscroll-behavior-x: contain;
+        }
         .view table {
             width: calc(100% - 2 * var(--texl-table-inset, 1em));
             border-collapse: collapse;
@@ -216,9 +222,14 @@ export class TexlCell extends LitElement {
             border-top: 1.5px solid var(--texl-rule, #1d2330);
             border-bottom: 1.5px solid var(--texl-rule, #1d2330);
         }
+        .view .table-box > table {
+            width: 100%;
+            margin: 0;
+        }
+        /* Words stay whole: a long one makes the table wider, not broken */
         .view :is(th, td) {
             padding: 0.32em 0.9em;
-            overflow-wrap: anywhere;
+            overflow-wrap: break-word;
         }
         .view :is(th, td):first-child {
             padding-left: 0.15em;

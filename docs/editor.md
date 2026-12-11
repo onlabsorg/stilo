@@ -235,7 +235,9 @@ items of a tuple. Each is assigned to a line by its tag's source position
 2. The cell's `renderView` passes its HTML to `sanitizeOutput`, which sanitises
    it and then replaces the marks in text nodes with a highlighted `<span>`. A
    mark in an attribute becomes plain `[[Undefined]]`; Markdown percent-encodes
-   the marks in a link's address, so both forms are matched there.
+   the marks in a link's address, so both forms are matched there. It also
+   puts each table (not one inside another) in a `div.table-box`, which
+   scrolls sideways when the table is wider than the cell.
 
 A plain string replacement after sanitising would not do: a mark in an attribute
 would put an element inside it. A click on a value is matched to its place by

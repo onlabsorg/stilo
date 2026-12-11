@@ -4,6 +4,18 @@ All notable changes to Stilo are listed here, newest first. Versions follow
 [semantic versioning](https://semver.org/); before 1.0, any version may
 change the interfaces.
 
+## Unreleased
+
+- **Narrow margins on a phone**: the margins on the left and right of the
+  sheet now shrink with the sheet, so on a small screen the text keeps
+  most of the width. On a phone the line number goes under the cell's type
+  icon.
+- **Wide tables scroll sideways**: a table wider than the screen (on a
+  phone) can be scrolled sideways, instead of being squeezed until its
+  words break letter by letter. The same holds for the grid of a table or
+  data cell being edited; there, the hint and the row and column buttons
+  move to a new line when there is no room.
+
 ## 0.12.0 — 2026-12-09
 
 - **Variables pane**: a new panel in the right pane, opened by the **{x}**

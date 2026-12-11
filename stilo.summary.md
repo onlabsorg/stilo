@@ -706,6 +706,15 @@ accept are not part of Stilo.
   wrong on hover. For pages that embed the editor, it now also gives the
   names of its last rendering. The tutorial's lessons on the window and
   on formulas mention it.
+- 2026-12-09: **0.12.0 released**: tagged `v0.12.0`, with the changes of
+  2026-12-05 to 2026-12-08 above (commands pane folded, copying paths,
+  readable source text in the dark theme, the Variables pane).
+- 2026-12-11: **the editor on a phone**: the margins on both sides of the
+  sheet now shrink with the screen, so the text keeps most of the width
+  (on a phone the line number goes under the cell's type icon); a table
+  wider than the screen scrolls sideways instead of breaking its words
+  letter by letter, and so does the grid of a table or data cell being
+  edited. Wide screens look as before. Not released yet.
 
 ## Known limitations
 
