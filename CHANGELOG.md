@@ -4,7 +4,7 @@ All notable changes to Stilo are listed here, newest first. Versions follow
 [semantic versioning](https://semver.org/); before 1.0, any version may
 change the interfaces.
 
-## Unreleased
+## 0.12.1 — 2026-12-11
 
 - **Package folders have their own icon**: in the navigation pane, a folder
   holding a `package.texl` shows as a folder with a small box on it, and
