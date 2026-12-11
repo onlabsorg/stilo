@@ -26,6 +26,9 @@ export function findNode(node, path) {
  * @property {string} [tooltip] - A line of its hover text.
  * @property {"accent" | "warning" | "danger"} [tone] - The badge's colour.
  * @property {boolean} [muted] - Show the item muted.
+ * @property {unknown} [icon] - The item's icon in place of Stilo's: a Lit
+ *   template, an `<svg class="icon" viewBox="0 0 24 24">` drawn with
+ *   `currentColor`. The last provider that gives one wins.
  */
 
 /** Call a provider; one that throws counts as saying nothing, and is
@@ -174,10 +177,11 @@ export class Tree extends Service {
 
     /**
      * Add a decoration provider: `provider(node)` returns how to show a tree
-     * node, or nothing: `{badge?, tooltip?, tone?, muted?}`, `badge` a short
-     * text after its name, `tooltip` a line of its hover text, `tone` the
-     * badge's colour (`"accent"`, `"warning"`, `"danger"`), `muted` to show it
-     * muted. Returns the function that removes it. Call `invalidate()` when
+     * node, or nothing: `{badge?, tooltip?, tone?, muted?, icon?}`, `badge` a
+     * short text after its name, `tooltip` a line of its hover text, `tone`
+     * the badge's colour (`"accent"`, `"warning"`, `"danger"`), `muted` to
+     * show it muted, `icon` its icon in place of Stilo's (a Lit template, an
+     * `<svg class="icon">`; the last provider that gives one wins). Returns the function that removes it. Call `invalidate()` when
      * what it returns changes.
      * @param {(node: object) => Decoration | null | undefined} provider
      * @returns {() => void}
@@ -216,7 +220,8 @@ export class Tree extends Service {
     }
 
     /** How to show a node, from every decoration provider: `{badges, tooltip,
-     * muted}`, `badges` being `[{text, tone}]`; `null` if none says anything. */
+     * muted, icon}`, `badges` being `[{text, tone}]`, `icon` the last one
+     * given or `null`; `null` if none says anything. */
     decoration(node) {
         const found = this._decorators.map(({ provider }) => call(provider, node)).filter(Boolean);
         if (!found.length) return null;
@@ -224,6 +229,7 @@ export class Tree extends Service {
             badges: found.filter((d) => d.badge).map((d) => ({ text: String(d.badge), tone: d.tone })),
             tooltip: found.map((d) => d.tooltip).filter(Boolean).join("\n"),
             muted: found.some((d) => d.muted),
+            icon: found.findLast((d) => d.icon)?.icon ?? null,
         };
     }
 

@@ -6,6 +6,13 @@ change the interfaces.
 
 ## Unreleased
 
+- **Package folders have their own icon**: in the navigation pane, a folder
+  holding a `package.texl` shows as a folder with a small box on it, and
+  its hover text says "A package".
+- **Extensions can change the icons of the navigation pane**: a
+  `tree.decorate` provider may return `icon`, an SVG template shown in
+  place of the item's own icon (a folder's, a package's, a document's);
+  the last provider that gives one wins.
 - **Narrow margins on a phone**: the margins on the left and right of the
   sheet now shrink with the sheet, so on a small screen the text keeps
   most of the width. On a phone the line number goes under the cell's type

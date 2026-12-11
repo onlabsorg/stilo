@@ -23,10 +23,10 @@ const TREE = {
 
 /** Stilo's services on a fake tree, the read-only provider making `references/`
  * read-only, and `beam.texl` open. */
-async function setUp() {
+async function setUp(tree = TREE) {
     const stilo = createStilo({
         transport: {
-            readTree: async () => TREE,
+            readTree: async () => tree,
             documentUrl: (path) => `https://example.com/${path}`,
             readFile: async () => ({ text: "", etag: '"e"' }),
             updateFile: async () => '"f"',
@@ -58,6 +58,7 @@ describe("tree providers", () => {
                 badges: [{ text: "M", tone: "warning" }, { text: "2", tone: undefined }],
                 tooltip: "Changed\n2 issues",
                 muted: true,
+                icon: null,
             });
             expect(stilo.tree.decoration(node(stilo, "notes.texl"))).to.be.null;
             changed = new Set(["notes.texl"]);
@@ -102,6 +103,50 @@ describe("tree providers", () => {
         expect(item("beam.texl").querySelector(".badge.warning").textContent).to.equal("M");
         expect(item("beam.texl").title).to.equal("beam.texl\nChanged");
         expect(item("beam.texl").querySelector(".lock")).to.be.null;
+    });
+
+    it("give an item another icon, the last provider's; package folders have their own", async () => {
+        const PACKAGES = {
+            name: "",
+            path: "",
+            type: "folder",
+            children: [
+                {
+                    name: "beam",
+                    path: "beam",
+                    type: "folder",
+                    children: [
+                        { name: "package.texl", path: "beam/package.texl", type: "file" },
+                        { name: "plain", path: "beam/plain", type: "folder", children: [] },
+                    ],
+                },
+                { name: "steel.texlz", path: "steel.texlz", type: "folder", archive: true, children: [{ name: "package.texl", path: "steel.texlz/package.texl", type: "file", readOnly: true }] },
+                { name: "notes.texl", path: "notes.texl", type: "file" },
+            ],
+        };
+        const stilo = await setUp(PACKAGES);
+        const host = await fixture(html`<stilo-provider .stilo=${stilo}><nav-pane></nav-pane></stilo-provider>`);
+        const pane = host.querySelector("nav-pane");
+        await pane.updateComplete;
+        const item = (path) => [...pane.renderRoot.querySelectorAll(".item")].find((i) => i.title.split("\n")[0] === path);
+        const paths = (path) => item(path).querySelector(":scope > svg.icon").innerHTML;
+        item("beam").click();
+        await pane.updateComplete;
+        expect(item("beam").title).to.equal("beam\nA package");
+        expect(paths("beam")).to.not.equal(paths("beam/plain"));
+        expect(item("beam/plain").title).to.equal("beam/plain");
+        // A packed package keeps its own icon
+        expect(stilo.tree.decoration(node(stilo, "steel.texlz"))).to.be.null;
+
+        // An extension's icon replaces Stilo's, on any item
+        const star = html`<svg class="icon star" viewBox="0 0 24 24"><path d="M12 4l2 6h6l-5 4 2 6-5-4-5 4 2-6-5-4h6z" /></svg>`;
+        const stop = stilo.tree.decorate((n) => (n.type === "folder" || n.path === "notes.texl" ? { icon: star } : null));
+        await pane.updateComplete;
+        for (const path of ["beam", "beam/plain", "steel.texlz", "notes.texl"]) expect(item(path).querySelector("svg.star"), path).to.exist;
+        stop();
+        await pane.updateComplete;
+        expect(pane.renderRoot.querySelector("svg.star")).to.be.null;
+        expect(item("beam").title).to.equal("beam\nA package");
     });
 
     it("refuse a read-only folder in the Move to… dialog", async () => {

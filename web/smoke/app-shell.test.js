@@ -150,9 +150,10 @@ const topBarStatus = () =>
 
 const status = () => page.evaluate(topBarStatus);
 
-/** Clicks the item of the navigation pane whose path is `path`. */
+/** Clicks the item of the navigation pane whose path is `path`: the first
+ * line of its hover text (a package's has more). */
 async function clickTreeItem(path) {
-    const item = await page.waitForSelector(`stilo-app >>> nav-pane >>> .item[title="${path}"]`, { timeout: 10000 });
+    const item = await page.waitForSelector(`stilo-app >>> nav-pane >>> :is(.item[title="${path}"], .item[title^="${path}\\a "])`, { timeout: 10000 });
     await item.click();
 }
 

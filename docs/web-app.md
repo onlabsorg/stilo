@@ -25,6 +25,7 @@ its own page: [The editor](editor.md).*
 | `src/core/`                    | The core services (S17): `createStilo()`, `Service`, `StiloController`, `<stilo-provider>`; `commands`, `keys`, `menus`, `ui`, `panels`, `topBar`, `status` (`registry.js`), `errors`, `variables`, `comments`, `editor`, `document`, `router`, `tree`, `extensions` |
 | `src/builtins/`                | Stilo's own contributions, registered through the services: `commands.js` (commands, keys, menus), `panels.js` (the right pane's panels), `go-to.js` (going to a place the errors or comments pane points to), `files.js` (the commands on files and folders); `index.js` (`activateBuiltins`) |
 | `src/api.js`                   | The protocol client, `Transport`: the only module that talks to the server |
+| `src/builtins/packages.js`     | Package folders in the navigation pane: their icon, a `tree.decorate` provider |
 | `src/builtins/server.js`       | What the server says, applied through the services: its read-only items (a `tree.readOnly` provider) and its asking for a login (a transport middleware) |
 | `src/route.js`                 | Browser address ↔ `{root, doc}`                     |
 | `src/theme.js`, `src/theme.css` | Light and dark theme, design tokens               |
@@ -484,7 +485,7 @@ throws counts as saying nothing.
 
 | Method | The provider | Read with |
 |--------|--------------|-----------|
-| `decorate(provider)` | `(node) => {badge?, tooltip?, tone?, muted?}` or nothing: a short text after the name, a line of hover text, the badge's colour (`accent`, `warning`, `danger`), the item muted | `decoration(node)`: `{badges, tooltip, muted}` of all of them, or `null` |
+| `decorate(provider)` | `(node) => {badge?, tooltip?, tone?, muted?, icon?}` or nothing: a short text after the name, a line of hover text, the badge's colour (`accent`, `warning`, `danger`), the item muted, its icon in place of Stilo's (a Lit template, an `<svg class="icon" viewBox="0 0 24 24">` drawn with `currentColor`) | `decoration(node)`: `{badges, tooltip, muted, icon}` of all of them (`icon` the last one given, or `null`), or `null` |
 | `filter(provider)` | `(node) => false` leaves the node, and what is in it, out of the pane | `shows(node)` |
 | `readOnly(provider)` | `(path) =>` why the item cannot be changed (a text, or `true`), or nothing | `readOnlyReason(path)`: the first reason (`true` reads "Read-only"), or `null`; `lockedReason(node)`: the same, or for a folder "It holds read-only items" |
 
@@ -498,7 +499,11 @@ asks in.
 
 `<nav-pane>` shows a lock after a read-only item's name, the decorations'
 badges after it, their tooltips and the read-only reason in its hover
-text, and leaves filtered items out. The Move to… dialog refuses a
+text, a decoration's icon in place of its own, and leaves filtered items
+out. Stilo uses the same hook for **package folders** (S10): a folder,
+not a packed package, holding a `package.texl` shows with `packageIcon`
+and the hover line "A package" (`builtins/packages.js`, `isPackageFolder`);
+an extension's icon replaces it. The Move to… dialog refuses a
 read-only folder or a packed package (`chooseMove`, with `addReason`),
 and does not list packed packages.
 

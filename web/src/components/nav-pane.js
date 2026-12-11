@@ -503,8 +503,9 @@ export class NavPane extends LitElement {
     }
 
     /** What the providers of the `tree` service add to a node's item: its
-     * hover text, whether it is muted, and the marks after its name (a lock
-     * if it is read-only, the decorations' badges). */
+     * hover text, whether it is muted, the marks after its name (a lock if
+     * it is read-only, the decorations' badges), and its icon if a
+     * decoration gives one. */
     _marks(node) {
         const { tree } = this._services;
         const decoration = tree.decoration(node);
@@ -514,11 +515,11 @@ export class NavPane extends LitElement {
         const marks = html`${reason !== null ? html`<span class="lock" aria-label="read-only">${lockIcon}</span>` : ""}${(decoration?.badges ?? []).map(
             (badge) => html`<span class="badge ${badge.tone ?? ""}">${badge.text}</span>`,
         )}`;
-        return { title, muted: !!decoration?.muted, marks };
+        return { title, muted: !!decoration?.muted, marks, icon: decoration?.icon ?? null };
     }
 
     _renderNode(node, depth) {
-        const { title, muted, marks } = this._marks(node);
+        const { title, muted, marks, icon } = this._marks(node);
         if (node.type === "file" && !isDocument(node.path)) {
             // A link, so that the browser's own ways to open it work too
             return html`<li>
@@ -530,7 +531,7 @@ export class NavPane extends LitElement {
                     rel="noopener"
                     title=${title}
                 >
-                    <span class="spacer-chevron"></span>${otherFileIcon}<span class="name">${node.name}</span>${marks}
+                    <span class="spacer-chevron"></span>${icon ?? otherFileIcon}<span class="name">${node.name}</span>${marks}
                 </a>`)}
             </li>`;
         }
@@ -543,12 +544,12 @@ export class NavPane extends LitElement {
                     title=${title}
                     @click=${() => this._go({ root: this._services.router.root, doc: node.path })}
                 >
-                    <span class="spacer-chevron"></span>${fileIcon}<span class="name">${node.name.replace(/\.texl$/, "")}</span>${marks}
+                    <span class="spacer-chevron"></span>${icon ?? fileIcon}<span class="name">${node.name.replace(/\.texl$/, "")}</span>${marks}
                 </button>`)}
             </li>`;
         }
         const open = this._expanded.has(node.path);
-        if (node.archive === true) return this._renderArchive(node, depth, open, { title, muted, marks });
+        if (node.archive === true) return this._renderArchive(node, depth, open, { title, muted, marks, icon });
         return html`<li>
             ${this._renderRow("folder", node, depth, html`<button
                 class="item ${isOther(node) ? "other" : ""} ${muted ? "muted" : ""}"
@@ -558,7 +559,7 @@ export class NavPane extends LitElement {
                 @click=${() => this._toggle(node.path)}
                 @dblclick=${() => this._go({ root: node.path, doc: this._services.document.path })}
             >
-                <span class="chevron ${open ? "open" : ""}">${chevronIcon}</span>${folderIcon}<span class="name">${node.name}</span>${marks}
+                <span class="chevron ${open ? "open" : ""}">${chevronIcon}</span>${icon ?? folderIcon}<span class="name">${node.name}</span>${marks}
             </button>`)}
             ${open && node.children ? this._renderChildren(node, depth + 1) : ""}
         </li>`;
@@ -567,7 +568,7 @@ export class NavPane extends LitElement {
     /** A packed package reads as a file: a click opens its index, a
      * double-click or its chevron unfolds it. One without an index only
      * unfolds. */
-    _renderArchive(node, depth, open, { title, muted, marks }) {
+    _renderArchive(node, depth, open, { title, muted, marks, icon }) {
         const index = `${node.path}/${INDEX}`;
         const hasIndex = (node.children ?? []).some((c) => c.path === index && c.type === "file");
         const onChevron = (e) => e.target.closest?.(".chevron");
@@ -590,7 +591,7 @@ export class NavPane extends LitElement {
                 @click=${onClick}
                 @dblclick=${onDblClick}
             >
-                <span class="chevron ${open ? "open" : ""}">${chevronIcon}</span>${archiveIcon}<span class="name">${node.name}</span>${marks}
+                <span class="chevron ${open ? "open" : ""}">${chevronIcon}</span>${icon ?? archiveIcon}<span class="name">${node.name}</span>${marks}
             </button>`)}
             ${open && node.children ? this._renderChildren(node, depth + 1) : ""}
         </li>`;

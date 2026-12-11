@@ -354,7 +354,8 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   `runCommand(name)`, tree commands have ids `tree-*`), `panels.js` (the
   commands, errors, comments and variables panels), `go-to.js` (going to a place a
   pane points to, in another document if needed), `files.js` (the
-  commands on files and folders, one function each), `server.js` (the
+  commands on files and folders, one function each), `packages.js` (package folders'
+  icon, a `tree.decorate` provider), `server.js` (the
   server's read-only items, and its `401` with a login address: a Stilo
   dialog, then the login page with `next`), `index.js`
   (`activateBuiltins`, run by `<stilo-app>`).
@@ -389,8 +390,8 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   navigation root, the view and its parameters, `go`, `replace`, back and
   forward), `tree.js` (the
   navigation pane's tree, current item, other files, `askName` through
-  the pane, the Move to… dialog; `checkName`; providers: `decorate`,
-  `filter`, `readOnly`, read by `decoration`, `shows`, `readOnlyReason`,
+  the pane, the Move to… dialog; `checkName`; providers: `decorate` (badges,
+  tooltip, muted, `icon`), `filter`, `readOnly`, read by `decoration`, `shows`, `readOnlyReason`,
   `lockedReason`; packed packages: `isArchive`, `archiveOf`, `addReason`,
   `ARCHIVE_REASON`, menu `tree/archive`), `extensions.js` (the
   `extensions` service, `API_VERSION`, the scoped `stilo` an extension

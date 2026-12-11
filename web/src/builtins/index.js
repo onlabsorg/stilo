@@ -5,6 +5,7 @@ import { activate as commands } from "./commands.js";
 import { activate as panels } from "./panels.js";
 import { activate as goTo } from "./go-to.js";
 import { activate as server } from "./server.js";
+import { activate as packages } from "./packages.js";
 
 const activated = new WeakSet();
 
@@ -16,4 +17,5 @@ export function activateBuiltins(stilo) {
     panels(stilo);
     goTo(stilo);
     server(stilo);
+    packages(stilo);
 }

@@ -715,6 +715,12 @@ accept are not part of Stilo.
   wider than the screen scrolls sideways instead of breaking its words
   letter by letter, and so does the grid of a table or data cell being
   edited. Wide screens look as before. Not released yet.
+- 2026-12-11: **package folders have their own icon** in the navigation
+  pane: a folder holding a `package.texl` shows as a folder with a small
+  box on it, and its hover text says "A package". Extensions can now give
+  any item of the navigation pane another icon, Stilo's package icon
+  included. The tutorial's lesson on making a package mentions it. Not
+  released yet.
 
 ## Known limitations
 

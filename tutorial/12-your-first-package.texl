@@ -26,7 +26,8 @@ stilo init first-package
 it as a package, and puts the Stilo library in `references/stilo.texlz`, which
 data tables need (lesson 7): a *packed package*, one file that Stilo opens as
 a folder you cannot change. On Windows, write the folder as you usually do, as
-`stilo init C:\Users\you\first-package`.
+`stilo init C:\Users\you\first-package`. In the navigation pane, a package
+folder shows with its own icon: a folder with a small box on it.
 <!--{ pr03 : rich }-->
 ## Serve it
 

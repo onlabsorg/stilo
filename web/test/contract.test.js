@@ -78,6 +78,7 @@ const contract = {
 
         // The tree
         stilo.tree.decorate((node) => (node.path === "doc.texl" ? { badge: "M", tone: "warning", tooltip: "Changed" } : null));
+        stilo.tree.decorate((node) => (node.path === "references" ? { icon: html`<svg class="icon contract-icon" viewBox="0 0 24 24"></svg>` } : null));
         stilo.tree.filter((node) => node.path !== "hidden.texl");
         stilo.tree.readOnly((path) => (path === "references" || path.startsWith("references/") ? "a reference" : null));
 
@@ -192,6 +193,7 @@ describe("the extension API contract", () => {
         const names = [...pane.renderRoot.querySelectorAll(".name")].map((n) => n.textContent);
         expect(names).to.not.include("hidden");
         expect(pane.renderRoot.querySelector(".badge.warning").textContent).to.equal("M");
+        expect(pane.renderRoot.querySelector(".item .contract-icon")).to.exist;
         expect(stilo.tree.readOnlyReason("references/x.texl")).to.equal("a reference");
         expect(stilo.commands.disabledReason("tree-delete", { node: TREE.children[2] })).to.equal("a reference");
     });

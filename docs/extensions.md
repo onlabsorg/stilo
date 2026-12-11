@@ -139,7 +139,7 @@ details of each service.
 | Show your own brand at the top left, in place of "Stilo" | `topBar.setBrand(stilo => html\`<a href="/" title="Home">Papiro</a>\`)`: readable text, a link with a `title`; it keeps the brand's style, a link its colour. The latest set shows; disposing it brings back the one before | `dispose` |
 | Add to the status line | `status.register({id, order, render})`; the line shows only with items | `dispose` |
 | Add a page | `views.register({id, label, render(stilo, params)})`, at `/?view=<id>&…`; `views.open(id, params)` | `dispose` |
-| Mark tree items | `tree.decorate(node => ({badge, tooltip, tone, muted}))` | `dispose` |
+| Mark tree items, or give them another icon | `tree.decorate(node => ({badge, tooltip, tone, muted, icon}))`; `icon` replaces Stilo's (a folder's, a package's, a file's): an `html` template of an `<svg class="icon" viewBox="0 0 24 24">` drawn with `currentColor`; the last provider giving one wins, so an extension's beats Stilo's | `dispose` |
 | Hide tree items | `tree.filter(node => false)` | `dispose` |
 | Make items read-only | `tree.readOnly(path => reason)`: the document opens read-only, save, rename, move, delete are disabled | `dispose` |
 | Ask the tree's providers again | `tree.invalidate()` | — |
