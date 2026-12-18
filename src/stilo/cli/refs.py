@@ -22,9 +22,9 @@ from stilo.server.home import MANIFEST, home_of
 from stilo.server.refs import (NAME, REFERENCES, RefId, RefIdError, check_list, file_name, parse_ref_id,
                                read_list, write_list)
 
+from .forge import FORGE_ENV, Forge, ForgeError
 from .package import is_bundled, library_archive, top_of
 
-FORGE_ENV = "STILO_FORGE"
 TIMEOUT = 60  # seconds, for one download
 
 
@@ -50,13 +50,19 @@ def fetch(ref: RefId, forge: str | None) -> bytes:
     if is_bundled(ref):
         return library_archive()
     url = release_url(ref, forge)
-    try:
-        with urllib.request.urlopen(url, timeout=TIMEOUT) as response:
-            data = response.read()
-    except urllib.error.HTTPError as e:
-        raise RefsError(f"{ref}: {url}: {e.code} {e.reason}") from None
-    except (urllib.error.URLError, OSError, ValueError) as e:
-        raise RefsError(f"{ref}: {url}: {getattr(e, 'reason', e)}") from None
+    if ref.url:
+        try:
+            with urllib.request.urlopen(url, timeout=TIMEOUT) as response:
+                data = response.read()
+        except urllib.error.HTTPError as e:
+            raise RefsError(f"{ref}: {url}: {e.code} {e.reason}") from None
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            raise RefsError(f"{ref}: {url}: {getattr(e, 'reason', e)}") from None
+    else:  # on the forge, with the credentials git keeps for it (stilo login)
+        try:
+            _, data = Forge(forge.rstrip("/")).request("GET", Forge.release_path(ref.owner, ref.name, ref.tag))
+        except ForgeError as e:
+            raise RefsError(f"{ref}: {e}") from None
     try:
         if Archive(data, file_name(ref.name, ref.tag)).kind(MANIFEST) != "file":
             raise ArchiveError(f"no {MANIFEST} at its root")

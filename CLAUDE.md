@@ -41,7 +41,9 @@ A monorepo with three parts, kept strictly modular:
 - **CLI** (`src/stilo/cli/`, module `stilo.cli`) — the `stilo` command:
   `init` a package, manage its `refs` (references), keep its versions
   (`changes`, `clone`, `remote`), `build` it (`texlz`, `html`, `pdf`;
-  `pack` = `build texlz`), `render` a document, `serve` a folder (or a
+  `pack` = `build texlz`), `release` it to a packages forge and
+  `publish` its site (`login` keeps the credentials), `render` a
+  document, `serve` a folder (or a
   `.texlz` to edit), `edit` it in a window of its own, `tutor` (the
   tutorial).
 - **Desktop** (`src/stilo/desktop/`, module `stilo.desktop`; S36) — the
@@ -270,8 +272,8 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   style guide: `docs/STYLE.md`. `architecture.md`, `setup.md`,
   `server.md`, `cli.md`, `packages.md` (packages, `~`, `texl-lib/`), `web-app.md`, `editor.md`, `editor-design.md`
   (editing model, open points), `texl-primer.md`, `tutorial.md` (how the
-  tutorial is built and kept current), `forge-protocol.md` (draft: how
-  `stilo refs` fetches a release from a packages forge), `protocol.md` (protocol
+  tutorial is built and kept current), `forge-protocol.md` (the packages
+  forge: credentials, releases sent, fetched and listed, sites; S40), `protocol.md` (protocol
   v1: URL space, `/_api/info`, `/_api/x/`, the interactions, read-only
   items, packed packages, login and refusals, errors, public document
   URLs, why plain HTTP — also the contract), `component/` (embedding guide and
@@ -348,6 +350,14 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
 - `src/stilo/cli/refs.py` — `stilo refs` (S32): `Package` (list, install
   flat with own references, `needed`, `prune`), `fetch` (bundled library,
   a URL, or a forge: `docs/forge-protocol.md`, `--forge`/`$STILO_FORGE`).
+- `src/stilo/cli/forge.py` — `Forge`, the client of a packages forge
+  (`whoami`, `send_release`, `releases`, `publish_site`, `ForgeError`
+  with the status), `forge_url`; credentials through `git credential`
+  (`stored_credentials`, `store_credentials`, `forget_credentials`,
+  `credential_helper`). `publish.py` — `stilo release`, `stilo publish`
+  (`--site` on the forge, `--branch` pushed with a temporary index,
+  `push_to_branch`), `stilo login`. Tested against a fake forge in
+  `tests/cli/test_publish.py`, with git's configuration the test's own.
 - `texl-lib/` — the Stilo Texl library, a package (`package.texl`): `index.texl` binds `stilo`,
   gathering one document per function (`dataframe.texl`:
   `stilo.dataframe`; `charts.texl`: `stilo.charts.line`, an SVG line
@@ -397,7 +407,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   `tests/desktop/` with a stand-in for pywebview.
 - `src/stilo/cli/web.py` — `WEB_DIST`, `run_server(app, host, port,
   open_url)` (serve, tutor and plugins' commands).
-- `src/stilo/cli/commands.py` — the subcommands (`build`, `changes`, `clone`, `edit`, `init`, `pack`, `refs`, `remote`, `render`, `serve`, `tutor`) as
+- `src/stilo/cli/commands.py` — the subcommands (`build`, `changes`, `clone`, `edit`, `init`, `login`, `pack`, `publish`, `refs`, `release`, `remote`, `render`, `serve`, `tutor`) as
   `Command` entries in `COMMANDS`; `main()` in `src/stilo/cli/__init__.py`
   builds the parser from them and from `plugin_commands()` (the
   entry-point group `stilo.commands`: after Stilo's, sorted by name;

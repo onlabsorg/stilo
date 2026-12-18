@@ -29,8 +29,8 @@ from the repository's [README](../README.md).
 - [Texl primer](texl-primer.md): the Texl you need to work on the editor.
 - [Protocol v1](protocol.md): documents over plain HTTP, the contract
   between the web app and the server.
-- [Packages forge protocol](forge-protocol.md) (draft): how Stilo fetches
-  releases from a packages forge.
+- [Packages forge protocol](forge-protocol.md): how Stilo sends,
+  fetches and lists releases on a packages forge, and publishes sites.
 - [The editor component](component/README.md): using `<texl-editor>` in
   your own page or app.
   - [Embedding the editor](component/guide.md): a step-by-step tutorial.

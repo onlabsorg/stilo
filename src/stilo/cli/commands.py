@@ -21,6 +21,7 @@ from .builders.texlz import texlz, texlz_arguments
 from .errors import count_returned, find_errors, format_report, numbered_text
 from .package import MANIFEST, REFERENCES, add_library, create_engine, library_file, make_package
 from .changes import changes, changes_arguments, clone, clone_arguments, remote, remote_arguments
+from .publish import login, login_arguments, publish, publish_arguments, release, release_arguments
 from .refs import refs, refs_arguments
 from .targets import TargetError, builtin_extensions, open_target  # noqa: F401 (builtin_extensions: tests)
 from .tutor import tutor, tutor_arguments
@@ -203,9 +204,15 @@ COMMANDS = [
     Command("edit", "open a package, a packed package or a document in Stilo's own window",
             edit_arguments, edit),
     Command("init", "make a folder a Stilo package, with the Stilo library", init_arguments, init),
+    Command("login", "keep your credentials for a packages forge (with git's credential helper)",
+            login_arguments, login),
     Command("pack", "pack a package into one file (.texlz): the same as stilo build texlz",
             texlz_arguments, texlz),
+    Command("publish", "build the folder's web site and publish it: on the forge, or on a git branch",
+            publish_arguments, publish),
     Command("refs", "list, add, remove and install the references of a package", refs_arguments, refs),
+    Command("release", "send the package to a packages forge, as a release that never changes",
+            release_arguments, release),
     Command("remote", "show or set the remote a package syncs with", remote_arguments, remote),
     Command("render", "render a Texl document", render_arguments, render),
     Command("serve", "serve a folder of Texl documents with the web app", serve_arguments, serve),

@@ -157,6 +157,45 @@ reported on standard error. Returns 1 when a reference cannot be fetched,
 an id cannot be read, or the folder is in no package. The rule that finds
 a reference by its name is `stilo.server.refs` ([Packages](packages.md#references-by-name)).
 
+Forge requests (fetching, too) send the credentials git keeps for the
+forge (`stilo login`), so private releases can be fetched.
+
+## `release`, `publish`, `login`
+
+```python
+def release(args) -> int
+def publish(args) -> int
+def login(args) -> int
+```
+
+The publishers (`publish.py`; S37, S40), clients of a packages forge
+([forge protocol](forge-protocol.md)) through `Forge` (`forge.py`). The
+forge is `--forge` or `$STILO_FORGE`.
+
+- `stilo release <owner>/<name>@<tag> [--package DIR] [--no-tag]` packs
+  the package without its installed references (as `stilo build texlz`)
+  and sends it (`PUT …/releases/{tag}`, with its SHA-256). In a git
+  repository the package must have no uncommitted changes, and the
+  commit is then tagged `<name>@<tag>` and the tag pushed to `origin`, if
+  any; a tag that exists already stops it before sending. A release that
+  exists on the forge (`409`) is refused: releases never change.
+- `stilo publish [FOLDER] (--site OWNER/NAME | --branch BRANCH) [--strict]`
+  builds the site (`stilo build html`, in a temporary folder) and
+  publishes it: as a zip to the forge (`PUT /sites/{owner}/{name}`), or
+  as one commit on top of `BRANCH` of `origin`, pushed (`push_to_branch`:
+  a temporary index and `commit-tree`, so the working copy, the index and
+  the current branch are not touched). A document that cannot be loaded,
+  or with `--strict` one that returns undefined values, publishes
+  nothing.
+- `stilo login [FORGE] [--user NAME] [--forget]` asks for a user name and
+  a token, checks them (`GET /whoami`; a forge without it keeps them
+  unchecked, with a warning) and has git keep them (`git credential
+  approve`), per forge, as git keeps those of a git host. Without a
+  credential helper set in git it refuses, saying how to set one. Stilo
+  never writes credentials itself.
+
+A `401` from the forge says to run `stilo login`.
+
 ## `changes`, `clone`, `remote`
 
 ```python

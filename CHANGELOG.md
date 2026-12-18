@@ -75,6 +75,16 @@ change the interfaces.
   asks first. The web app's settings are kept between runs. Needs `pip
   install "stilo-cli[app]"` (pywebview; Qt on Linux). The tutorial's
   lesson 12 mentions it.
+- **Releases and publishing**: `stilo release <owner>/<name>@<tag>` sends
+  the package to a packages forge as a release that never changes (in
+  git, only a committed package, and the commit is tagged
+  `<name>@<tag>`); `stilo publish --site <owner>/<name>` puts its web
+  pages (`stilo build html`) on the forge, and `stilo publish --branch
+  <branch>` pushes them to a branch of the git remote instead (e.g. for
+  GitHub Pages). `stilo login [forge]` keeps your user name and token
+  for a forge with git's credential helper; `stilo refs` uses them too,
+  for private releases. The forge protocol is `docs/forge-protocol.md`,
+  version 1. The tutorial's lesson 14 mentions it.
 
 ## 0.12.1 — 2026-12-11
 

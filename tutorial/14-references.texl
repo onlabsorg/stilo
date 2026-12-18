@@ -55,6 +55,10 @@ With your library, a load of 12.5 kN/m on a span of 6 m gives a moment of
 - A released package, on a packages forge, is added with `stilo refs add`:
   it is listed in `package.texl`, installed in `references` as
   `name@tag.texlz`, and imported by its name, as `stilo/index.texl` is.
+- To release your own package for others, log in to the forge once
+  (`stilo login`), then `stilo release yourname/beams@revA`: it is sent
+  as it is now, never to change again; the next one needs a new tag.
+  `stilo publish --site yourname/beams` puts its web pages online.
 - An address can also be a full web address, `https://…`, of a document on
   another server that allows it.
 

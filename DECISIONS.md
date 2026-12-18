@@ -1041,3 +1041,23 @@ Completes S36.
 
 *Reason:* a window that installs with one `pip install` on every system;
 a smaller Linux install (GTK) can come later if it matters.
+
+## S40 — 2026-12-18 — Publishers as built: forge protocol version 1
+Completes S37.
+- The forge protocol (`docs/forge-protocol.md`, version 1): HTTP Basic
+  with a user name and a token; `GET /whoami`; releases sent with `PUT
+  …/releases/{tag}` and their SHA-256, refused with `409` if the tag
+  exists; `GET …/releases` lists them; a site is sent as one zip, `PUT
+  /sites/{owner}/{name}`, and replaces the last one.
+- `stilo release` sends the package without its installed references;
+  in git it needs a committed package and tags the commit
+  `<name>@<tag>` (the reference id's name and tag, so several packages
+  can share one repository).
+- `stilo publish --branch` pushes a commit of the site on top of the
+  branch without touching the working copy (a temporary index).
+- Credentials are only ever kept by git's credential helper (`git
+  credential approve`); with none set, `stilo login` refuses rather
+  than store them itself.
+
+*Reason:* the smallest protocol a company can host with any web
+server; no secrets in Stilo's own files.
