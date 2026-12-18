@@ -193,21 +193,71 @@ sync in progress, git's own errors) prints its message and returns 1.
 The same operations reach the web app through the server extension
 `changes` ([protocol](protocol.md#version-control-extension-changes)).
 
-## `pack`
+## `build`, `pack`
 
 ```python
-def pack(args) -> int
+def build(args) -> int            # builders/__init__.py
+class Builder: name, help, add_arguments, run
 ```
 
-Packs the package in `args.folder` (default: the current folder) into one
-file, a packed package (S23): `-o`, `--output`, default
-`<folder name>.texlz` next to the folder, its missing folders created, an
-existing file replaced. It prints the number of files and the SHA-256 of
-the result. The work, and what goes in, is `pack_package` in the server's
-`archive.py` ([Packed packages](server.md#packed-packages-archivepy)), so
-the same files always give the same bytes; the output is left out when it
-is inside the folder. Returns 1 for a folder that is not a package (no
-`package.texl`) or an output that cannot be written.
+`stilo build <builder> [path]` (S34, S38) runs one of the **builders**,
+each a `Builder` (as a command is a `Command`): Stilo's own in
+`BUILDERS`, then those of other packages, from the entry-point group
+`stilo.builders` (`plugin_builders`: sorted by name; clashes, broken
+ones and non-`Builder`s skipped with a warning). `stilo build` alone
+builds the `.texlz` of the current folder. `Builder` and `BUILDERS` are
+public (`stilo.cli.__all__`).
+
+| Builder | Makes |
+|---------|-------|
+| `texlz [folder] [-o FILE] [--with-references]` | a packed package (S23), `<folder>.texlz` next to the folder |
+| `html [path] [-o OUT] [--strict]` | a document: one page that stands alone, `<name>.html`; a folder: a static site, `<folder>-html/` |
+| `pdf [path] [-o OUT] [--strict]` | a document: `<name>.pdf`; a folder: `<folder>-pdf/`, one PDF per document |
+
+`stilo pack` is `stilo build texlz` (`builders/texlz.py`). The work, and
+what goes in, is `pack_package` in the server's `archive.py`
+([Packed packages](server.md#packed-packages-archivepy)), so the same
+files always give the same bytes; the output is left out when it is
+inside the folder, and so are the installed references the package
+lists (`references/<name>@<tag>.texlz`, S32) unless `--with-references`:
+who uses the package installs them (`stilo refs install`). It prints the
+number of files and the SHA-256 of the result. Returns 1 for a folder
+that is not a package or an output that cannot be written.
+
+`html` and `pdf` render in Python (S38), with `create_engine()`, as
+`stilo render` does:
+
+- `builders/cells.py` splits a document into cells and finds what each
+  output (`parse_cells`, `output_spans`): the rules of the editor's
+  `document.js` on the file's text.
+- `builders/page.py` makes the HTML of each cell as its type shows it
+  (`viewHtml`): `markdown`, `rich`, `table` and `data` as Markdown, the
+  others as they are; sanitised with nh3 (`sanitize`: no scripts,
+  handlers, forms or `javascript:`; SVG kept); hidden cells left out;
+  undefined values marked as in the editor (`.undefined-value`, the
+  description as hover text); each table in a `.table-box`; relative
+  links to `*.texl` made links to `*.html` (or `*.pdf`). `page_html`
+  wraps it in a page; `stylesheet()` is `assets/style.css`, the editor's
+  typography in its light colours, with the document font
+  (`assets/fonts/`, OFL).
+- `builders/markdown.py`: markdown-it (CommonMark, tables,
+  strikethrough, raw HTML), equations by the rules of `math.js` (`$…$`,
+  `$$…$$`, amounts of money stay text), typeset by ziamath as SVG sized
+  in ems; captions moved into their tables.
+- `builders/site.py` (`html`): a folder's documents and files are those
+  a `.texlz` would hold (`package_files`, less the output); pages at the
+  same paths, other files copied, the style and fonts once in `_stilo/`.
+  An existing output folder is replaced only if it is an earlier build
+  (it has `_stilo/` or `.stilo-build`); the output may not be the folder
+  or hold it.
+- `builders/pdf.py`: prints each page with WeasyPrint, the optional
+  dependency `stilo-cli[pdf]` (without it: a message saying how to
+  install it). Its URL fetcher reads data URLs, web addresses and files
+  under the user's home folder with no hidden segment.
+
+A document that cannot be loaded is reported and the others built (exit
+1); undefined values are counted on standard error, and fail the build
+with `--strict`.
 
 ## `create_engine`
 

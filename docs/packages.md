@@ -198,8 +198,9 @@ hand still works: it is imported with `~`.
 ## Packed packages (`.texlz`)
 
 A package can also be one file: a **packed package**, a zip file named
-`*.texlz` with `package.texl` at its root, made with `stilo pack [folder]
-[-o file]`. It is shared as one file, as a Word file is, and a reference
+`*.texlz` with `package.texl` at its root, made with `stilo build texlz
+[folder] [-o file]` (or `stilo pack`; without the installed references
+unless `--with-references`, S38). It is shared as one file, as a Word file is, and a reference
 can be one:
 
 ```text
@@ -221,7 +222,7 @@ for its root
 (it holds a `package.texl`), or for a package nested in it. Packed
 packages nested in packed packages work the same way. The file itself is
 an ordinary file: it is uploaded, renamed, moved and deleted, and its own
-path with `?download` serves the file. `stilo pack` leaves out hidden
+path with `?download` serves the file. `stilo build texlz` leaves out hidden
 entries (`.git/`, `.trash/`), links and files git ignores (the rules of
 the repository the package belongs to; in a folder that repository
 ignores, or outside any, only the `.gitignore` files inside the package;

@@ -7,18 +7,18 @@ entry-point group `stilo.commands` (`__init__.py`, `plugin_commands`).
 """
 
 import asyncio
-import hashlib
 import sys
-import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
 import pytexl
 
-from stilo.server import ARCHIVE_SUFFIX, ArchiveError, create_app, pack_package
+from stilo.server import create_app
 from stilo.vcs import VersionError, changes_extension
 
+from .builders import build, build_arguments
+from .builders.texlz import texlz, texlz_arguments
 from .errors import count_returned, find_errors, format_report, numbered_text
 from .package import MANIFEST, REFERENCES, add_library, create_engine, library_file, make_package
 from .changes import changes, changes_arguments, clone, clone_arguments, remote, remote_arguments
@@ -162,46 +162,15 @@ def complete_package(args, folder: Path) -> int:
     return 0
 
 
-def pack_arguments(parser):
-    parser.add_argument("folder", type=Path, nargs="?", default=Path("."),
-                        help="folder of the package (default: the current folder)")
-    parser.add_argument("-o", "--output", type=Path,
-                        help=f"file to write (default: the folder's name with {ARCHIVE_SUFFIX}, "
-                             "next to the folder)")
-
-
-def pack(args) -> int:
-    """Packs a package folder into one file, a packed package (.texlz),
-    which Stilo opens as a read-only folder. The same files always give the
-    same bytes."""
-    folder = args.folder.resolve()
-    if not folder.is_dir():
-        print(f"stilo: {args.folder}: not a folder", file=sys.stderr)
-        return 1
-    output = (args.output or folder.parent / f"{folder.name}{ARCHIVE_SUFFIX}").resolve()
-    try:
-        content = pack_package(folder, exclude=[output])
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_bytes(content)
-    except ArchiveError as e:
-        print(f"stilo: {e}", file=sys.stderr)
-        return 1
-    except OSError as e:
-        print(f"stilo: {output}: {e}", file=sys.stderr)
-        return 1
-    with zipfile.ZipFile(output) as archive:
-        count = len(archive.infolist())
-    print(f"Stilo: packed {count} file{'' if count == 1 else 's'} into {output}")
-    print(f"sha256 {hashlib.sha256(content).hexdigest()}")
-    return 0
-
-
 COMMANDS = [
+    Command("build", "build a package or a document: texlz (default), html, pdf",
+            build_arguments, build),
     Command("changes", "the changes since the last commit: list, commit, diff, sync, log, resolve, restore",
             changes_arguments, changes),
     Command("clone", "get a working copy of a package kept in a git repository", clone_arguments, clone),
     Command("init", "make a folder a Stilo package, with the Stilo library", init_arguments, init),
-    Command("pack", "pack a package into one file (.texlz), opened read-only", pack_arguments, pack),
+    Command("pack", "pack a package into one file (.texlz): the same as stilo build texlz",
+            texlz_arguments, texlz),
     Command("refs", "list, add, remove and install the references of a package", refs_arguments, refs),
     Command("remote", "show or set the remote a package syncs with", remote_arguments, remote),
     Command("render", "render a Texl document", render_arguments, render),

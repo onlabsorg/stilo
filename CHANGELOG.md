@@ -44,6 +44,20 @@ change the interfaces.
   added, changed and deleted files, and conflicted ones, which are
   read-only until resolved. New commands Commit…, Sync and Show history,
   in the group Versions. The tutorial's lesson 12 introduces them.
+- **`stilo build`**: `stilo build html report.texl` makes `report.html`,
+  one web page that opens in any browser, as the editor shows the
+  document (tables, equations, charts, links); `stilo build pdf
+  report.texl` makes `report.pdf`, on A4 with numbered pages (needs
+  `pip install "stilo-cli[pdf]"`). Given a folder, `stilo build html`
+  makes a static web site of all its documents (`<folder>-html/`, links
+  between documents kept, other files copied) and `stilo build pdf` a PDF
+  for each (`<folder>-pdf/`). `--strict` fails on undefined values.
+  `stilo build texlz` (or `stilo build` alone) packs the package, as
+  `stilo pack` does. Other packages can add builders (entry-point group
+  `stilo.builders`). The tutorial's lesson 11 introduces it.
+- **Changed:** `stilo pack` (= `stilo build texlz`) now leaves out the
+  references the package lists, installed in `references/`; add
+  `--with-references` to put them in.
 
 ## 0.12.1 — 2026-12-11
 

@@ -100,6 +100,7 @@ def test_without_plugins_nothing_changes(plugins, capsys):
 
 
 def test_the_public_names():
-    assert set(stilo.cli.__all__) == {"Command", "COMMANDS", "main", "create_engine", "WEB_DIST", "run_server"}
+    assert set(stilo.cli.__all__) == {"Command", "COMMANDS", "Builder", "BUILDERS", "main", "create_engine",
+                                      "WEB_DIST", "run_server"}
     for name in stilo.cli.__all__:
         assert hasattr(stilo.cli, name), name

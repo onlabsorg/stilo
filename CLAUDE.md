@@ -40,8 +40,9 @@ A monorepo with three parts, kept strictly modular:
   the documents of one folder over HTTP, and the built web app.
 - **CLI** (`src/stilo/cli/`, module `stilo.cli`) — the `stilo` command:
   `init` a package, manage its `refs` (references), keep its versions
-  (`changes`, `clone`, `remote`), `pack` it into one file, `render` a
-  document, `serve` a folder, `tutor` (the tutorial).
+  (`changes`, `clone`, `remote`), `build` it (`texlz`, `html`, `pdf`;
+  `pack` = `build texlz`), `render` a document, `serve` a folder, `tutor`
+  (the tutorial).
 - **Versions** (`src/stilo/vcs/`, module `stilo.vcs`; S33) — git through
   `subprocess`: `Repository` (ported from Papiro 0.2.0's `Scratch`) and
   the server extension `changes` (`/_api/x/changes/`), which `stilo serve`
@@ -194,13 +195,14 @@ Rules:
 for rendering, managed with `uv`. All commands at the root.
 
 ```bash
-uv sync && uv run pytest              # tests/: server/, cli/, texl_lib/, tutorial/, test_layout.py,
+uv sync --extra pdf && uv run --extra pdf pytest   # tests/: server/, cli/, texl_lib/, tutorial/, test_layout.py,
                                       #   test_extension_contract.py
 uv run stilo serve examples           # http://127.0.0.1:8010
 uv run stilo render examples/packages/beam/beam-check.texl
 uv run stilo init path/to/package     # package.texl, references/stilo@<version>.texlz
 uv run stilo refs --package path/to/package   # list; add <owner>/<name>@<tag> | remove | install
-uv run stilo pack path/to/package     # path/to/package.texlz, deterministic
+uv run stilo pack path/to/package     # path/to/package.texlz, deterministic (= stilo build texlz)
+uv run --extra pdf stilo build html|pdf examples/packages/beam   # beam-html/, beam-pdf/
 uv run stilo tutor --dir /tmp/t       # copies tutorial/ there, serves it
 uv build                              # after npm run build: dist/stilo_cli-*.whl
 ```
@@ -361,9 +363,21 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
 - `src/stilo/cli/changes.py` — `stilo changes`, `stilo clone`, `stilo
   remote`; `builtin_extensions` in `commands.py` gives `serve` the
   `changes` extension.
+- `src/stilo/cli/builders/` — `stilo build` (S34, S38): `Builder` and
+  `BUILDERS` (`texlz`, `html`, `pdf`), `plugin_builders` (entry-point
+  group `stilo.builders`); `texlz.py` (also `stilo pack`; installed
+  references left out unless `--with-references`); `cells.py` (cells and
+  their outputs, the rules of the editor's `document.js`); `markdown.py`
+  (markdown-it, equations by `math.js`'s rules typeset as SVG by ziamath,
+  captions); `page.py` (a document as HTML, as each cell type's `viewHtml`
+  shows it, sanitised by nh3, errors marked, `.texl` links to pages);
+  `site.py` (`html`: a page that stands alone, or a site with `_stilo/`);
+  `pdf.py` (WeasyPrint, the extra `stilo-cli[pdf]`, a limited URL
+  fetcher); `assets/` (the pages' `style.css`, the document font, OFL).
+  A change to a cell type's view in the editor follows here.
 - `src/stilo/cli/web.py` — `WEB_DIST`, `run_server(app, host, port,
   open_url)` (serve, tutor and plugins' commands).
-- `src/stilo/cli/commands.py` — the subcommands (`changes`, `clone`, `init`, `pack`, `refs`, `remote`, `render`, `serve`, `tutor`) as
+- `src/stilo/cli/commands.py` — the subcommands (`build`, `changes`, `clone`, `init`, `pack`, `refs`, `remote`, `render`, `serve`, `tutor`) as
   `Command` entries in `COMMANDS`; `main()` in `src/stilo/cli/__init__.py`
   builds the parser from them and from `plugin_commands()` (the
   entry-point group `stilo.commands`: after Stilo's, sorted by name;

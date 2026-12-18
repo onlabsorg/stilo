@@ -9,11 +9,12 @@ import argparse
 import sys
 from importlib.metadata import entry_points
 
+from .builders import BUILDERS, Builder
 from .commands import COMMANDS, Command
 from .package import create_engine
 from .web import WEB_DIST, run_server
 
-__all__ = ["Command", "COMMANDS", "main", "create_engine", "WEB_DIST", "run_server"]
+__all__ = ["Command", "COMMANDS", "Builder", "BUILDERS", "main", "create_engine", "WEB_DIST", "run_server"]
 
 # The entry-point group through which other packages add commands
 PLUGIN_GROUP = "stilo.commands"

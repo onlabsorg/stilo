@@ -1001,3 +1001,28 @@ subpackage and an extra) already foresaw it.
 
 *Reason:* OnLabs D27: Stilo useful without Papiro, and any company able to
 host its own forge.
+
+## S38 — 2026-12-18 — Builders as built: rendered in Python, PDF by WeasyPrint
+Settles S34's open point on PDF, and how pages are made.
+- `stilo build html` and `pdf` render in Python, not in a browser: the
+  CLI's engine (`stilo render`), the editor's rules for cells (which
+  output is Markdown, hidden cells left out, undefined values marked)
+  ported to `stilo.cli.builders`, Markdown by markdown-it, HTML
+  sanitised by nh3, equations typeset by ziamath as SVG (no script in a
+  page, and a PDF printer draws them), the document font shipped in the
+  package. A page differs from the editor's view only in details (the
+  equations' font).
+- PDF: WeasyPrint, an optional dependency (`stilo-cli[pdf]`), as it needs
+  system libraries; without it `stilo build pdf` says how to install it.
+  No headless Chrome.
+- A document builds to one file that stands alone (`report.html`, its
+  style and fonts inside; `report.pdf`); a folder to `<folder>-html/` or
+  `<folder>-pdf/`, a page or PDF per document at the same path, other
+  files copied (HTML), links between documents kept. An existing output
+  folder is replaced only if it is an earlier build.
+- `stilo pack` is `stilo build texlz`, so it now leaves out the
+  installed references (S32) unless `--with-references`.
+
+*Reason:* the founder's choice (2026-12-18, Step 3): no browser needed to
+build, and one Python package for every builder; the price is a second
+implementation of the cells' view rules, kept small and tested.
