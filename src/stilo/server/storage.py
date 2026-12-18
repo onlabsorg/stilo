@@ -25,6 +25,7 @@ from typing import Protocol
 from .archive import ARCHIVE_SUFFIX, Archive, ArchiveError, Archives, is_archive
 from .files import DOCUMENT_SUFFIX, INDEX, etag, is_document  # noqa: F401 (is_document: also from here)
 from .home import HOME, HomeCycle, expand_home, has_home
+from .refs import resolve_reference
 
 TRASH = ".trash"
 
@@ -101,8 +102,9 @@ class Storage(Protocol):
         ...
 
     def read_target(self, path: str) -> str:
-        """The path a read of `path` leads to: `~` expanded, then a folder
-        or a packed package replaced by its `index.texl` (S25)."""
+        """The path a read of `path` leads to: `~` expanded, or a reference
+        found by its name (S32), then a folder or a packed package replaced
+        by its `index.texl` (S25)."""
         ...
 
 
@@ -184,11 +186,30 @@ class FolderStorage:
             raise BadRequest(f"{e}: {path!r}") from None
         return target.relative_to(self.root).as_posix() if target != self.root else ""
 
+    def expand_references(self, path: str) -> str:
+        """`path` continued in the installed reference it names (refs.py,
+        S32), if it names nothing and its first missing segment is a
+        reference of the package around it; otherwise `path`. A path with
+        `~` is left as it is."""
+        if has_home(path):
+            return path
+        segments = self._segments(path)
+
+        def exists(target: Path) -> bool:
+            return target.is_relative_to(self.root) and self.archives.exists(target)
+
+        found = resolve_reference(self.root, segments, lambda folder: self.root,
+                                  self.archives.is_package, exists, self.archives.read_text)
+        if found is None or not found.resolve().is_relative_to(self.root):
+            return path
+        return self.relative(found)
+
     def read_target(self, path: str) -> str:
-        """The path a read of `path` leads to (S25): `~` expanded, then, if
-        that is a folder or a packed package (on disk or in an archive), its
-        `index.texl`, whether it exists or not. Otherwise the expanded path."""
-        real = self.expand_home(path).strip("/")
+        """The path a read of `path` leads to (S25): `~` expanded, or a
+        reference found by its name (S32), then, if that is a folder or a
+        packed package (on disk or in an archive), its `index.texl`, whether
+        it exists or not. Otherwise the expanded path."""
+        real = (self.expand_home(path) if has_home(path) else self.expand_references(path)).strip("/")
         if self.archives.is_folder(self.resolve(real)):
             return f"{real}/{INDEX}" if real else INDEX
         return real

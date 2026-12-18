@@ -288,6 +288,29 @@ class Archives:
         archive, inner = found
         return archive.kind(inner) == "folder" or archive.is_nested_archive(inner)
 
+    def exists(self, path: Path) -> bool:
+        """Whether `path` names a file or a folder, on disk or in an archive
+        (an archive that cannot be read holds nothing)."""
+        try:
+            found = self.locate(path)
+        except ArchiveError:
+            return False
+        if found is None:
+            return path.exists()
+        archive, inner = found
+        return archive.kind(inner) is not None
+
+    def read_text(self, path: Path) -> str | None:
+        """The text of the file `path`, on disk or in an archive; None if it
+        cannot be read."""
+        try:
+            content = self.read(path)
+            if content is None:
+                content = path.read_bytes()
+            return content.decode("utf-8")
+        except (OSError, ArchiveError, UnicodeDecodeError):
+            return None
+
     def read(self, path: Path) -> bytes | None:
         """The content of `path` if it goes through an archive, None if it
         does not. Raises `FileNotFoundError` or `IsADirectoryError` for an

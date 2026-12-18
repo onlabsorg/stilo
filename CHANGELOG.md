@@ -4,6 +4,28 @@ All notable changes to Stilo are listed here, newest first. Versions follow
 [semantic versioning](https://semver.org/); before 1.0, any version may
 change the interfaces.
 
+## Unreleased
+
+- **References by name**: `package.texl` lists the package's references,
+  `<% references = {stilo: "onlabs/stilo@0.12.1", steel: "kci/steel@revA"} %>`,
+  and a document imports one by its name: `texl.import "stilo/index.texl"`,
+  `texl.import "steel"`. They are installed flat in `references/`, each as
+  `<name>@<tag>.texlz`; a name is looked up in the package's `references/`,
+  then in its parent package's. A path that names an existing file or folder
+  keeps its meaning, and `~/` paths are unchanged.
+- **`stilo refs`**: `stilo refs` lists the references, `stilo refs add
+  <owner>/<name>@<tag>` (from a packages forge, `--forge` or
+  `$STILO_FORGE`) or `stilo refs add <url of a release>` adds one and
+  installs it with its own references, `stilo refs remove <name>` removes
+  it, and `stilo refs install` fetches those that are missing.
+- **`stilo init` lists the Stilo library** as the reference `stilo` and
+  installs it as `references/stilo@<version>.texlz`; data tables and charts
+  now import it as `stilo/index.texl`. In an older package, run `stilo
+  init` again: it adds the library to the list; imports of
+  `~/references/stilo.texlz/index.texl` keep working while that file is
+  there.
+- The example package and the tutorial (lessons 7, 12 and 14) follow.
+
 ## 0.12.1 — 2026-12-11
 
 - **Package folders have their own icon**: in the navigation pane, a folder

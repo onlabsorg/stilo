@@ -120,17 +120,42 @@ def init(args) -> int
 
 Makes `args.folder` (default: the current folder, created if missing) a
 package: writes `package.texl`, binding `package_name` (`--name`, default
-the folder's name) and `stilo_version` (the installed package's version),
-creates `references/`, and writes `TEXL_LIB` packed there,
-`references/stilo.texlz` (`library_archive()`, deterministic; S24).
-An existing `references/stilo.texlz` is left as it is. In a folder that
-is already a package (`complete_package`), it leaves `package.texl` as it
-is (`--name` is ignored, with a note), adds `references/stilo.texlz` if
-it is missing (`add_library`), and says how to move off an old
-`references/stilo/` folder if there is one; with nothing to add it says
-so. It returns 0 in both cases, 1 only if a file cannot be written.
+the folder's name), `stilo_version` (the installed package's version)
+and `references`, listing the library as `stilo: "onlabs/stilo@<version>"`
+(`library_id()`), creates `references/`, and writes `TEXL_LIB` packed
+there, `references/stilo@<version>.texlz` (`library_file()`,
+`library_archive()`, deterministic; S24, S32). An existing file is left as
+it is. In a folder that is already a package (`complete_package`), it
+leaves `package.texl` as it is (`--name` is ignored, with a note) but for
+listing the library if it lists no `stilo`, installs the listed library if
+it is this Stilo's and missing (`add_library`), and says how to move off
+an old `references/stilo.texlz` or `references/stilo/` if there is one;
+with nothing to add it says so. It returns 0 in both cases, 1 only if a file cannot be written.
 The work is done by `make_package(folder, name)` in `package.py`, which
 `stilo tutor` shares. See [Packages and the Stilo library](packages.md).
+
+## `refs`
+
+```python
+def refs(args) -> int
+```
+
+`stilo refs [--package DIR] [--forge URL] [list|add|remove|install]`
+(`refs.py`; S32): the references of the package around `--package`
+(default: the current folder). `list` (the default) prints each listed
+reference, its id and its file, marking those not installed; `add <ref-id>
+[--as NAME]` installs the release and its own references and lists it (a
+new tag replaces the old one); `remove <name>` unlists it; `install`
+fetches what is listed and missing. `add` and `remove` then delete the
+files of `references/` that were used and no longer are (`Package.prune`).
+A forge id is fetched from `--forge` or `$STILO_FORGE`
+([forge protocol](forge-protocol.md)), a URL as it is (`http(s)://`,
+`file://`); `onlabs/stilo@<this version>` is the bundled library
+(`is_bundled`). A fetched file must open as a packed package with
+`package.texl` at its root. Problems in the list (`check_list`) are
+reported on standard error. Returns 1 when a reference cannot be fetched,
+an id cannot be read, or the folder is in no package. The rule that finds
+a reference by its name is `stilo.server.refs` ([Packages](packages.md#references-by-name)).
 
 ## `pack`
 

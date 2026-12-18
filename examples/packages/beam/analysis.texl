@@ -1,5 +1,5 @@
 <!--{ an00 : formula | hidden }-->
-<% texl.import "~/references/stilo.texlz/index.texl" ~> (lib -> bind "stilo" lib.data.stilo) %>
+<% texl.import "stilo/index.texl" ~> (lib -> bind "stilo" lib.data.stilo) %>
 <!--{ an01 : markdown }-->
 # Calculation note
 

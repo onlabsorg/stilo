@@ -60,8 +60,9 @@ def create_app(storage: Storage | Path | str, web_dist: Path | str | None = None
 
     def read_redirect(prefix: str, path: str, request: Request, *, index: bool = True) -> Response | None:
         """A read is redirected to the path it leads to (docs/protocol.md):
-        `~` segments expanded to the real path, and a folder or a packed
-        package to its `index.texl` (`storage.read_target`; S25), unless
+        `~` segments expanded to the real path, a reference found by its
+        name (S32), and a folder or a packed package to its `index.texl`
+        (`storage.read_target`; S25), unless
         `index` is false or the request asks for `?download`. The document is
         the one at the URL a redirect leads to, its identity for Texl (final
         URLs, Texl 0.8), so imports of one document by different paths share
@@ -73,7 +74,7 @@ def create_app(storage: Storage | Path | str, web_dist: Path | str | None = None
             target = storage.expand_home(path).strip("/")
         if target == path:
             return None
-        url = prefix + quote(target, safe="/")
+        url = prefix + quote(target, safe="/@")
         if request.url.query:
             url += "?" + request.url.query
         return RedirectResponse(url, status_code=307, headers=NO_CACHE)

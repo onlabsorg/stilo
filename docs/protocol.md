@@ -52,6 +52,21 @@ GET /packages/beam/docs/~/references/a/~/references/b/b.texl
     /packages/beam/references/b/b.texl
 ```
 
+**References by name** (S32, [Packages](packages.md#references-by-name)).
+A read whose path has no `~` and names nothing is redirected the same way
+when its first missing segment is a reference listed in the
+`package.texl` of the package around the folder before it: to
+`references/<name>@<tag>.texlz` of that package, or of its parent package,
+then, if that is a packed package or a folder, to its `index.texl`:
+
+```
+package.texl in /packages/beam/ lists steel: "kci/steel@revA"
+
+GET /packages/beam/docs/steel/sections.texl
+→ 307 Temporary Redirect
+  Location: /packages/beam/references/steel@revA.texlz/sections.texl
+```
+
 This is how a document imports from its package's references wherever it
 is in the package: Texl gives `~` no meaning, so
 `texl.import "~/references/x.texl"` in `/packages/beam/docs/a.texl` asks

@@ -1,4 +1,4 @@
-"""`stilo init` and `~` in `stilo render` (DECISIONS.md S10, S24)."""
+"""`stilo init`, `~` and references found by their name in `stilo render` (DECISIONS.md S10, S24, S32)."""
 
 import shutil
 import subprocess
@@ -9,9 +9,10 @@ import pytest
 
 from stilo.cli import main
 from stilo.cli import package as package_module
-from stilo.cli.package import TEXL_LIB, resolve_file
+from stilo.cli.package import TEXL_LIB, library_file, library_id, resolve_file
 
-IMPORT = '<% texl.import "~/references/stilo.texlz/index.texl" ~> (lib -> bind "stilo" lib.data.stilo) %>'
+IMPORT = '<% texl.import "stilo/index.texl" ~> (lib -> bind "stilo" lib.data.stilo) %>'
+OLD_IMPORT = '<% texl.import "~/references/stilo.texlz/index.texl" ~> (lib -> bind "stilo" lib.data.stilo) %>'
 
 
 @pytest.fixture
@@ -34,9 +35,11 @@ def test_init(home, capsys):
     manifest = (package / "package.texl").read_text()
     assert 'package_name = "beam"' in manifest
     assert "stilo_version" in manifest
-    # The library, packed (S24)
-    assert not (package / "references" / "stilo").exists()
-    with zipfile.ZipFile(package / "references" / "stilo.texlz") as library:
+    # The library, listed and installed as the reference `stilo` (S24, S32)
+    assert f'<% references = {{stilo: "{library_id()}"}} %>' in manifest
+    assert library_file() == f"references/stilo@{library_id().tag}.texlz"
+    assert sorted(p.name for p in (package / "references").iterdir()) == [Path(library_file()).name]
+    with zipfile.ZipFile(package / library_file()) as library:
         for name in ("package.texl", "index.texl", "dataframe.texl", "charts.texl"):
             assert library.read(name) == (TEXL_LIB / name).read_bytes()
 
@@ -48,45 +51,46 @@ def test_init_name_cannot_break_the_manifest(home, capsys):
 
 
 def test_init_adds_the_library_to_an_existing_package(home, capsys):
-    """A package made before S24, with the library as a folder: init adds
-    stilo.texlz, and leaves package.texl and the old folder as they are."""
-    (home / "package.texl").write_text("mine")
-    (home / "references" / "stilo").mkdir(parents=True)
-    (home / "references" / "stilo" / "index.texl").write_text("old copy")
+    """A package made before S32, with the library as references/stilo.texlz:
+    init lists the library and installs it, and leaves the rest of
+    package.texl and the old file as they are."""
+    (home / "package.texl").write_text("mine\n")
+    (home / "references").mkdir()
+    (home / "references" / "stilo.texlz").write_bytes(b"old copy")
     assert main(["init", str(home), "--name", "other"]) == 0
     out = capsys.readouterr().out
-    assert "added references/stilo.texlz" in out
+    assert f"added the Stilo library, {library_file()}" in out
     assert "--name ignored" in out
-    assert "change ~/references/stilo/ to ~/references/stilo.texlz/" in out
-    assert (home / "package.texl").read_text() == "mine"
-    assert (home / "references" / "stilo" / "index.texl").read_text() == "old copy"
-    with zipfile.ZipFile(home / "references" / "stilo.texlz") as library:
+    assert "change ~/references/stilo.texlz/ to stilo/" in out
+    assert (home / "package.texl").read_text() == f'mine\n<% references = {{stilo: "{library_id()}"}} %>\n'
+    assert (home / "references" / "stilo.texlz").read_bytes() == b"old copy"
+    with zipfile.ZipFile(home / library_file()) as library:
         assert library.read("index.texl") == (TEXL_LIB / "index.texl").read_bytes()
 
 
 def test_init_in_a_complete_package_does_nothing(home, capsys):
     assert main(["init", str(home)]) == 0
-    library = (home / "references" / "stilo.texlz").read_bytes()
+    library = (home / library_file()).read_bytes()
     manifest = (home / "package.texl").read_text()
     capsys.readouterr()
     assert main(["init", str(home)]) == 0
     assert "nothing to do" in capsys.readouterr().out
-    assert (home / "references" / "stilo.texlz").read_bytes() == library
+    assert (home / library_file()).read_bytes() == library
     assert (home / "package.texl").read_text() == manifest
 
 
 def test_init_keeps_an_existing_library(home, capsys):
     (home / "references").mkdir()
-    (home / "references" / "stilo.texlz").write_bytes(b"my copy")
+    (home / library_file()).write_bytes(b"my copy")
     assert main(["init", str(home)]) == 0
-    assert (home / "references" / "stilo.texlz").read_bytes() == b"my copy"
-    assert "references/stilo.texlz already exists: left as it is" in capsys.readouterr().out
+    assert (home / library_file()).read_bytes() == b"my copy"
+    assert f"{library_file()} already exists: left as it is" in capsys.readouterr().out
 
 
 def test_the_library_is_packed_the_same_every_time(home):
     main(["init", str(home / "a")])
     main(["init", str(home / "b")])
-    library = Path("references") / "stilo.texlz"
+    library = Path(library_file())
     assert (home / "a" / library).read_bytes() == (home / "b" / library).read_bytes()
 
 
@@ -102,7 +106,7 @@ def test_the_library_is_packed_in_full_inside_a_git_ignored_folder(home, tmp_pat
     (project / ".gitignore").write_text(".venv/\n")
     monkeypatch.setattr(package_module, "TEXL_LIB", venv_lib)
     main(["init", str(home / "here")])
-    library = Path("references") / "stilo.texlz"
+    library = Path(library_file())
     assert (home / "here" / library).read_bytes() == (home / "elsewhere" / library).read_bytes()
 
 
@@ -113,6 +117,15 @@ def test_render_imports_the_library(home, capsys):
     doc.write_text(IMPORT + '\n<% stilo.dataframe {columns: ["a"], rows: [[42]]} %>\n')
     assert main(["render", "--strict", str(doc)]) == 0
     assert "| 42 |" in capsys.readouterr().out
+
+
+def test_render_imports_the_library_by_its_old_path(home, capsys):
+    """An import of ~/references/stilo.texlz/ is a plain path: it still
+    works where the file is there."""
+    main(["init", str(home / "p")])
+    (home / "p" / "references" / "stilo.texlz").write_bytes((home / "p" / library_file()).read_bytes())
+    (home / "p" / "a.texl").write_text(OLD_IMPORT + '\n<% stilo.dataframe {columns: ["a"], rows: [[42]]} %>\n')
+    assert main(["render", "--strict", str(home / "p" / "a.texl")]) == 0
 
 
 def test_render_without_library_is_an_undefined_value(home, capsys):

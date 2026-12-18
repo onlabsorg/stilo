@@ -13,6 +13,7 @@ import pytest
 from stilo.cli import main
 from stilo.cli import tutor as tutor_module
 from stilo.cli.tutor import TUTORIAL, copy_version, default_folder, is_copy, is_older, prepare
+from stilo.cli.package import library_file
 
 
 @pytest.fixture
@@ -34,7 +35,7 @@ def test_tutor_makes_a_package_copy(tmp_path, served, capsys):
     folder = tmp_path / "copy"
     assert main(["tutor", "--dir", str(folder), "--no-browser", "--port", "8123"]) == 0
     assert (folder / "index.texl").read_text() == (TUTORIAL / "index.texl").read_text()
-    assert (folder / "references" / "stilo.texlz").is_file()  # as stilo init (S24)
+    assert (folder / library_file()).is_file()  # as stilo init (S24, S32)
     assert (folder / "references" / "tutorial" / "index.texl").is_file()
     manifest = (folder / "package.texl").read_text()
     assert 'package_name = "Stilo tutorial"' in manifest

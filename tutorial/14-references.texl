@@ -50,6 +50,9 @@ With your library, a load of 12.5 kN/m on a span of 6 m gives a moment of
   `references` it reads as a folder that cannot be changed:
   `~/references/beams.texlz/index.texl`. In the navigation pane, click it
   to open its `index`; double-click it to see what is inside.
+- A released package, on a packages forge, is added with `stilo refs add`:
+  it is listed in `package.texl`, installed in `references` as
+  `name@tag.texlz`, and imported by its name, as `stilo/index.texl` is.
 - An address can also be a full web address, `https://…`, of a document on
   another server that allows it.
 

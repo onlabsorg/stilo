@@ -866,3 +866,138 @@ and Papiro, the one known consumer, will not use the hook. The hooks of
 S29 give an extension everything the providers gave, and more; one way to
 show outside notes is simpler to keep and to explain. The API version
 stays 1.0: Stilo is before 1.0, and no published extension uses the hook.
+
+## S31 — 2026-12-18 — Stilo edits, versions, builds and releases (OnLabs D26, D27)
+OnLabs D26 and D27 widen Stilo; they supersede OnLabs D18 where it keeps
+revisions and release out of Stilo, and D24 where it keeps them in Papiro.
+Stilo stays single-user (no accounts or permissions), but is no longer
+indifferent to git, and release is no longer Papiro's only. Stilo gains,
+built in this order (S32–S37), each as a built-in plugin through the
+existing extension points (S17–S20) where it can be:
+
+1. references management, `stilo refs` (S32);
+2. version control on git, `stilo changes`, with the History and Conflicts
+   panels of Papiro 0.2.0 (S33);
+3. builders, `stilo build` (S34);
+4. editing `.texlz` files (S35);
+5. a native app, `stilo edit` (S36);
+6. publishers, `stilo release` and `stilo publish` (S37);
+7. the hooks Papiro's read-only review viewer needs, in general terms.
+
+Milestone unchanged: Christmas 2026; if time runs short, 7, then 6, then
+the PDF builder go after it.
+
+*Reason:* OnLabs D26: the versioned, modular way of working of programmers
+in the hands of every Stilo user, without an account; Papiro hosts.
+
+## S32 — 2026-12-18 — References: listed in `package.texl`, installed flat, found by name
+- **The list.** `package.texl` binds `references`, a namespace from the
+  name documents import a reference by (a Swan name) to its reference id:
+  `<% references = {stilo: "onlabs/stilo@0.13.0", steel: "kci/steel@revA"}
+  %>`, one tag. `stilo refs add|remove` rewrite that tag only; the rest of
+  the file is the user's. The server and the CLI read the tag as text,
+  without running the document.
+- **A reference id** is `<owner>/<name>@<tag>` on a packages forge, or a
+  full URL of a release whose file is named `<name>@<tag>.texlz` (S37;
+  fetching: `docs/forge-protocol.md`).
+- **Installed flat**: `references/<name>@<tag>.texlz` (import name, tag),
+  the release as it is (its SHA-256 unchanged). A reference's own
+  references are installed in the same folder; two tags of one name may
+  stand side by side. `stilo refs install` fetches what the list names and
+  is missing; `add` and `remove` delete the files that no longer serve.
+- **Found by name.** Texl joins an import path with the importing
+  document's folder before the host sees it, so a host cannot tell
+  `steel/…` from `./steel/…`. The rule therefore looks at the joined path:
+  at its first segment, from the left, that names nothing (no file or
+  folder, on disk or in a packed package), if the segment is a reference
+  listed by the package around the folder before it, the path continues
+  in `references/<name>@<tag>.texlz` of that package, else of its parent
+  package (the package around its home's folder), with the tag from the
+  importing package's list. A path that names something keeps its
+  meaning, so every existing relative import still works; a path with `~`
+  never uses the rule. One module, `src/stilo/server/refs.py`, shared by
+  the server (a `307` redirect to the real path, as for `~`) and the CLI's
+  loader, as `home.py` is.
+- **Migration.** `stilo init` lists the library as `stilo:
+  "onlabs/stilo@<version>"` and installs it as
+  `references/stilo@<version>.texlz`; the data and chart cells, texl-lib,
+  the tutorial and the examples import `stilo/index.texl`.
+  `~/references/stilo.texlz/…` still works where that file is (a plain
+  path).
+- A `.texlz` build holds no references unless asked (S34).
+
+*Reason:* OnLabs D26 and the founder's answers (refactoring response,
+"Points left to the subproject sessions"). The rule on the joined path is
+the only one a host can apply without a change to Texl; letting existing
+paths win keeps every import that worked; the id in the list (not only the
+tag) is what `stilo refs install` needs to fetch; taking the tag from the
+importer lets each package of a chain pin its own.
+
+## S33 — 2026-12-18 — Version control: `stilo changes`, on git
+- Commands: `stilo changes list | commit -m | diff [file] | sync
+  [--continue|--abort] | log | resolve <file> --keep mine|theirs | restore
+  <file> [--from <commit>]`; at the top level `stilo clone <url>` and
+  `stilo remote set <url>`. The group's name is provisional (OnLabs D26).
+- Semantics of Papiro 0.2.0's `Scratch` (its P4, P6): a commit has a
+  message only; sync is commit, merge, push, on one line of history;
+  conflicts are resolved by the user; plain git remotes (D27). Release
+  tags are written by `stilo release`, not here.
+- The code is `Scratch` ported into `src/stilo/vcs/` (git through
+  `subprocess`; no Python git library), used by the CLI and by a built-in
+  server extension, `changes` (`/_api/x/changes/`), listed in
+  `/_api/info` only when the folder is a git repository.
+- The web app gets the **History** and **Conflicts** panels of Papiro
+  0.2.0's extension as built-ins, through the panels and commands
+  services, shown when the server lists `changes`.
+
+*Reason:* the 0.2.0 code is tested and settled the hard cases; plain git
+works with every host; a server extension keeps the protocol core
+unchanged, so another server may leave version control out.
+
+## S34 — 2026-12-18 — Builders: `stilo build`
+- `stilo build [texlz|html|pdf] [path]`, `texlz` by default; `stilo
+  pack` stays as an alias of `stilo build texlz`. `--with-references`
+  puts the package's references into the `.texlz`.
+- `html`: every document rendered to a static site, files copied, links
+  between documents kept. `pdf`: proposal, the HTML build printed by a
+  headless Chrome (still open; WeasyPrint is the alternative).
+- Builders are a registry, extended by other packages through the
+  entry-point group `stilo.builders`, as commands are through
+  `stilo.commands`.
+
+*Reason:* OnLabs D26 ("build" in CONCEPTS); one command for every output,
+open to more builders by the same means as plugins' commands.
+
+## S35 — 2026-12-18 — Editing a `.texlz` file
+Opening a `.texlz` to edit it (as the root of `stilo serve`/`stilo
+edit`) unpacks it into a temporary folder; every write rewrites the
+archive, deterministically (`pack_package`), as Word does with `.docx`.
+A `.texlz` inside a package's `references/` stays read-only (S23). An
+edited release no longer matches its SHA-256.
+
+*Reason:* OnLabs D26; a release is still the unchanged file, and the
+SHA-256 tells an edited copy from it.
+
+## S36 — 2026-12-18 — Native app: `stilo edit`, with pywebview
+`stilo edit [path]` runs the server on a free local port and opens the
+same web app in a native window (pywebview), with a file dialog to open a
+`.texlz` or a package folder. It is a subpackage, `stilo.desktop`, a
+client of the server; its dependencies are the extra `stilo-cli[app]`.
+`stilo serve` is unchanged.
+
+*Reason:* OnLabs D26; pywebview uses the system's web view, so the app
+stays small, and the layout rule of `CLAUDE.md` (a desktop window as a
+subpackage and an extra) already foresaw it.
+
+## S37 — 2026-12-18 — Publishers: `stilo release`, `stilo publish`, `stilo login`
+- `stilo release` sends a built `.texlz` with its tag to a packages forge
+  and tags the commit; `stilo publish` sends an HTML build to a web host,
+  or pushes it to a git branch.
+- Forge and publishing speak a small HTTP protocol, written in
+  `docs/forge-protocol.md` beside `docs/protocol.md` (OnLabs D27); Papiro
+  will implement it. The tests run against a small local fake.
+- Credentials are kept per remote by git's credential helper; `stilo
+  login [service]` stores them. Papiro is the default service.
+
+*Reason:* OnLabs D27: Stilo useful without Papiro, and any company able to
+host its own forge.

@@ -19,8 +19,8 @@ import pytexl
 from stilo.server import ARCHIVE_SUFFIX, ArchiveError, create_app, pack_package
 
 from .errors import count_returned, find_errors, format_report, numbered_text
-from .package import (LIBRARY_FILE, LIBRARY_NAME, MANIFEST, REFERENCES, add_library, create_engine,
-                      make_package)
+from .package import MANIFEST, REFERENCES, add_library, create_engine, library_file, make_package
+from .refs import refs, refs_arguments
 from .tutor import tutor, tutor_arguments
 from .web import WEB_DIST, run_server
 
@@ -107,10 +107,12 @@ def init_arguments(parser):
 
 
 def init(args) -> int:
-    """Makes a folder a Stilo package: writes package.texl, creates
-    references/ and writes the Stilo library there, references/stilo.texlz, never
-    over an existing one. In a folder that is already a package, it leaves
-    package.texl as it is and adds the library if it is missing (S24)."""
+    """Makes a folder a Stilo package: writes package.texl, listing the
+    Stilo library as the reference `stilo`, and installs the library in
+    references/ (references/stilo@<version>.texlz), never over an existing
+    file. In a folder that is already a package, it leaves package.texl as
+    it is but for listing the library if it lists no `stilo`, and installs
+    the library if it is missing (S24, S32)."""
     folder = args.folder.resolve()
     if (folder / MANIFEST).exists():
         return complete_package(args, folder)
@@ -121,13 +123,13 @@ def init(args) -> int:
         return 1
     print(f"Stilo: {folder} is a package: {MANIFEST}, {REFERENCES}/")
     if kept:
-        print(f"Stilo: {REFERENCES}/{LIBRARY_FILE} already exists: left as it is")
+        print(f"Stilo: {library_file()} already exists: left as it is")
     return 0
 
 
 def complete_package(args, folder: Path) -> int:
-    """`stilo init` in a package: adds the Stilo library if it is missing,
-    and changes nothing else."""
+    """`stilo init` in a package: lists and installs the Stilo library if
+    it is missing, and changes nothing else."""
     try:
         added = add_library(folder)
     except OSError as e:
@@ -136,13 +138,13 @@ def complete_package(args, folder: Path) -> int:
     if args.name:
         print(f"Stilo: --name ignored: {MANIFEST} exists and is left as it is")
     if not added:
-        print(f"Stilo: {folder} is already a package, with {REFERENCES}/{LIBRARY_FILE}: nothing to do")
+        print(f"Stilo: {folder} is already a package, with the Stilo library: nothing to do")
         return 0
-    print(f"Stilo: {folder} is already a package: added {REFERENCES}/{LIBRARY_FILE}")
-    if (folder / REFERENCES / LIBRARY_NAME).is_dir():
-        print(f"Stilo: the old {REFERENCES}/{LIBRARY_NAME}/ is left as it is: change "
-              f"~/{REFERENCES}/{LIBRARY_NAME}/ to ~/{REFERENCES}/{LIBRARY_FILE}/ in the imports, "
-              f"then delete it")
+    print(f"Stilo: {folder} is already a package: added the Stilo library, {library_file()}")
+    old = [name for name in ("stilo.texlz", "stilo") if (folder / REFERENCES / name).exists()]
+    if old:
+        print(f"Stilo: the old {REFERENCES}/{old[0]} is left as it is: change "
+              f"~/{REFERENCES}/{old[0]}/ to stilo/ in the imports, then delete it")
     return 0
 
 
@@ -183,6 +185,7 @@ def pack(args) -> int:
 COMMANDS = [
     Command("init", "make a folder a Stilo package, with the Stilo library", init_arguments, init),
     Command("pack", "pack a package into one file (.texlz), opened read-only", pack_arguments, pack),
+    Command("refs", "list, add, remove and install the references of a package", refs_arguments, refs),
     Command("render", "render a Texl document", render_arguments, render),
     Command("serve", "serve a folder of Texl documents with the web app", serve_arguments, serve),
     Command("tutor", "learn Stilo: open the tutorial in the web app", tutor_arguments, tutor),

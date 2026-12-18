@@ -1,9 +1,10 @@
 """Packages in the CLI (DECISIONS.md S10): the engine that resolves `~` in
-file paths and reads inside packed packages (S23), and what `stilo init`
-(and `stilo tutor`, S14) writes.
+file paths, finds references by their name (S32) and reads inside packed
+packages (S23), and what `stilo init` (and `stilo tutor`, S14) writes.
 
-The rules themselves are in `stilo.server.home` and `stilo.server.archive`,
-shared with the server, so that both read the same way.
+The rules themselves are in `stilo.server.home`, `stilo.server.refs` and
+`stilo.server.archive`, shared with the server, so that both read the same
+way.
 """
 
 from __future__ import annotations
@@ -15,21 +16,23 @@ from pathlib import Path
 import pytexl
 from pytexl.loaders import file_path, load_file
 
-from stilo.server.archive import ARCHIVE_SUFFIX, ArchiveError, Archives, pack_package
+from stilo.server.archive import ArchiveError, Archives, pack_package
 from stilo.server.files import INDEX
 from stilo.server.home import MANIFEST, expand_home, has_home
+from stilo.server.refs import (REFERENCES, RefId, file_name, list_tag, parse_ref_id, read_list,
+                               resolve_reference, write_list)
 
-# The Texl library Stilo bundles, a package packed into a package's
-# references/stilo.texlz by `stilo init` (S24). Its source is `texl-lib/` at
-# the root of the checkout; the wheel ships it as `stilo/texl-lib`
-# (pyproject.toml), and it is packed when a package is made.
+# The Texl library Stilo bundles, a package installed as a reference of
+# every package by `stilo init`, `references/stilo@<version>.texlz` (S24,
+# S32). Its source is `texl-lib/` at the root of the checkout; the wheel
+# ships it as `stilo/texl-lib` (pyproject.toml), and it is packed when a
+# package is made.
 STILO_DIR = Path(__file__).resolve().parents[1]
 _INSTALLED_LIB = STILO_DIR / "texl-lib"
 TEXL_LIB = _INSTALLED_LIB if _INSTALLED_LIB.is_dir() else STILO_DIR.parents[1] / "texl-lib"
 
-REFERENCES = "references"
 LIBRARY_NAME = "stilo"
-LIBRARY_FILE = LIBRARY_NAME + ARCHIVE_SUFFIX  # references/stilo.texlz
+LIBRARY_OWNER = "onlabs"
 
 # The packed packages the loader opened, kept until their file changes
 ARCHIVES = Archives()
@@ -43,12 +46,23 @@ def library_archive() -> bytes:
     return pack_package(TEXL_LIB, gitignore=False)
 
 
+def library_id() -> RefId:
+    """The reference id of the library this Stilo bundles:
+    `onlabs/stilo@<version of Stilo>`."""
+    return parse_ref_id(f"{LIBRARY_OWNER}/{LIBRARY_NAME}@{stilo_version()}")
+
+
+def library_file() -> str:
+    """Where `stilo init` installs the library: `references/stilo@<version>.texlz`."""
+    return f"{REFERENCES}/{file_name(LIBRARY_NAME, library_id().tag)}"
+
+
 def make_package(folder: Path, name: str) -> bool:
     """Makes `folder` a package: creates it if missing, writes `package.texl`
-    (never over an existing one: `FileExistsError`), creates `references/` and
-    writes the Stilo library there as a packed package, `references/stilo.texlz`.
-    Returns whether a `references/stilo.texlz` was already there, which is then
-    left as it is."""
+    (never over an existing one: `FileExistsError`), listing the Stilo
+    library as its reference `stilo`, and installs the library in
+    `references/`. Returns whether the library's file was already there,
+    which is then left as it is."""
     folder.mkdir(parents=True, exist_ok=True)
     with open(folder / MANIFEST, "x", encoding="utf-8") as file:
         file.write(manifest(name))
@@ -56,15 +70,30 @@ def make_package(folder: Path, name: str) -> bool:
 
 
 def add_library(folder: Path) -> bool:
-    """Creates `references/` in `folder` if missing and writes the Stilo
-    library there, `references/stilo.texlz`, unless one is there already.
-    Returns whether it wrote it."""
-    library = folder / REFERENCES / LIBRARY_FILE
-    (folder / REFERENCES).mkdir(exist_ok=True)
-    if library.exists():
-        return False
-    library.write_bytes(library_archive())
-    return True
+    """Makes sure the package in `folder` has the Stilo library: lists it
+    in `package.texl` as `stilo` if it lists no `stilo`, and writes the
+    bundled library into `references/` if the listed one is this Stilo's
+    and its file is missing. Returns whether it changed anything."""
+    path = folder / MANIFEST
+    text = path.read_text(encoding="utf-8")
+    refs = read_list(text)
+    changed = False
+    if LIBRARY_NAME not in refs:
+        refs[LIBRARY_NAME] = library_id()
+        path.write_text(write_list(text, refs), encoding="utf-8")
+        changed = True
+    ref = refs[LIBRARY_NAME]
+    target = folder / REFERENCES / file_name(LIBRARY_NAME, ref.tag)
+    if is_bundled(ref) and not target.exists():
+        target.parent.mkdir(exist_ok=True)
+        target.write_bytes(library_archive())
+        changed = True
+    return changed
+
+
+def is_bundled(ref: RefId) -> bool:
+    """Whether `ref` is the library this Stilo bundles."""
+    return ref.owner == LIBRARY_OWNER and ref.name == LIBRARY_NAME and ref.tag == stilo_version()
 
 
 def stilo_version() -> str:
@@ -90,6 +119,15 @@ def resolve_file(uri: str) -> Path:
     return expand_home(Path(path.anchor), path.parts[1:], top_of, ARCHIVES.is_package)
 
 
+def find_reference_file(path: Path) -> Path | None:
+    """The file `path` leads to through a reference found by its name
+    (S32), or None if `path` names something or no reference is found."""
+    if ARCHIVES.exists(path):
+        return None
+    return resolve_reference(Path(path.anchor), path.parts[1:], top_of, ARCHIVES.is_package,
+                             ARCHIVES.exists, ARCHIVES.read_text)
+
+
 def read_archived(path: Path) -> str | None:
     """The text of `path` if it goes through a packed package, read in
     memory; None if it goes through none."""
@@ -111,6 +149,9 @@ async def load_package_file(uri: str) -> str | tuple[str, str]:
     final_url = None
     if has_home(path):
         path = resolve_file(uri)
+        final_url = path.as_uri()
+    elif (found := find_reference_file(path)) is not None:
+        path = found
         final_url = path.as_uri()
     if ARCHIVES.is_folder(path):
         path = path / INDEX
@@ -140,10 +181,12 @@ def manifest(name: str) -> str:
     name = swan_text(name) or "package"
     return f"""# {name}
 
-This folder is a Stilo package. This file marks its home folder: in an
-import, `~` stands for it, as in `~/references/stilo.texlz/index.texl`. The values below
-configure the package.
+This folder is a Stilo package. This file marks its home folder (`~` in an
+import) and lists its references, the packages it uses, installed in
+`references/` by `stilo refs`. A document imports a reference by its name,
+as in `stilo/index.texl`. The values below configure the package.
 
 <% package_name = "{name}" %>
 <% stilo_version = "{stilo_version()}" %>
+{list_tag({LIBRARY_NAME: library_id()})}
 """
