@@ -1061,3 +1061,18 @@ Completes S37.
 
 *Reason:* the smallest protocol a company can host with any web
 server; no secrets in Stilo's own files.
+
+## S41 — 2026-12-18 — Hiding Stilo's own panels and commands
+- Every registry of visible contributions (`panels`, `topBar`, `status`,
+  `views`) and `commands` get `hide(id)`, returning `dispose()`: the
+  item, Stilo's own too, is left out of lists, `get`, menus and keys
+  until disposed. Extension API 1.1.
+- A read-only review viewer (Papiro's, OnLabs D28) is an extension of
+  the web app: `tree.readOnly` for everything, `hide` for what it never
+  offers, its brand and a Threads panel. Checked by Validation 12
+  (`web/test/review-viewer.test.js`); nothing else was missing.
+- A command that only does not apply stays greyed out with its reason;
+  hiding is for what a front end never offers.
+
+*Reason:* OnLabs D28: Papiro's viewer built from Stilo's code, through
+the public API alone, with hooks in general terms (S17).

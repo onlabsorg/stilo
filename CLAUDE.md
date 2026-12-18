@@ -458,7 +458,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   `EventTarget` firing `change`), `StiloController` and `<stilo-provider>`
   (`context.js`: the `stilo` object by Lit context); `commands.js`
   (`enabled`, `disabledReason`: a command that does not apply is greyed
-  out with the reason, and does not run),
+  out with the reason, and does not run; `hide`, S41),
   `keys.js` (shortcuts bound to commands, `when` = `global`, `tree` or
   `editor`; `formatKeys`, `isMac`), `menus.js`, `variables.js` (the names the open document binds, from
   the editor's `data-change`, by name; how a value is shown:
@@ -469,7 +469,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   S29), shown by `<stilo-app>`), `settings.js` (per browser, by namespace; an
   extension's own), `cells.js` (cell types for extensions, with
   their "Make it …" command), `registry.js` (`Registry`:
-  items by id and order, `register`, `replace`; the `topBar` and `status`
+  items by id and order, `register`, `replace`, `hide` (S41); the `topBar` and `status`
   services: top-bar items and the brand (`setBrand`), the status line at the bottom, shown only with
   items; `views`: pages that are not a document, at `?view=<id>`, shown in
   place of the editor), `panels.js` (the right pane's

@@ -1,5 +1,5 @@
 // The base of the registries of visible contributions (S17): panels, top-bar
-// items, status-line items.
+// items, status-line items, views. Any of them can be hidden (S41).
 
 import { Service } from "./service.js";
 
@@ -14,6 +14,8 @@ export class Registry extends Service {
         super();
         /** @type {Map<string, object[]>} ids in the order first added, each a stack */
         this._stacks = new Map();
+        /** @type {Map<string, Set<object>>} ids hidden, each by its hide() calls */
+        this._hidden = new Map();
     }
 
     /**
@@ -54,18 +56,43 @@ export class Registry extends Service {
         };
     }
 
+    /**
+     * Hide the item with the id `id`, Stilo's own too, now or when it is
+     * registered: it is not listed, nor found by `get`, until every `hide`
+     * of it is disposed. Returns the function that shows it again.
+     * @returns {() => void}
+     */
+    hide(id) {
+        const token = {};
+        const tokens = this._hidden.get(id) ?? new Set();
+        tokens.add(token);
+        this._hidden.set(id, tokens);
+        this.changed();
+        return () => {
+            if (!tokens.delete(token)) return;
+            if (!tokens.size) this._hidden.delete(id);
+            this.changed();
+        };
+    }
+
+    /** Whether the item with this id is hidden. */
+    hidden(id) {
+        return this._hidden.has(id);
+    }
+
     /** Called when the last item of an id is gone. */
     removed(id) {}
 
-    /** The item with this id, if any. */
+    /** The item with this id, if any and not hidden. */
     get(id) {
-        return this._stacks.get(id)?.at(-1);
+        return this._hidden.has(id) ? undefined : this._stacks.get(id)?.at(-1);
     }
 
     /** The items, by `order`, then in the order their ids were added. */
     list() {
         return [...this._stacks.values()]
             .map((stack, i) => ({ item: stack.at(-1), i }))
+            .filter(({ item }) => !this._hidden.has(item.id))
             .sort((a, b) => a.item.order - b.item.order || a.i - b.i)
             .map(({ item }) => item);
     }

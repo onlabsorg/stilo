@@ -10,7 +10,7 @@ import { TexlCell } from "../editor/index.js";
 
 /** The version of the extension API: `major.minor`. An extension written
  * for the same major version and a minor version up to this one works. */
-export const API_VERSION = "1.0";
+export const API_VERSION = "1.1";
 
 /** What an extension id may be: lowercase letters, digits and dashes,
  * starting with a letter (its commands are `<id>.<name>`). */
@@ -25,13 +25,13 @@ const ID = /^[a-z][a-z0-9-]*$/;
  * with the same key, so a hook called again and again keeps one record.
  */
 const REGISTRATIONS = {
-    commands: { register: "id" },
+    commands: { register: "id", hide: null },
     keys: { bind: null },
     menus: { add: null },
-    panels: { register: "id", replace: null, setBadge: null },
-    topBar: { register: "id", replace: null, setBrand: null },
-    status: { register: "id", replace: null },
-    views: { register: "id", replace: null },
+    panels: { register: "id", replace: null, setBadge: null, hide: null },
+    topBar: { register: "id", replace: null, setBrand: null, hide: null },
+    status: { register: "id", replace: null, hide: null },
+    views: { register: "id", replace: null, hide: null },
     transport: { use: null },
     tree: { decorate: null, filter: null, readOnly: null },
     editor: { decorate: null },

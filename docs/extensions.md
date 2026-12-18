@@ -72,7 +72,7 @@ into a front end or, later, loaded at run time.
 | Field | Is |
 |-------|----|
 | `id` | Lowercase letters, digits and dashes, starting with a letter. Its commands, panels, views and top-bar and status items are named `<id>.<name>` |
-| `apiVersion` | The API version it was written for, `"major.minor"`. It works with a Stilo of the same major version and a minor version up to Stilo's (`API_VERSION`, now `"1.0"`) |
+| `apiVersion` | The API version it was written for, `"major.minor"`. It works with a Stilo of the same major version and a minor version up to Stilo's (`API_VERSION`, now `"1.1"`: 1.1 added `hide`) |
 | `activate(stilo)` | Registers its contributions. May be async |
 | `deactivate()` | Optional: undoes what its registrations do not |
 
@@ -135,6 +135,8 @@ details of each service.
 | Add a right-pane panel, with its button in the panel rail | `panels.register({id, label, icon, order, render})`; `order` from the top (Stilo's: commands 10, errors 20, comments 30, variables 40; with versions, History 50 and Conflicts 60). One element fills the pane; several stack from the top, and the pane scrolls | `dispose` |
 | Put a badge on a panel's button, Stilo's too | `panels.setBadge(id, badge)`, `null` to remove it; called as often as needed | `dispose` |
 | Replace a panel, Stilo's too | `panels.replace("comments", panel)`; disposing brings the old one back | `dispose` |
+| Hide a panel, Stilo's too | `panels.hide("variables")`: no button in the rail, nothing shown if it is opened; `topBar`, `status` and `views` have `hide` too (API 1.1) | `dispose` |
+| Hide a command, Stilo's too | `commands.hide("new-document")`: left out of the commands pane and the menus, its keys do not run it. A command that only does not apply now is better greyed out with its reason (`enabled`); hide what a front end never offers (API 1.1) | `dispose` |
 | Add to the top bar (a button that runs an action, a user's name) | `topBar.register({id, order, render})` | `dispose` |
 | Show your own brand at the top left, in place of "Stilo" | `topBar.setBrand(stilo => html\`<a href="/" title="Home">Papiro</a>\`)`: readable text, a link with a `title`; it keeps the brand's style, a link its colour. The latest set shows; disposing it brings back the one before | `dispose` |
 | Add to the status line | `status.register({id, order, render})`; the line shows only with items | `dispose` |
@@ -313,6 +315,19 @@ Each sketch uses the public API alone.
     cell})`, in this release or an earlier one. The anchor is the cell's
     name, which follows the cell from one release to the next. A minimal
     version is the example below.
+
+12. **A read-only review viewer** (S41; Papiro's, OnLabs D28). Stilo's
+    interface with nothing that changes the folder: `tree.readOnly(() =>
+    "a release under review")` makes every document and folder
+    read-only (the editor too, and every command that would change one
+    greys out with that reason); `commands.hide` takes away what a viewer
+    never offers (Save, New document…, New folder…, Upload files…,
+    Rename, Duplicate, Move to…, Delete); `panels.hide("variables")`
+    keeps only the panels a reviewer needs; `topBar.setBrand` and
+    `panels.register` add the platform's brand and its Threads panel
+    (Validation 11). The server need not offer more than `files` and
+    `tree`, and the History panel shows only with `changes`.
+    `web/test/review-viewer.test.js` builds it.
 
 ## Example: review notes on a packed package
 

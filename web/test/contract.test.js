@@ -74,6 +74,9 @@ const contract = {
         stilo.topBar.register({ id: "contract.user", render: () => html`<span class="contract-user">Ada</span>` });
         stilo.topBar.setBrand(() => html`<a class="contract-brand" href="/" title="Contract home">Contract</a>`);
         stilo.status.register({ id: "contract.counter", render: () => html`<contract-counter></contract-counter>` });
+        // Stilo's own, hidden (S41)
+        stilo.panels.hide("variables");
+        stilo.commands.hide("toggle-theme");
         stilo.views.register({ id: "contract.page", label: "Contract page", render: (s, params) => html`<p class="contract-view">Page ${params.n}</p>` });
 
         // The tree
@@ -185,6 +188,18 @@ describe("the extension API contract", () => {
         const counter = shadow(app, "footer contract-counter");
         await counter.updateComplete;
         expect(counter.shadowRoot.textContent.trim()).to.equal("open: doc.texl");
+    });
+
+    it("hides Stilo's own panels and commands, keys included", async () => {
+        const rail = shadow(app, "panel-rail");
+        await rail.updateComplete;
+        expect(stilo.panels.list().map((p) => p.id)).to.not.include("variables");
+        expect(stilo.panels.get("variables")).to.be.undefined;
+        expect(stilo.commands.get("toggle-theme")).to.be.undefined;
+        expect(stilo.commands.list().map((c) => c.id)).to.not.include("toggle-theme");
+        const theme = document.documentElement.dataset.theme;
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "t", code: "KeyT", altKey: true, bubbles: true, cancelable: true }));
+        expect(document.documentElement.dataset.theme).to.equal(theme);
     });
 
     it("decorates, filters and locks tree items", async () => {
@@ -336,6 +351,8 @@ describe("the extension API contract", () => {
         expect(stilo.status.list()).to.deep.equal([]);
         expect(shadow(app, "footer")).to.be.null;
         expect(stilo.views.get("contract.page")).to.be.undefined;
+        expect(stilo.panels.get("variables").label).to.equal("Variables");
+        expect(stilo.commands.get("toggle-theme")).to.be.ok;
         expect(stilo.tree.readOnlyReason("references/x.texl")).to.be.null;
         expect(stilo.tree.decoration(TREE.children[0])).to.be.null;
         expect(stilo.tree.shows(TREE.children[1])).to.be.true;

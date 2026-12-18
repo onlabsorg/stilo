@@ -354,7 +354,7 @@ export class NavPane extends LitElement {
 
     _onRowKeyDown(e, node) {
         const id = this._services.keys.match(e, "tree");
-        if (!id) return;
+        if (!id || !this._services.commands.get(id)) return;
         e.preventDefault();
         this._run(id, node);
     }

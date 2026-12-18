@@ -112,15 +112,16 @@ The **`extensions`** service (`core/extensions.js`) does the work:
 An extension is skipped, reported in the console and the status, with
 whatever it registered undone, when it has no `activate`, its id is not
 valid or taken, its `apiVersion` does not match (`API_VERSION`, now
-`"1.0"`: the same major version, a minor version up to this one), or its
+`"1.1"`: the same major version, a minor version up to this one), or its
 `activate` throws.
 
 `activate` gets a **scoped `stilo`**: the same services, through a proxy
-that records each registration (the table `REGISTRATIONS`: `commands.register`,
-`keys.bind`, `menus.add`, `register` and `replace` of `panels`, `topBar`
-and `status`, `panels.setBadge`, `transport.use`, `decorate`, `filter` and `readOnly` of
+that records each registration (the table `REGISTRATIONS`: `commands.register`
+and `commands.hide`,
+`keys.bind`, `menus.add`, `register`, `replace` and `hide` of `panels`, `topBar`,
+`status` and `views`, `panels.setBadge`, `transport.use`, `decorate`, `filter` and `readOnly` of
 `tree`, `editor.decorate`, the listeners of its
-`settings`, `views.register` and `views.replace`, and every service's `on`), so
+`settings`, and every service's `on`), so
 `deactivate(id)` undoes all
 of them, the latest first (of the badges, an extension's latest on each
 panel: a `dispose()` with a `key` replaces the record of the one before);
@@ -128,7 +129,8 @@ a `dispose()` the extension calls itself is not
 undone twice. The ids of its commands, panels, views and top-bar
 and status items
 must start with `<id>.`; another is refused (and an `activate` that does
-it fails). `replace` may take the place of one of Stilo's own.
+it fails). `replace` may take the place of one of Stilo's own, and
+`hide` may hide one of Stilo's own (S41).
 
 The commands pane ends with an **Extensions** group, listing the active
 extensions and, in the danger colour with the reason as tooltip, those
@@ -222,7 +224,13 @@ added. `register(item)` refuses a taken id; `replace(id, item)` puts
 another item in the place of one (an extension's panel instead of
 Stilo's comments panel, say). An id holds a stack: the latest shows,
 and the `dispose()` of each registration or replacement takes it out,
-bringing back the one before.
+bringing back the one before. `hide(id)` hides an id, registered yet or
+not, until every `hide` of it is disposed: `list()` and `get(id)` leave
+it out, so the rail has no button for a hidden panel and an open pane
+with its id shows nothing. `commands.hide(id)` does the same for a
+command: the commands pane and the menus leave it out, and its keys do
+not run it (a key the editor handles itself, an editing key, stays the
+editor's; in a read-only document those do nothing anyway).
 
 ```js
 stilo.topBar.register({ id: "login.user", order: 10, render: (stilo) => html`Ada` });

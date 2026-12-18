@@ -43,7 +43,9 @@ as the Python package; only its three entry points (the whole app, the
 editor and the theme) are its public interface, and before 1.0 any version
 may change them. The web app can be extended without changing its
 code: extensions add commands (also in the menu on a cell), panels,
-pages, marks on cells and more;
+pages, marks on cells and more, and can hide Stilo's own panels and
+commands, so a different front end (a read-only review viewer, say) can
+be built from it;
 the server and the `stilo` command can be extended too, by separate
 Python packages (see Status).
 
@@ -808,6 +810,12 @@ publishing in Stilo yet, and no export command in the web app.
   version 1), so that any company can run one; tested only against a
   stand-in forge so far. The tutorial's lesson on references mentions
   it. Not released yet.
+- 2026-12-18: **a read-only viewer from Stilo's parts** (for
+  developers): an extension can now hide Stilo's own panels and commands,
+  not only grey them out. With what was there (everything read-only, its
+  own name at the top left, its own panels), a read-only review viewer
+  with a Threads panel is built from the web app as an extension; a test
+  builds one. Extension API version 1.1. Nothing changes for users.
 
 ## Known limitations
 

@@ -26,6 +26,8 @@ export class Commands extends Service {
         this._stilo = stilo;
         /** @type {Map<string, Command>} */
         this._commands = new Map();
+        /** @type {Map<string, Set<object>>} ids hidden, each by its hide() calls */
+        this._hidden = new Map();
     }
 
     /**
@@ -45,14 +47,39 @@ export class Commands extends Service {
         };
     }
 
-    /** The command with this id, if any. @returns {Command | undefined} */
+    /** The command with this id, if any and not hidden. @returns {Command | undefined} */
     get(id) {
-        return this._commands.get(id);
+        return this._hidden.has(id) ? undefined : this._commands.get(id);
     }
 
-    /** Every command, in the order they were added. @returns {Command[]} */
+    /** Every command not hidden, in the order they were added. @returns {Command[]} */
     list() {
-        return [...this._commands.values()];
+        return [...this._commands.values()].filter((command) => !this._hidden.has(command.id));
+    }
+
+    /**
+     * Hide the command with the id `id`, Stilo's own too, now or when it is
+     * registered: it is not listed (commands pane, menus), nor found by `get`, and
+     * neither it nor its keys run, until every `hide`
+     * of it is disposed. Returns the function that shows it again.
+     * @returns {() => void}
+     */
+    hide(id) {
+        const token = {};
+        const tokens = this._hidden.get(id) ?? new Set();
+        tokens.add(token);
+        this._hidden.set(id, tokens);
+        this.changed();
+        return () => {
+            if (!tokens.delete(token)) return;
+            if (!tokens.size) this._hidden.delete(id);
+            this.changed();
+        };
+    }
+
+    /** Whether the command with this id is hidden. */
+    hidden(id) {
+        return this._hidden.has(id);
     }
 
     /**
@@ -62,7 +89,7 @@ export class Commands extends Service {
      * @returns {string | null}
      */
     disabledReason(id, context = {}) {
-        const command = this._commands.get(id);
+        const command = this.get(id);
         if (!command?.enabled) return null;
         let enabled;
         try {
@@ -77,7 +104,7 @@ export class Commands extends Service {
     /** Run a command, with a context (`{node}`). Returns what it returns. A
      * command that does not apply now does not run: the status says why. */
     run(id, context = {}) {
-        const command = this._commands.get(id);
+        const command = this.get(id);
         if (!command?.run) return;
         const reason = this.disabledReason(id, context);
         if (reason !== null) {

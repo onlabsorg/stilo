@@ -6,6 +6,12 @@ change the interfaces.
 
 ## Unreleased
 
+- **Extensions** (web app, extension API 1.1): `panels.hide(id)` and
+  `commands.hide(id)` hide Stilo's own panels and commands (also
+  `topBar`, `status` and `views`), so that a front end such as a
+  read-only review viewer offers only what it needs; each returns
+  `dispose()`, which shows it again. Validation 12 in
+  `docs/extensions.md` is such a viewer.
 - **References by name**: `package.texl` lists the package's references,
   `<% references = {stilo: "onlabs/stilo@0.12.1", steel: "kci/steel@revA"} %>`,
   and a document imports one by its name: `texl.import "stilo/index.texl"`,
