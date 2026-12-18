@@ -7,7 +7,6 @@ entry-point group `stilo.commands` (`__init__.py`, `plugin_commands`).
 """
 
 import asyncio
-import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,18 +14,15 @@ from typing import Callable
 
 import pytexl
 
-from stilo.server import ARCHIVE_SUFFIX, ArchiveError, PackedStorage, create_app
-from stilo.server.refs import file_name
-from stilo.vcs import VersionError, changes_extension
+from stilo.server import ARCHIVE_SUFFIX
 
 from .builders import build, build_arguments
 from .builders.texlz import texlz, texlz_arguments
 from .errors import count_returned, find_errors, format_report, numbered_text
-from .package import (MANIFEST, REFERENCES, add_library, create_engine, is_bundled, library_archive,
-                      library_file, make_package, top_of)
+from .package import MANIFEST, REFERENCES, add_library, create_engine, library_file, make_package
 from .changes import changes, changes_arguments, clone, clone_arguments, remote, remote_arguments
-from .refs import FORGE_ENV, RefsError, refs, refs_arguments
-from .refs import fetch as fetch_release
+from .refs import refs, refs_arguments
+from .targets import TargetError, builtin_extensions, open_target  # noqa: F401 (builtin_extensions: tests)
 from .tutor import tutor, tutor_arguments
 from .web import WEB_DIST, run_server
 
@@ -84,6 +80,32 @@ def report_errors(args, doc, errors):
         print(f"{summary} (use --debug to list them)", file=sys.stderr)
 
 
+def edit_arguments(parser):
+    parser.add_argument("path", type=Path, nargs="?",
+                        help="a package folder, a packed package (.texlz) or a document to open "
+                             "(default: choose in the window)")
+    parser.add_argument("--web", type=Path, default=WEB_DIST,
+                        help="built web app (default: the one installed with stilo)")
+
+
+APP_HINT = "stilo edit needs the app part of Stilo: pip install 'stilo-cli[app]'"
+
+
+def edit(args) -> int:
+    """Opens Stilo in a window of its own (S36): a folder, a packed package
+    or a document, or a choice of one."""
+    if args.path is not None and not args.path.exists():
+        print(f"stilo: {args.path}: no such file or folder", file=sys.stderr)
+        return 1
+    try:
+        from stilo.desktop import run_app
+        run_app(args.path, args.web)
+    except ImportError as e:  # the extra is missing, or its system libraries
+        print(f"stilo: {APP_HINT} ({e})", file=sys.stderr)
+        return 1
+    return 0
+
+
 def serve_arguments(parser):
     parser.add_argument("folder", type=Path, nargs="?", default=Path("."),
                         help="folder of the documents, or a packed package (.texlz) to edit "
@@ -100,69 +122,28 @@ def serve(args) -> int:
     """Serves a folder of documents and the Stilo web app over HTTP; a
     packed package (.texlz) is unpacked and packed again after every
     change (S35)."""
-    if args.folder.is_file() and args.folder.suffix == ARCHIVE_SUFFIX:
-        return serve_packed(args)
-    if not args.folder.is_dir():
+    if args.folder.is_file() and args.folder.suffix != ARCHIVE_SUFFIX:
         print(f"stilo: {args.folder}: not a folder", file=sys.stderr)
         return 1
-    print(f"Stilo: serving {args.folder.resolve()} at http://{args.host}:{args.port}/ "
-          "(press Ctrl+C here to stop)")
-    run_server(create_app(args.folder, args.web, extensions=builtin_extensions(args.folder)),
-               args.host, args.port)
-    return 0
-
-
-def serve_packed(args) -> int:
     try:
-        storage = PackedStorage.open(args.folder, packed_reference(args.folder.resolve()))
-    except (ArchiveError, OSError) as e:
+        target = open_target(args.folder, args.web)
+    except TargetError as e:
         print(f"stilo: {e}", file=sys.stderr)
         return 1
     try:
-        state = f" (read-only: {storage.read_only_reason})" if storage.read_only_reason else ""
-        if storage.missing:
-            print(f"stilo: references not found, their imports fail: {', '.join(storage.missing)} "
-                  "(install them next to the file, in references/, or set STILO_FORGE)", file=sys.stderr)
-        print(f"Stilo: editing {storage.file}{state} at http://{args.host}:{args.port}/ "
-              "(press Ctrl+C here to stop)")
-        run_server(create_app(storage, args.web), args.host, args.port)
+        for warning in target.warnings:
+            print(f"stilo: {warning}", file=sys.stderr)
+        if target.kind == "packed":
+            state = f" (read-only: {target.read_only})" if target.read_only else ""
+            print(f"Stilo: editing {target.path}{state} at http://{args.host}:{args.port}/ "
+                  "(press Ctrl+C here to stop)")
+        else:
+            print(f"Stilo: serving {target.path} at http://{args.host}:{args.port}/ "
+                  "(press Ctrl+C here to stop)")
+        run_server(target.app, args.host, args.port)
     finally:
-        storage.close()
+        target.close()
     return 0
-
-
-def packed_reference(file: Path):
-    """How a packed package being edited gets the references it lists but
-    does not hold: the library this Stilo bundles, the installed file in a
-    `references/` folder at or above the file's folder, or its release (a
-    URL, or on the forge `$STILO_FORGE`)."""
-    def fetch(name, ref):
-        if is_bundled(ref):
-            return library_archive()
-        installed = file_name(name, ref.tag)
-        top = top_of(file.parent)
-        for folder in (file.parent, *file.parent.parents):
-            candidate = folder / REFERENCES / installed
-            if candidate.is_file():
-                return candidate.read_bytes()
-            if folder == top:
-                break
-        try:  # its release, as stilo refs install fetches it
-            return fetch_release(ref, os.environ.get(FORGE_ENV))
-        except RefsError:
-            return None
-    return fetch
-
-
-def builtin_extensions(folder: Path) -> list:
-    """Stilo's own server extensions for a served folder: `changes` (S33)
-    when the folder is the top of a git repository."""
-    if (folder / ".git").exists():
-        try:
-            return [changes_extension(folder)]
-        except VersionError as e:
-            print(f"stilo: versions are off: {e}", file=sys.stderr)
-    return []
 
 
 def init_arguments(parser):
@@ -219,6 +200,8 @@ COMMANDS = [
     Command("changes", "the changes since the last commit: list, commit, diff, sync, log, resolve, restore",
             changes_arguments, changes),
     Command("clone", "get a working copy of a package kept in a git repository", clone_arguments, clone),
+    Command("edit", "open a package, a packed package or a document in Stilo's own window",
+            edit_arguments, edit),
     Command("init", "make a folder a Stilo package, with the Stilo library", init_arguments, init),
     Command("pack", "pack a package into one file (.texlz): the same as stilo build texlz",
             texlz_arguments, texlz),

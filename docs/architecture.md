@@ -13,6 +13,8 @@ Stilo is one repository with three parts, kept strictly apart:
 | `web/`             | Web app, with the editor in `web/src/editor/` | JavaScript (Lit web components, Vite), Node project `@onlabsorg/stilo-web`, published on npm (S16) |
 | `src/stilo/server/`| Server   | Python (FastAPI), module `stilo.server` |
 | `src/stilo/cli/`   | Command line | Python, module `stilo.cli` |
+| `src/stilo/vcs/`   | Versions, on git (S33) | Python, module `stilo.vcs`: a client of the server |
+| `src/stilo/desktop/` | The window of `stilo edit` (S36) | Python, module `stilo.desktop`, pywebview: a client of the server, the extra `stilo-cli[app]` |
 
 The server and the CLI are one Python package, `stilo`; the web app is
 built into it, as `src/stilo/web/` (see

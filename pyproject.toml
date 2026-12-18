@@ -45,6 +45,10 @@ Source = "https://github.com/onlabsorg/stilo"
 pdf = [
     "weasyprint>=70",
 ]
+app = [
+    "pywebview>=5 ; sys_platform != 'linux'",
+    "pywebview[qt]>=5 ; sys_platform == 'linux'",
+]
 
 [dependency-groups]
 dev = [

@@ -23,7 +23,8 @@ to Word and Excel users, and renders them from the command line.
 | Web app | The user interface (Lit web components, Vite): top bar, navigation pane with all the folder's files (documents, and other files greyed out) and commands to manage and upload them, the editor, right pane with commands, errors, cell comments and the document's variables, opened from a narrow bar of buttons at the right edge of the window (the panel rail); the top bar holds the other buttons. Light and dark theme. |
 | Editor | Inside the web app: `<texl-editor>`, a document as a stack of typed cells (rich text, the default; text, Markdown, table, formula, data table and chart; formulas as `<% %>` tags; LaTeX equations in Markdown and tables), live rendering, cell comments, errors shown where they happen. Until 2026-10-26 the separate `texl-editor` package. |
 | Server | Python (FastAPI): serves one folder of documents and the web app, for one user; for a folder kept in git, also its versions. |
-| CLI    | The `stilo` command: `stilo init [folder]` makes a folder a package, with the Stilo library listed and installed as its reference `stilo` (run again in a package, it only adds the library if missing); `stilo refs` lists, adds, removes and installs a package's references; `stilo changes` lists, commits, compares and syncs the changes of a folder kept in git, shows its history and brings files back, `stilo clone` gets a package from a git host and `stilo remote` says where to sync; `stilo build` packs a package into one `.texlz` file (also `stilo pack`), or renders a document or a whole folder as web pages (`html`) or PDF files (`pdf`); `stilo render <file>` prints a rendered document (or writes it to a file), says how many errors it has and can explain them; `stilo serve [folder]` starts the server on a folder, or on a `.texlz` file to edit it; `stilo tutor` opens the tutorial. |
+| CLI    | The `stilo` command: `stilo init [folder]` makes a folder a package, with the Stilo library listed and installed as its reference `stilo` (run again in a package, it only adds the library if missing); `stilo refs` lists, adds, removes and installs a package's references; `stilo changes` lists, commits, compares and syncs the changes of a folder kept in git, shows its history and brings files back, `stilo clone` gets a package from a git host and `stilo remote` says where to sync; `stilo build` packs a package into one `.texlz` file (also `stilo pack`), or renders a document or a whole folder as web pages (`html`) or PDF files (`pdf`); `stilo render <file>` prints a rendered document (or writes it to a file), says how many errors it has and can explain them; `stilo serve [folder]` starts the server on a folder, or on a `.texlz` file to edit it; `stilo edit [path]` opens Stilo in a window of its own (an optional part); `stilo tutor` opens the tutorial. |
+| Desktop window | `stilo edit`: the web app in a native window, like any program, with no browser or port; a File menu opens a package folder or a packed package; it asks before leaving unsaved changes. An optional part of the package (`stilo-cli[app]`: the system's web view on Windows and macOS, Qt on Linux). |
 | Stilo library | A package of Texl documents (`texl-lib/`) that `stilo init` puts into each package's references as one packed file, `references/stilo@<version>.texlz`, for documents to import as `stilo/index.texl`. `stilo.dataframe` makes a table of data, which the data table cell writes; `stilo.charts.line` draws a line chart as an image, which the chart cell writes. Tested on both Texl engines, the browser's and Python's, with the same cases. |
 | Tutorial | A guided tutorial for new users (`tutorial/`), Texl documents shipped in the package and served by `stilo tutor` in the web app: twelve short lessons (30–45 minutes) on the editor and the command line, from the first edit to one's own package, and two advanced ones. Many exercises check themselves and show "✓ Done"; an index shows the progress. The lessons link to the OnLabs.org manual instead of repeating it. Tested automatically, exercises included. |
 | Protocol | Plain HTTP between web app and server: GET a file, CREATE (POST), UPDATE (PUT, with an ETag so concurrent saves don't overwrite each other), QUERY a folder's tree (every file), create a folder, move or rename a file or folder, delete a file or folder. Any file can be created, so files can be uploaded, and any file can be updated, so extensions can keep their own data (a JSON file, say) in the folder. Reading a folder or a packed package leads to its `index.texl`; `?download` after an address downloads the file itself. |
@@ -790,6 +791,12 @@ publishing in Stilo yet, and no export command in the web app.
   named when not found; an installed reference or a file that cannot be
   written opens read-only; a file changed by another program meanwhile
   refuses the next save. Not released yet.
+- 2026-12-18: **a window of its own**: `stilo edit [folder | file.texlz |
+  document]` shows Stilo in a native window, with a File menu to open a
+  package folder or a packed package (or the open one in the browser),
+  asking before unsaved changes are left; without a path it starts with
+  that choice. Optional part `stilo-cli[app]`. The tutorial's lesson on
+  packages mentions it. Not released yet.
 
 ## Known limitations
 
@@ -832,9 +839,11 @@ publishing in Stilo yet, and no export command in the web app.
   or `stilo clone`), and `stilo serve` shows the History panel only when
   the served folder is the top of that repository; restoring works one
   file at a time; the author's name and e-mail come from git's settings.
+- Desktop window: no installer or shortcut (started from the terminal);
+  on Linux its optional part is large (about 500 MB, for Qt).
 - Editing a packed package: empty folders are lost at the next save; the
-  web app does not show which file is open; there is no file dialog to
-  open one.
+  web app in a browser does not show which file is open (the window of
+  `stilo edit` does).
 - Builds: equations are drawn in another math font than the editor's;
   files outside the folder built (an image at `../x.png`) are not copied
   into a site; cell types added by web extensions show as plain text;

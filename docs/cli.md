@@ -289,8 +289,9 @@ creates its engine here.
 def serve(args) -> int
 ```
 
-Runs `create_app(args.folder, args.web, extensions=builtin_extensions(args.folder))`
-from the server with uvicorn on
+Runs the app of `open_target(args.folder, args.web)` (for a folder,
+`create_app(folder, web, extensions=builtin_extensions(folder))`) with
+uvicorn on
 `args.host` (default `127.0.0.1`) and `args.port` (default 8010, as for
 `tutor`), through `run_server(app, host, port, open_url=None)` (`web.py`, shared with `tutor` and open to plugins).
 `builtin_extensions` gives Stilo's own server extensions: `changes`
@@ -298,7 +299,8 @@ from the server with uvicorn on
 repository (it holds `.git`), so the web app shows the History and
 Conflicts panels; none otherwise. Returns 1 if `args.folder` is not a folder.
 
-Given a packed package (a `.texlz` file), `serve_packed` serves it to be
+What it serves comes from `open_target` (`targets.py`, shared with
+`edit`). Given a packed package (a `.texlz` file), it is served to be
 edited (S35): `PackedStorage.open(file, packed_reference(file))` from the
 server ([Editing a packed package](server.md#editing-a-packed-package-packedpy)),
 closed when the server stops. `packed_reference` gives the references
@@ -317,6 +319,49 @@ The default for `--web` is `WEB_DIST`, the folder `stilo/web` of the
 package: the build of the web app, in a checkout as in an installed package
 (see [Development setup](setup.md#the-package-stilo)). The server never
 looks for the web app itself: the CLI hands it over to `create_app()`.
+
+## `edit`
+
+```python
+def edit(args) -> int
+```
+
+`stilo edit [path] [--web DIR]` (S36) opens Stilo in a window of its own:
+`stilo.desktop.run_app(path, web)`, imported only then, so that the CLI
+works without the extra `stilo-cli[app]` (pywebview; on Linux with Qt,
+`pywebview[qt]`, as pywebview's GTK needs PyGObject built against the
+system). Without it, the command says how to install it and returns 1.
+
+What opens is the same as for `serve`, through `open_target(path, web)`
+(`targets.py`, shared with `serve`): a folder (with the `changes`
+extension at the top of a git repository), a packed package to edit
+(S35), or a document, whose package (or folder, outside any) is served
+and the document opened first. `Target` holds the app, the document,
+warnings and `close()`.
+
+`stilo.desktop` (`app.py`):
+
+- `ServerThread` runs the app with uvicorn in a thread, on a free port
+  of `127.0.0.1` (`free_port`), without signal handlers (the window's
+  toolkit owns the main thread); `start()` waits until it accepts
+  connections.
+- `DesktopApp` holds one window (`webview.create_window`), its **File**
+  menu (Open folder…, Open file (.texlz)…, Open in browser, Quit) and
+  the start page shown without a path (the same two choices, through
+  `js_api`). `open(path)` serves the new target on a new port, loads it,
+  names the window (`<name> — Stilo`), then stops the old server and
+  closes the old target; an error shows on the start page.
+- Unsaved changes: a thread asks the page every second
+  (`document.querySelector('stilo-app').stilo.document.unsaved`), as the
+  window's own thread cannot (it would wait for itself, seen with Qt).
+  Opening something else, or closing with changes not saved, asks first;
+  a close is held (`closing` returns False) while another thread asks.
+- `webview.start(..., private_mode=False, storage_path=...)` keeps the
+  web app's settings between runs, in the user's data folder
+  (`platformdirs`).
+
+`tests/desktop/test_app.py` tests it with a stand-in for pywebview; no
+window opens in the tests.
 
 ## `tutor`
 

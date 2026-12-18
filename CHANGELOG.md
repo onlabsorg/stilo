@@ -67,6 +67,14 @@ change the interfaces.
   installed reference (in a package's `references/`) or a file that cannot
   be written opens read-only; a file changed by another program meanwhile
   refuses the next save. The tutorial's lesson 14 mentions it.
+- **`stilo edit`**: Stilo in a window of its own, like any program, with
+  no browser or port: `stilo edit [folder | file.texlz | document.texl]`.
+  Its File menu opens a package folder or a packed package (`.texlz`),
+  or the open one in the browser; without a path the window starts with
+  that choice. Opening something else, or closing, with unsaved changes
+  asks first. The web app's settings are kept between runs. Needs `pip
+  install "stilo-cli[app]"` (pywebview; Qt on Linux). The tutorial's
+  lesson 12 mentions it.
 
 ## 0.12.1 — 2026-12-11
 

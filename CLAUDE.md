@@ -41,8 +41,13 @@ A monorepo with three parts, kept strictly modular:
 - **CLI** (`src/stilo/cli/`, module `stilo.cli`) — the `stilo` command:
   `init` a package, manage its `refs` (references), keep its versions
   (`changes`, `clone`, `remote`), `build` it (`texlz`, `html`, `pdf`;
-  `pack` = `build texlz`), `render` a document, `serve` a folder, `tutor`
-  (the tutorial).
+  `pack` = `build texlz`), `render` a document, `serve` a folder (or a
+  `.texlz` to edit), `edit` it in a window of its own, `tutor` (the
+  tutorial).
+- **Desktop** (`src/stilo/desktop/`, module `stilo.desktop`; S36) — the
+  window of `stilo edit`: pywebview (Qt on Linux), the server in a
+  thread on a free port, a File menu to open a folder or a `.texlz`.
+  A client of the server; its dependencies are the extra `stilo-cli[app]`.
 - **Versions** (`src/stilo/vcs/`, module `stilo.vcs`; S33) — git through
   `subprocess`: `Repository` (ported from Papiro 0.2.0's `Scratch`) and
   the server extension `changes` (`/_api/x/changes/`), which `stilo serve`
@@ -106,9 +111,9 @@ the app, `startStilo`, `API_VERSION`, `createStilo`, `StiloController`,
 `StiloProvider`, `stiloContext`;
 `./editor` → `src/editor/index.js`, `./theme.css`); a new entry point is
 added only by a decision. `web/package-check/` checks it as a consumer
-gets it. A future part (e.g. a
-desktop window around the web app) goes in as another subpackage of
-`stilo`, as a client of the server, with its dependencies as an extra.
+gets it. A further part (as the desktop window, `stilo.desktop`, S36)
+goes in as another subpackage of `stilo`, as a client of the server,
+with its dependencies as an extra.
 
 The **protocol** (`docs/protocol.md`, plain HTTP: GET, CREATE
 (POST), UPDATE (PUT with `If-Match`), QUERY tree, CREATE folder, MOVE, DELETE)
@@ -204,6 +209,7 @@ uv run stilo refs --package path/to/package   # list; add <owner>/<name>@<tag> |
 uv run stilo pack path/to/package     # path/to/package.texlz, deterministic (= stilo build texlz)
 uv run --extra pdf stilo build html|pdf examples/packages/beam   # beam-html/, beam-pdf/
 uv run stilo tutor --dir /tmp/t       # copies tutorial/ there, serves it
+uv run --extra app stilo edit examples/packages/beam   # the native window (S36)
 uv build                              # after npm run build: dist/stilo_cli-*.whl
 ```
 
@@ -313,7 +319,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   after every write; read-only for an installed reference or a file that
   cannot be written; references the package lists brought in
   (`fetch_reference`) and left out again. `stilo serve <file>.texlz`
-  (`serve_packed` in `commands.py`) uses it.
+  and `stilo edit` use it (`open_target` in `cli/targets.py`).
 - `src/stilo/server/app.py` — `create_app(storage | root, web_dist, *,
   extensions, middleware)` (a path is a `FolderStorage`; the storage, as
   wrapped by the extensions, kept as `app.state.storage`): the
@@ -381,9 +387,17 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   `pdf.py` (WeasyPrint, the extra `stilo-cli[pdf]`, a limited URL
   fetcher); `assets/` (the pages' `style.css`, the document font, OFL).
   A change to a cell type's view in the editor follows here.
+- `src/stilo/cli/targets.py` — `open_target(path, web)` → `Target`
+  (app, document, warnings, `close`): a folder, a `.texlz` to edit
+  (`packed_reference`), or a document in its package; `builtin_extensions`.
+  Shared by `serve` and `edit`.
+- `src/stilo/desktop/app.py` — `ServerThread`, `free_port`, `DesktopApp`
+  (window, File menu, start page, unsaved changes watched from a thread:
+  the window's thread must never call `evaluate_js`), `run_app`. Tested in
+  `tests/desktop/` with a stand-in for pywebview.
 - `src/stilo/cli/web.py` — `WEB_DIST`, `run_server(app, host, port,
   open_url)` (serve, tutor and plugins' commands).
-- `src/stilo/cli/commands.py` — the subcommands (`build`, `changes`, `clone`, `init`, `pack`, `refs`, `remote`, `render`, `serve`, `tutor`) as
+- `src/stilo/cli/commands.py` — the subcommands (`build`, `changes`, `clone`, `edit`, `init`, `pack`, `refs`, `remote`, `render`, `serve`, `tutor`) as
   `Command` entries in `COMMANDS`; `main()` in `src/stilo/cli/__init__.py`
   builds the parser from them and from `plugin_commands()` (the
   entry-point group `stilo.commands`: after Stilo's, sorted by name;

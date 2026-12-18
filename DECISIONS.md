@@ -1026,3 +1026,18 @@ Settles S34's open point on PDF, and how pages are made.
 *Reason:* the founder's choice (2026-12-18, Step 3): no browser needed to
 build, and one Python package for every builder; the price is a second
 implementation of the cells' view rules, kept small and tested.
+
+## S39 — 2026-12-18 — The native window as built: Qt on Linux
+Completes S36.
+- The extra `stilo-cli[app]` is `pywebview` on Windows and macOS (their
+  system web views) and `pywebview[qt]` on Linux: pywebview's GTK needs
+  PyGObject, which pip builds only against the system's development
+  headers; Qt's wheels install anywhere, at the price of size (about
+  500 MB).
+- `stilo edit [path]` opens a folder, a `.texlz` (edited, S35) or a
+  document (in its package), served as `stilo serve` serves it (one
+  shared `open_target`), on a free local port in a thread. A File menu
+  opens another; unsaved changes are asked about before leaving.
+
+*Reason:* a window that installs with one `pip install` on every system;
+a smaller Linux install (GTK) can come later if it matters.
