@@ -17,9 +17,11 @@ from typing import Callable
 import pytexl
 
 from stilo.server import ARCHIVE_SUFFIX, ArchiveError, create_app, pack_package
+from stilo.vcs import VersionError, changes_extension
 
 from .errors import count_returned, find_errors, format_report, numbered_text
 from .package import MANIFEST, REFERENCES, add_library, create_engine, library_file, make_package
+from .changes import changes, changes_arguments, clone, clone_arguments, remote, remote_arguments
 from .refs import refs, refs_arguments
 from .tutor import tutor, tutor_arguments
 from .web import WEB_DIST, run_server
@@ -96,8 +98,20 @@ def serve(args) -> int:
         return 1
     print(f"Stilo: serving {args.folder.resolve()} at http://{args.host}:{args.port}/ "
           "(press Ctrl+C here to stop)")
-    run_server(create_app(args.folder, args.web), args.host, args.port)
+    run_server(create_app(args.folder, args.web, extensions=builtin_extensions(args.folder)),
+               args.host, args.port)
     return 0
+
+
+def builtin_extensions(folder: Path) -> list:
+    """Stilo's own server extensions for a served folder: `changes` (S33)
+    when the folder is the top of a git repository."""
+    if (folder / ".git").exists():
+        try:
+            return [changes_extension(folder)]
+        except VersionError as e:
+            print(f"stilo: versions are off: {e}", file=sys.stderr)
+    return []
 
 
 def init_arguments(parser):
@@ -183,9 +197,13 @@ def pack(args) -> int:
 
 
 COMMANDS = [
+    Command("changes", "the changes since the last commit: list, commit, diff, sync, log, resolve, restore",
+            changes_arguments, changes),
+    Command("clone", "get a working copy of a package kept in a git repository", clone_arguments, clone),
     Command("init", "make a folder a Stilo package, with the Stilo library", init_arguments, init),
     Command("pack", "pack a package into one file (.texlz), opened read-only", pack_arguments, pack),
     Command("refs", "list, add, remove and install the references of a package", refs_arguments, refs),
+    Command("remote", "show or set the remote a package syncs with", remote_arguments, remote),
     Command("render", "render a Texl document", render_arguments, render),
     Command("serve", "serve a folder of Texl documents with the web app", serve_arguments, serve),
     Command("tutor", "learn Stilo: open the tutorial in the web app", tutor_arguments, tutor),

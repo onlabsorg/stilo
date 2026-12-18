@@ -25,6 +25,25 @@ change the interfaces.
   `~/references/stilo.texlz/index.texl` keep working while that file is
   there.
 - The example package and the tutorial (lessons 7, 12 and 14) follow.
+- **Versions, on git**: in a folder kept in a git repository, `stilo
+  changes` lists the files changed since the last commit, `stilo changes
+  commit -m "…"` records them with a message, `stilo changes sync` takes
+  the remote's commits and sends yours (stopping on conflicts: `stilo
+  changes resolve <file> --keep mine|theirs`, then `stilo changes sync
+  --continue`, or `--abort`), `stilo changes log` shows the history,
+  `stilo changes diff` the differences, and `stilo changes restore <file>
+  [--from <commit>]` brings a file back as it was. `stilo clone <url>` gets
+  a package from a git host (Papiro, GitHub, any other); `stilo remote set
+  <url>` says where to sync.
+- **History and Conflicts panels**: `stilo serve` on the top of a git
+  repository shows a History panel (Save, Commit…, Sync; the changes since
+  the last commit, each with undo; the commits not synced and those on the
+  remote, each opening to the files it changed, each with restore) and a
+  Conflicts panel (for each conflict keep mine, the remote's or both, or
+  edit the text; then finish or abort the sync). The navigation pane marks
+  added, changed and deleted files, and conflicted ones, which are
+  read-only until resolved. New commands Commit…, Sync and Show history,
+  in the group Versions. The tutorial's lesson 12 introduces them.
 
 ## 0.12.1 — 2026-12-11
 

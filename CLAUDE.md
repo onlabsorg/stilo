@@ -39,8 +39,14 @@ A monorepo with three parts, kept strictly modular:
 - **Server** (`src/stilo/server/`, module `stilo.server`) — Python, serves
   the documents of one folder over HTTP, and the built web app.
 - **CLI** (`src/stilo/cli/`, module `stilo.cli`) — the `stilo` command:
-  `init` a package, manage its `refs` (references), `pack` it into one
-  file, `render` a document, `serve` a folder, `tutor` (the tutorial). It is the only Texl command line (D19).
+  `init` a package, manage its `refs` (references), keep its versions
+  (`changes`, `clone`, `remote`), `pack` it into one file, `render` a
+  document, `serve` a folder, `tutor` (the tutorial).
+- **Versions** (`src/stilo/vcs/`, module `stilo.vcs`; S33) — git through
+  `subprocess`: `Repository` (ported from Papiro 0.2.0's `Scratch`) and
+  the server extension `changes` (`/_api/x/changes/`), which `stilo serve`
+  adds when the served folder is the top of a git repository. A client of
+  the server, as the CLI is; the server never imports it. It is the only Texl command line (D19).
 
 Beside them, `texl-lib/` (root) is the **Stilo Texl library**: Texl
 documents, not code, a package itself (`texl-lib/package.texl`), that
@@ -345,9 +351,19 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   `--reset`. Tested in `tests/tutorial/` (every document renders strictly
   or with its `expected_errors`; `solutions.json` turns every check to ✓
   Done) and `web/test/tutorial.test.js` (every cell fits its type).
+- `src/stilo/vcs/repository.py` — `Repository` (status, history, log,
+  `commit_changes`, diff, commit, restore, sync on branch and `origin`,
+  conflicts, resolve, continue/abort; `setup` writes `.trash/` to
+  `info/exclude` and a conflict-marker size of 15), `VersionError` and its
+  kinds (each with an HTTP status), `split_conflicts`. `server.py` —
+  `changes_extension(root)`, its routes (`docs/protocol.md`, "Version
+  control"). Tested in `tests/vcs/` against real git repositories.
+- `src/stilo/cli/changes.py` — `stilo changes`, `stilo clone`, `stilo
+  remote`; `builtin_extensions` in `commands.py` gives `serve` the
+  `changes` extension.
 - `src/stilo/cli/web.py` — `WEB_DIST`, `run_server(app, host, port,
   open_url)` (serve, tutor and plugins' commands).
-- `src/stilo/cli/commands.py` — the subcommands (`init`, `pack`, `refs`, `render`, `serve`, `tutor`) as
+- `src/stilo/cli/commands.py` — the subcommands (`changes`, `clone`, `init`, `pack`, `refs`, `remote`, `render`, `serve`, `tutor`) as
   `Command` entries in `COMMANDS`; `main()` in `src/stilo/cli/__init__.py`
   builds the parser from them and from `plugin_commands()` (the
   entry-point group `stilo.commands`: after Stilo's, sorted by name;
@@ -370,7 +386,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   Move to… dialog, handles link clicks and the window's shortcuts.
 - `web/src/components/top-bar.js`, `panel-rail.js`, `nav-pane.js`,
   `commands-pane.js`, `comments-pane.js`, `errors-pane.js`,
-  `variables-pane.js` — the parts of
+  `variables-pane.js`, `history-pane.js`, `conflicts-pane.js` — the parts of
   the layout, views of the services: they read them through context and
   call them. The top bar holds actions (`topBar` items); the panel rail, at
   the right edge, always shown, holds only the panels' buttons (S28). `context-menu.js` — the menu `nav-pane.js` opens, and `<stilo-app>` on a cell.
@@ -389,8 +405,10 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   commands on files and folders, one function each), `packages.js` (package folders'
   icon, a `tree.decorate` provider), `server.js` (the
   server's read-only items, and its `401` with a login address: a Stilo
-  dialog, then the login page with `next`), `index.js`
-  (`activateBuiltins`, run by `<stilo-app>`).
+  dialog, then the login page with `next`), `changes.js` (versions, S33:
+  Commit…, Sync, the History and Conflicts panels, the tree's marks, a
+  status line; the panels only when `/_api/info` lists `changes`),
+  `index.js` (`activateBuiltins`, run by `<stilo-app>`).
 - `web/src/core/` — the core services (S17): `createStilo()`
   (`index.js`, the `stilo` object), `Service` (`service.js`: an
   `EventTarget` firing `change`), `StiloController` and `<stilo-provider>`
@@ -427,7 +445,8 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   `lockedReason`; packed packages: `isArchive`, `archiveOf`, `addReason`,
   `ARCHIVE_REASON`, menu `tree/archive`), `extensions.js` (the
   `extensions` service, `API_VERSION`, the scoped `stilo` an extension
-  gets). `<stilo-app>` creates and
+  gets), `changes.js` (the `changes` service: versions through the
+  server extension `changes`, S33). `<stilo-app>` creates and
   provides it. A new command, key or menu entry is registered there.
 - `web/src/route.js` — browser URL ↔ `{root, doc, view, params}`
   (`?view=<id>`: a view, no document). `web/src/api.js` —

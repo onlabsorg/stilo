@@ -60,6 +60,20 @@ copy the folder `references/steel` of this tutorial into the `references` of
 your package, and every document of it can import
 `~/references/steel/sections.texl`, as in lesson 8.
 
+## Versions
+
+Keep your package in a git repository, and Stilo keeps its versions, as
+**Track changes** and **Version history** do in Word, but for the whole
+folder. `stilo clone <address>` gets a package kept on a server (Papiro,
+GitHub or any git host); in a folder of your own, `git init` starts one.
+Then `stilo serve` shows a **History** panel at the right edge: the
+changes since the last commit, and the commits before. **Commit…** records
+your changes with a message saying what changed; **Sync** takes your
+colleagues' commits and sends yours, once `stilo remote set <address>` has
+said where. When two people changed the same lines, the **Conflicts** panel
+lets you choose what to keep. On the command line, `stilo changes` does the
+same: `list`, `commit -m "…"`, `sync`, `log`, `diff`, `restore`.
+
 ## Serving to others
 
 `stilo serve` has no accounts and no passwords: anybody who can reach it can

@@ -32,3 +32,9 @@ export const packageIcon = icon(
 export const downloadIcon = icon(svg`<path d="M12 4v12M7 11l5 5 5-5M5 20h14" />`);
 export const lockIcon = icon(svg`<rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />`);
 export const closeIcon = icon(svg`<path d="M6 6l12 12M18 6L6 18" />`);
+// Versions (S33): the History and Conflicts panels, their buttons
+export const historyIcon = icon(svg`<path d="M3 12a9 9 0 1 0 2.6-6.4M3 4v4.5h4.5M12 7.5V12l3 2" />`);
+export const conflictsIcon = icon(svg`<path d="M6 3v12M18 9v12" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="6" r="3" /><path d="M9 18h3a6 6 0 0 0 6-6" />`);
+export const saveIcon = icon(svg`<path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3z" /><path d="M8 3v5h7V3M8 21v-6h8v6" />`);
+export const commitIcon = icon(svg`<circle cx="12" cy="12" r="3.5" /><path d="M3 12h5.5M15.5 12H21" />`);
+export const syncIcon = icon(svg`<path d="M20 8a8 8 0 0 0-14.5-2.5M4 4v4h4M4 16a8 8 0 0 0 14.5 2.5M20 20v-4h-4" />`);

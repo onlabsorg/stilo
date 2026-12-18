@@ -157,6 +157,42 @@ reported on standard error. Returns 1 when a reference cannot be fetched,
 an id cannot be read, or the folder is in no package. The rule that finds
 a reference by its name is `stilo.server.refs` ([Packages](packages.md#references-by-name)).
 
+## `changes`, `clone`, `remote`
+
+```python
+def changes(args) -> int
+def clone(args) -> int
+def remote(args) -> int
+```
+
+Versions on git (`changes.py`; S33). The work is done by
+`stilo.vcs.Repository` (`src/stilo/vcs/repository.py`, ported from Papiro
+0.2.0's `Scratch`), on the git repository around `--dir` (default: the
+current folder): its checked-out branch and its remote `origin`. Git runs
+as a subprocess (`GIT_TERMINAL_PROMPT=0`: credentials come from git's own
+helpers, never a prompt). `Repository` also writes, once, `.trash/` into
+the repository's `info/exclude` and a conflict-marker size of 15 into its
+`info/attributes`, so Stilo's trash stays out of the history and a
+Markdown underline is never taken for a conflict marker.
+
+| Command | What |
+|---------|------|
+| `stilo changes` / `stilo changes list` | the files changed since the last commit (`added`, `modified`, `deleted`, `conflict`), the commits not synced, a sync in progress |
+| `stilo changes commit -m MSG` | commits every change (a commit has a message only) |
+| `stilo changes diff [FILE…] [--remote]` | the differences since the last commit, new files included; with `--remote`, from the last commit to the remote's as last synced (what a sync would bring) |
+| `stilo changes sync [-m MSG]` | commits what changed (then `-m` is needed), fetches, merges the remote (never a rebase), pushes; a conflict stops it in the middle of the merge, nothing pushed, and lists the files |
+| `stilo changes sync --continue` / `--abort` | finishes a sync whose conflicts are resolved, or goes back to before it |
+| `stilo changes log [-n N] [--files]` | the commits, newest first, merges left out, each marked if not synced; with `--files`, what each changed |
+| `stilo changes resolve FILE --keep mine\|theirs` | resolves one conflicted file with one side |
+| `stilo changes restore FILE [--from COMMIT]` | brings a file back as in the last commit, or in `COMMIT` |
+| `stilo clone URL [FOLDER]` | a working copy of a remote repository (git's default branch) |
+| `stilo remote [show]` / `stilo remote set URL` | the remote `origin`, shown or set |
+
+A refusal (`VersionError`: no repository, no remote, nothing to commit, a
+sync in progress, git's own errors) prints its message and returns 1.
+The same operations reach the web app through the server extension
+`changes` ([protocol](protocol.md#version-control-extension-changes)).
+
 ## `pack`
 
 ```python
@@ -203,10 +239,14 @@ creates its engine here.
 def serve(args) -> int
 ```
 
-Runs `create_app(args.folder, args.web)` from the server with uvicorn on
+Runs `create_app(args.folder, args.web, extensions=builtin_extensions(args.folder))`
+from the server with uvicorn on
 `args.host` (default `127.0.0.1`) and `args.port` (default 8010, as for
 `tutor`), through `run_server(app, host, port, open_url=None)` (`web.py`, shared with `tutor` and open to plugins).
-`stilo serve` itself has no server extensions. Returns 1 if `args.folder` is not a folder.
+`builtin_extensions` gives Stilo's own server extensions: `changes`
+(`stilo.vcs.changes_extension`, S33) when the folder is the top of a git
+repository (it holds `.git`), so the web app shows the History and
+Conflicts panels; none otherwise. Returns 1 if `args.folder` is not a folder.
 
 Ctrl+C stops the server. uvicorn shuts down cleanly, then re-raises the
 interrupt for its caller (asyncio raises it out of a `CancelledError`);

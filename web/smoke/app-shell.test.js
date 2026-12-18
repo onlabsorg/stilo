@@ -5,7 +5,8 @@
 // server and CLI in ../tests/.
 //
 // The server serves a copy of examples/, so saving changes nothing in the
-// repository. STILO sets the command that runs the server (default:
+// repository; the copy is a git repository with one commit, so versions
+// (S33) are on. STILO sets the command that runs the server (default:
 // `uv run stilo`, at the repository root); CI sets it to the installed one.
 
 import { test, before, after } from "node:test";
@@ -23,6 +24,18 @@ const REPO = resolve(fileURLToPath(import.meta.url), "../../..");
 const EDIT = "Smoke test: an edited line.";
 
 let folder, server, browser, page, base;
+/** Git's author for the copy's commits, wherever the tests run. */
+const GIT_ENV = { ...process.env, GIT_AUTHOR_NAME: "Smoke", GIT_AUTHOR_EMAIL: "smoke@example.com",
+    GIT_COMMITTER_NAME: "Smoke", GIT_COMMITTER_EMAIL: "smoke@example.com" };
+
+/** Runs git in the served copy and gives its standard output. */
+function git(...args) {
+    return new Promise((done, fail) =>
+        execFile("git", args, { cwd: folder, env: GIT_ENV }, (error, stdout, stderr) =>
+            error ? fail(new Error(`git ${args.join(" ")}: ${stderr || error.message}`)) : done(stdout),
+        ),
+    );
+}
 /** Errors the page threw or logged; any one fails the test that saw it. */
 const pageErrors = [];
 
@@ -58,11 +71,15 @@ before(async () => {
     }
     folder = await mkdtemp(join(tmpdir(), "stilo-smoke-"));
     await cp(join(REPO, "examples"), folder, { recursive: true });
+    await git("init", "-q");
+    await git("add", "-A");
+    await git("commit", "-qm", "The examples");
     const port = await freePort();
     base = `http://127.0.0.1:${port}`;
     const [command, ...args] = (process.env.STILO ?? "uv run stilo").split(" ");
     server = spawn(command, [...args, "serve", folder, "--port", String(port)], {
         cwd: REPO,
+        env: GIT_ENV,
         stdio: ["ignore", "ignore", "inherit"],
     });
     await waitForServer(`${base}/_api/tree/`);
@@ -217,12 +234,12 @@ test("opens another document from the navigation pane", async () => {
 test("opens and closes a panel from the panel rail", async () => {
     // The rail is always shown, the commands first; a click opens the panel
     // in the right pane, a second click closes it
-    const labels = await page.evaluate(() =>
+    const ids = await page.evaluate(() =>
         [...document.querySelector("stilo-app").shadowRoot.querySelector("panel-rail").shadowRoot.querySelectorAll("button")].map((b) =>
-            b.getAttribute("aria-label"),
+            b.dataset.id,
         ),
     );
-    assert.deepEqual(labels, ["Commands", "Errors", "Comments", "Variables"]);
+    assert.deepEqual(ids, ["commands", "errors", "comments", "variables", "changes.history", "changes.conflicts"]);
     await page.click('stilo-app >>> panel-rail >>> button[data-id="commands"]');
     await page.waitForSelector("stilo-app >>> commands-pane", { timeout: 10000 });
     await page.click('stilo-app >>> panel-rail >>> button[data-id="commands"]');
@@ -267,5 +284,23 @@ test("reads a packed package as `stilo render` does, and opens it read-only", as
     await waitForText("value 42 of demo");
     await page.waitForSelector("stilo-app >>> top-bar >>> .read-only", { timeout: 10000 });
     assert.match(page.url(), /\/packed\/references\/demo\.texlz\/index\.texl/);
+    assertNoPageErrors();
+});
+
+test("commits a change from the History panel", async () => {
+    // sample.texl was saved changed by an earlier test
+    await page.goto(`${base}/sample.texl`);
+    await waitForText(EDIT);
+    await page.click('stilo-app >>> panel-rail >>> button[data-id="changes.history"]');
+    const pane = await page.waitForSelector("stilo-app >>> history-pane", { timeout: 10000 });
+    await page.waitForFunction((p) => p.shadowRoot.textContent.includes("sample.texl"), { timeout: 10000 }, pane);
+    const commit = await page.waitForSelector('stilo-app >>> history-pane >>> button[title^="Commit…"]', { timeout: 10000 });
+    await commit.click();
+    const input = await page.waitForSelector("stilo-app >>> stilo-dialog >>> input", { timeout: 10000 });
+    await input.type("Smoke test commit");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction((p) => p.shadowRoot.textContent.includes("Smoke test commit"), { timeout: 10000 }, pane);
+    assert.match(await git("log", "-1", "--format=%s"), /^Smoke test commit/);
+    assert.equal(await git("status", "--porcelain"), "");
     assertNoPageErrors();
 });

@@ -20,6 +20,7 @@ import { Extensions, API_VERSION } from "./extensions.js";
 import { Settings } from "./settings.js";
 import { Cells } from "./cells.js";
 import { Info } from "./info.js";
+import { Changes } from "./changes.js";
 
 export { Service } from "./service.js";
 export { stiloContext, StiloController, StiloProvider } from "./context.js";
@@ -39,6 +40,7 @@ export { Extensions, API_VERSION, compatible } from "./extensions.js";
 export { Settings } from "./settings.js";
 export { Cells } from "./cells.js";
 export { Info } from "./info.js";
+export { Changes, CHANGES } from "./changes.js";
 export { Tree, findNode, checkName, parentFolder, baseName } from "./tree.js";
 
 /**
@@ -69,6 +71,7 @@ export function createStilo({ transport = new Transport() } = {}) {
     stilo.tree = new Tree(stilo);
     stilo.cells = new Cells(stilo);
     stilo.extensions = new Extensions(stilo);
+    stilo.changes = new Changes(stilo);
     // The editor's marks follow the document opened (created after the editor)
     stilo.document.on("open", () => stilo.editor.applyMarks());
     return stilo;

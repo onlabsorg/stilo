@@ -483,6 +483,31 @@ PUT /_api/files/references/steel.texl
 `403` means that the user may not do this; `error` says why, in words a
 user can read.
 
+## Version control (extension `changes`)
+
+Stilo's own server extension `changes` (S33; `src/stilo/vcs/server.py`)
+gives the versions of the served folder, when it is the top of a git
+repository; `/_api/info` then lists `{"id": "changes", "version": "1.0",
+"capabilities": ["commit", "sync", "history", "conflicts", "restore"]}`.
+Paths are relative to the served folder. JSON in and out:
+
+| Request | Answer |
+|---------|--------|
+| `GET /_api/x/changes/status` | `{branch, remote, changed: [{path, change}], merging, conflicts: [path], ahead, behind}` |
+| `GET /_api/x/changes/history?limit=30&fetch=1` | `{local, synced, fetched, fetch_error}`; `local`: the commits the remote lacks; `synced`: the remote's, each with `here`; each group `{commits: [{commit, author, date, message}], more}`. `fetch` asks the remote first, at most every 5 seconds |
+| `GET /_api/x/changes/commits/<id>` | `{commit, changes: [{path, change, from?}]}` |
+| `POST /_api/x/changes/commit` `{message}` | `{commit, message}` |
+| `POST /_api/x/changes/sync` `{message?}` | `{committed, merged, updated}`; a conflict: `409` `{error, conflicts: [path]}`, the sync left in progress |
+| `GET /_api/x/changes/conflicts` | `{conflicts: [{path, kind: "hunks", segments} \| {path, kind: "file", mine, theirs}]}` |
+| `POST /_api/x/changes/resolve` `{path, choices? \| content? \| side?}` | `{path, resolved}`; `choices`: `mine`, `theirs` or `both` for each conflict |
+| `POST /_api/x/changes/sync/continue`, `…/sync/abort` | as `sync`; `{aborted}` |
+| `POST /_api/x/changes/restore` `{path, from?}` | `{path, from}` |
+
+Refusals: `400` (no message, not a commit, a path outside), `404` (no such
+commit, a file not in it), `409` (nothing to commit, no remote, a sync in
+progress, a conflict), `502` (git failed, the remote refused). One
+operation at a time; another waits up to 30 seconds, then gets `409`.
+
 ## Errors
 
 Error responses have a JSON body `{"error": "<message>"}` and the status

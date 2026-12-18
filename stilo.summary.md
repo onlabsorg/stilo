@@ -22,8 +22,8 @@ to Word and Excel users, and renders them from the command line.
 |--------|---------------------------------------------------------------|
 | Web app | The user interface (Lit web components, Vite): top bar, navigation pane with all the folder's files (documents, and other files greyed out) and commands to manage and upload them, the editor, right pane with commands, errors, cell comments and the document's variables, opened from a narrow bar of buttons at the right edge of the window (the panel rail); the top bar holds the other buttons. Light and dark theme. |
 | Editor | Inside the web app: `<texl-editor>`, a document as a stack of typed cells (rich text, the default; text, Markdown, table, formula, data table and chart; formulas as `<% %>` tags; LaTeX equations in Markdown and tables), live rendering, cell comments, errors shown where they happen. Until 2026-10-26 the separate `texl-editor` package. |
-| Server | Python (FastAPI): serves one folder of documents and the web app, for one user. |
-| CLI    | The `stilo` command: `stilo init [folder]` makes a folder a package, with the Stilo library listed and installed as its reference `stilo` (run again in a package, it only adds the library if missing); `stilo refs` lists, adds, removes and installs a package's references; `stilo pack [folder]` packs a package into one `.texlz` file; `stilo render <file>` prints a rendered document (or writes it to a file), says how many errors it has and can explain them; `stilo serve [folder]` starts the server on a folder; `stilo tutor` opens the tutorial. |
+| Server | Python (FastAPI): serves one folder of documents and the web app, for one user; for a folder kept in git, also its versions. |
+| CLI    | The `stilo` command: `stilo init [folder]` makes a folder a package, with the Stilo library listed and installed as its reference `stilo` (run again in a package, it only adds the library if missing); `stilo refs` lists, adds, removes and installs a package's references; `stilo changes` lists, commits, compares and syncs the changes of a folder kept in git, shows its history and brings files back, `stilo clone` gets a package from a git host and `stilo remote` says where to sync; `stilo pack [folder]` packs a package into one `.texlz` file; `stilo render <file>` prints a rendered document (or writes it to a file), says how many errors it has and can explain them; `stilo serve [folder]` starts the server on a folder; `stilo tutor` opens the tutorial. |
 | Stilo library | A package of Texl documents (`texl-lib/`) that `stilo init` puts into each package's references as one packed file, `references/stilo@<version>.texlz`, for documents to import as `stilo/index.texl`. `stilo.dataframe` makes a table of data, which the data table cell writes; `stilo.charts.line` draws a line chart as an image, which the chart cell writes. Tested on both Texl engines, the browser's and Python's, with the same cases. |
 | Tutorial | A guided tutorial for new users (`tutorial/`), Texl documents shipped in the package and served by `stilo tutor` in the web app: twelve short lessons (30–45 minutes) on the editor and the command line, from the first edit to one's own package, and two advanced ones. Many exercises check themselves and show "✓ Done"; an index shows the progress. The lessons link to the OnLabs.org manual instead of repeating it. Tested automatically, exercises included. |
 | Protocol | Plain HTTP between web app and server: GET a file, CREATE (POST), UPDATE (PUT, with an ETag so concurrent saves don't overwrite each other), QUERY a folder's tree (every file), create a folder, move or rename a file or folder, delete a file or folder. Any file can be created, so files can be uploaded, and any file can be updated, so extensions can keep their own data (a JSON file, say) in the folder. Reading a folder or a packed package leads to its `index.texl`; `?download` after an address downloads the file itself. |
@@ -84,8 +84,18 @@ what is inside.
 `stilo pack` makes one, giving the same bytes for the same files, so a
 packed package can be identified by its fingerprint (hash).
 
-Single-user by design: no accounts or permissions. There is no version
-control, release or publishing in Stilo yet.
+**Versions.** A folder kept in a git repository has its versions in
+Stilo, on the command line (`stilo changes`) and in the web app: a History
+panel shows the changes since the last commit and the commits before,
+with buttons to commit (record the changes with a message) and to sync
+(take the colleagues' commits from the remote and send one's own; the
+remote is any git host: Papiro, GitHub or another), and any file can be
+brought back as it was. When two people changed the same lines, a
+Conflicts panel lets the user choose what to keep. The navigation pane
+marks the files changed since the last commit.
+
+Single-user by design: no accounts or permissions. There is no release or
+publishing in Stilo yet.
 
 ## Status
 
@@ -741,6 +751,18 @@ control, release or publishing in Stilo yet.
   partial description of how a packages forge serves releases is in
   `docs/forge-protocol.md`. The example package and the tutorial (lessons
   7, 12 and 14) follow. Not released yet.
+- 2026-12-18: **versions on git**: for a folder kept in a git repository,
+  `stilo changes` lists the changed files, commits them with a message,
+  shows the differences and the history, syncs with the remote (merging
+  the others' work; on a conflict it stops and lets the user keep one side
+  per file, then finish or abort) and brings a file back as it was;
+  `stilo clone` gets a package from a git host, `stilo remote set` says
+  where to sync. `stilo serve` on such a folder adds the History panel
+  (save, commit, sync; changes with undo; commits with their files, each
+  restorable) and the Conflicts panel (keep mine, theirs or both for each
+  conflict, or edit the text), and marks changed and conflicted files in
+  the navigation pane. Ported from Papiro 0.2.0, without its releases.
+  The tutorial's lesson on packages introduces it. Not released yet.
 
 ## Known limitations
 
@@ -779,6 +801,10 @@ control, release or publishing in Stilo yet.
   existing copy only after `stilo tutor --reset`; no reset from the web app.
 - Packages: other Texl programs do not understand `~` in imports,
   references by name, packed packages, or importing a folder.
+- Versions: the folder must be already in a git repository (`git init`
+  or `stilo clone`), and `stilo serve` shows the History panel only when
+  the served folder is the top of that repository; restoring works one
+  file at a time; the author's name and e-mail come from git's settings.
 - References: there is no default packages forge yet (one is given with
   `--forge` or `STILO_FORGE`); a reference's name must be a plain name
   (letters, digits, `_`); a folder or file with the same name as a

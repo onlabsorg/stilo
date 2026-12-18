@@ -51,7 +51,8 @@ hook.
   [Comments](#comments-comments)), `editor`, `document` and `router` (see
   [The document](#the-document-editor-document-and-router)), `tree` (see
   [The tree](#the-tree-tree)), `extensions` (see
-  [Extensions](#extensions-startstilo-and-extensions)), and `apiVersion`.
+  [Extensions](#extensions-startstilo-and-extensions)), `changes` (see
+  [Versions](#versions-changes)), and `apiVersion`.
   Some listen
   to others (the errors to the editor, for instance), so `createStilo`
   makes them in order.
@@ -268,6 +269,36 @@ the reason: New folder… and deleting a folder (`folders`), Upload files…
 (`builtins/server.js`), so they get the lock, the disabled commands and
 the read-only editor like any other. An item outside the navigation root
 is not in the tree: the server still refuses it, with `403`.
+
+## Versions: `changes`
+
+The `changes` service (`core/changes.js`; S33) holds the versions of the
+served folder, through the server extension `changes`
+([protocol](protocol.md#version-control-extension-changes)): `available`
+(the server's info lists it), `status`, `history` (`local`, `synced`),
+`conflicts` (while a sync is stopped), `fetchError`, `busy`, `error`;
+`refresh({fetch})`, `changeOf(path)`, `enabled()` (`true` or why not),
+`commitFiles(commit)` and `loadCommit`, `showMore()`; the operations
+`commit(message)`, `sync(message?)` (a conflict throws an `ApiError` whose
+`body.conflicts` lists the files), `resolve(body)`, `finish()`, `abort()`,
+`restore(path, from?)`. It fires `change`, and `files` after an operation
+that changed files on disk.
+
+`builtins/changes.js` registers, through the services, the commands
+`changes-commit` (Commit…), `changes-sync` (Sync) and `changes-history`
+(group Versions; greyed out with the reason when the server keeps no
+versions), and, once the info lists `changes`: the panels
+`changes.history` (`<history-pane>`: Save, Commit…, Sync; the changes
+since the last commit, each with undo; the commits not synced and those
+on the remote, each opening to its files, each with restore) and
+`changes.conflicts` (`<conflicts-pane>`: keep mine, the remote's or both
+for each conflict, or edit the text; Finish sync, Abort sync), their
+badges, the navigation pane's marks (A, M, D; C for a conflict, whose file
+is read-only until resolved) and a status line. It reads the state again
+after a save, on opening a document, on a change of the tree, and, asking
+the remote too, when the History panel opens; after a sync or a
+resolution it refreshes the tree and reloads the open document if it has
+no unsaved changes.
 
 ## Settings: `settings`
 
