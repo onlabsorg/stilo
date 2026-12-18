@@ -308,6 +308,12 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   `package_files`, `pack_package` (deterministic; which git ignore rules
   count, `_git_ignored`, S26; `gitignore=False` for the library). Imports
   only `home.py`.
+- `src/stilo/server/packed.py` — `PackedStorage` (S35): a `.texlz`
+  served to be edited, unpacked to a temporary folder and packed again
+  after every write; read-only for an installed reference or a file that
+  cannot be written; references the package lists brought in
+  (`fetch_reference`) and left out again. `stilo serve <file>.texlz`
+  (`serve_packed` in `commands.py`) uses it.
 - `src/stilo/server/app.py` — `create_app(storage | root, web_dist, *,
   extensions, middleware)` (a path is a `FolderStorage`; the storage, as
   wrapped by the extensions, kept as `app.state.storage`): the

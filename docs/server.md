@@ -336,6 +336,35 @@ compressed bytes could differ with another zlib build. It raises
 give an archive `Archive` refuses. `stilo pack` calls it, and Papiro will for
 releases.
 
+### Editing a packed package (`packed.py`)
+
+`PackedStorage` (S35, public) serves a `.texlz` file as a folder that can
+be changed, as Word edits a `.docx`: `PackedStorage.open(file,
+fetch_reference=None)` checks it (`Archive`), unpacks it into a
+temporary folder and wraps a `FolderStorage` of that folder
+(`StorageWrapper`). Every write (`create`, `update`, `move`,
+`delete_file`, `delete_folder`, `create_folder`) runs, then
+`pack_package` packs the folder again and the file is replaced at once
+(a sibling `.<name>.saving`, renamed), so the file is always a whole,
+deterministic packed package. Under a lock:
+
+- the file changed by another program since it was opened or last
+  written (its time and size) refuses the write, `409`: open it again;
+- a move or deletion of `package.texl` is refused, `403`;
+- a folder that cannot be packed (`ArchiveError`, a limit) refuses with
+  `409`, the change kept only in the temporary folder.
+
+The file is read-only, every item with the reason (`read_only`
+replaced), when it is an installed reference (in a package's
+`references/`: a release stays as it is, S23) or cannot be written.
+`fetch_reference(name, ref)` gives the bytes of a reference the package
+lists but the file does not hold (left out by `stilo build texlz`), or
+None; those brought in are written to `references/` for the documents to
+render and left out of the file again (`added`); `missing` names those
+neither held nor found. `close()` removes the temporary folder (also when
+the object is collected, and at exit). Empty folders do not survive a
+save: a zip holds no folder entries.
+
 ### Errors
 
 ```text
@@ -507,7 +536,7 @@ another kind or another server that speaks the protocol may use:
 | Errors | `StorageError`, `BadRequest`, `Forbidden`, `NotFound`, `Conflict`, `PreconditionFailed` |
 | Files | `DOCUMENT_SUFFIX`, `is_document`, `etag`, `FILE_TYPES`, `media_type`, `other_file_response`, `download_response`, `INDEX`, `NO_CACHE` |
 | The package home | `MANIFEST`, `HOME`, `MAX_HOMES`, `HomeCycle`, `home_of`, `expand_home`, `has_home` |
-| Packed packages | `ARCHIVE_SUFFIX`, `is_archive`, `ArchiveError`, `pack_package` |
+| Packed packages | `ARCHIVE_SUFFIX`, `is_archive`, `ArchiveError`, `pack_package`, `PackedStorage` (editing one) |
 
 Anything else in the modules may change without notice.
 `tests/server/test_public_api.py` pins the list: a change to it is

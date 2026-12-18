@@ -14,7 +14,7 @@ PUBLIC = {
     "DOCUMENT_SUFFIX", "is_document", "etag", "FILE_TYPES", "media_type",
     "other_file_response", "NO_CACHE", "INDEX", "download_response",
     "MANIFEST", "HOME", "MAX_HOMES", "HomeCycle", "home_of", "expand_home", "has_home",
-    "ARCHIVE_SUFFIX", "is_archive", "ArchiveError", "pack_package",
+    "ARCHIVE_SUFFIX", "is_archive", "ArchiveError", "pack_package", "PackedStorage",
 }
 
 

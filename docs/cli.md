@@ -298,6 +298,16 @@ from the server with uvicorn on
 repository (it holds `.git`), so the web app shows the History and
 Conflicts panels; none otherwise. Returns 1 if `args.folder` is not a folder.
 
+Given a packed package (a `.texlz` file), `serve_packed` serves it to be
+edited (S35): `PackedStorage.open(file, packed_reference(file))` from the
+server ([Editing a packed package](server.md#editing-a-packed-package-packedpy)),
+closed when the server stops. `packed_reference` gives the references
+the package lists but the file does not hold: the library this Stilo
+bundles, the installed file in a `references/` folder at or above the
+file's folder, or the release (a URL, or on `$STILO_FORGE`, as `stilo refs
+install` fetches it); those still missing are named on standard error.
+Returns 1 for a file that is not a packed package.
+
 Ctrl+C stops the server. uvicorn shuts down cleanly, then re-raises the
 interrupt for its caller (asyncio raises it out of a `CancelledError`);
 `run_server` catches it and prints a goodbye instead of a traceback, and

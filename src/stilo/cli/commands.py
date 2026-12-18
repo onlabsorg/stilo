@@ -7,6 +7,7 @@ entry-point group `stilo.commands` (`__init__.py`, `plugin_commands`).
 """
 
 import asyncio
+import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,15 +15,18 @@ from typing import Callable
 
 import pytexl
 
-from stilo.server import create_app
+from stilo.server import ARCHIVE_SUFFIX, ArchiveError, PackedStorage, create_app
+from stilo.server.refs import file_name
 from stilo.vcs import VersionError, changes_extension
 
 from .builders import build, build_arguments
 from .builders.texlz import texlz, texlz_arguments
 from .errors import count_returned, find_errors, format_report, numbered_text
-from .package import MANIFEST, REFERENCES, add_library, create_engine, library_file, make_package
+from .package import (MANIFEST, REFERENCES, add_library, create_engine, is_bundled, library_archive,
+                      library_file, make_package, top_of)
 from .changes import changes, changes_arguments, clone, clone_arguments, remote, remote_arguments
-from .refs import refs, refs_arguments
+from .refs import FORGE_ENV, RefsError, refs, refs_arguments
+from .refs import fetch as fetch_release
 from .tutor import tutor, tutor_arguments
 from .web import WEB_DIST, run_server
 
@@ -82,7 +86,8 @@ def report_errors(args, doc, errors):
 
 def serve_arguments(parser):
     parser.add_argument("folder", type=Path, nargs="?", default=Path("."),
-                        help="folder of the documents (default: the current folder)")
+                        help="folder of the documents, or a packed package (.texlz) to edit "
+                             "(default: the current folder)")
     parser.add_argument("--host", default="127.0.0.1",
                         help="address to listen on (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8010,
@@ -92,7 +97,11 @@ def serve_arguments(parser):
 
 
 def serve(args) -> int:
-    """Serves a folder of documents and the Stilo web app over HTTP."""
+    """Serves a folder of documents and the Stilo web app over HTTP; a
+    packed package (.texlz) is unpacked and packed again after every
+    change (S35)."""
+    if args.folder.is_file() and args.folder.suffix == ARCHIVE_SUFFIX:
+        return serve_packed(args)
     if not args.folder.is_dir():
         print(f"stilo: {args.folder}: not a folder", file=sys.stderr)
         return 1
@@ -101,6 +110,48 @@ def serve(args) -> int:
     run_server(create_app(args.folder, args.web, extensions=builtin_extensions(args.folder)),
                args.host, args.port)
     return 0
+
+
+def serve_packed(args) -> int:
+    try:
+        storage = PackedStorage.open(args.folder, packed_reference(args.folder.resolve()))
+    except (ArchiveError, OSError) as e:
+        print(f"stilo: {e}", file=sys.stderr)
+        return 1
+    try:
+        state = f" (read-only: {storage.read_only_reason})" if storage.read_only_reason else ""
+        if storage.missing:
+            print(f"stilo: references not found, their imports fail: {', '.join(storage.missing)} "
+                  "(install them next to the file, in references/, or set STILO_FORGE)", file=sys.stderr)
+        print(f"Stilo: editing {storage.file}{state} at http://{args.host}:{args.port}/ "
+              "(press Ctrl+C here to stop)")
+        run_server(create_app(storage, args.web), args.host, args.port)
+    finally:
+        storage.close()
+    return 0
+
+
+def packed_reference(file: Path):
+    """How a packed package being edited gets the references it lists but
+    does not hold: the library this Stilo bundles, the installed file in a
+    `references/` folder at or above the file's folder, or its release (a
+    URL, or on the forge `$STILO_FORGE`)."""
+    def fetch(name, ref):
+        if is_bundled(ref):
+            return library_archive()
+        installed = file_name(name, ref.tag)
+        top = top_of(file.parent)
+        for folder in (file.parent, *file.parent.parents):
+            candidate = folder / REFERENCES / installed
+            if candidate.is_file():
+                return candidate.read_bytes()
+            if folder == top:
+                break
+        try:  # its release, as stilo refs install fetches it
+            return fetch_release(ref, os.environ.get(FORGE_ENV))
+        except RefsError:
+            return None
+    return fetch
 
 
 def builtin_extensions(folder: Path) -> list:

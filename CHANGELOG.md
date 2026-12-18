@@ -58,6 +58,15 @@ change the interfaces.
 - **Changed:** `stilo pack` (= `stilo build texlz`) now leaves out the
   references the package lists, installed in `references/`; add
   `--with-references` to put them in.
+- **Editing a packed package**: `stilo serve report.texlz` opens a `.texlz`
+  file to be edited in the web app, as Word opens a `.docx`: every save
+  writes the file again (deterministically, so an edited release no longer
+  matches its fingerprint). The references it lists but does not hold are
+  found next to the file, in Stilo itself (the library) or on their
+  release, and left out of the file again; those not found are named. An
+  installed reference (in a package's `references/`) or a file that cannot
+  be written opens read-only; a file changed by another program meanwhile
+  refuses the next save. The tutorial's lesson 14 mentions it.
 
 ## 0.12.1 — 2026-12-11
 

@@ -49,7 +49,9 @@ With your library, a load of 12.5 kN/m on a span of 6 m gives a moment of
   into a *packed package*, `beams.texlz`, to email like a Word file. In
   `references` it reads as a folder that cannot be changed:
   `~/references/beams.texlz/index.texl`. In the navigation pane, click it
-  to open its `index`; double-click it to see what is inside.
+  to open its `index`; double-click it to see what is inside. To change a
+  packed package itself, open the file: `stilo serve beams.texlz`. Every
+  save writes the file again, as Word does with its files.
 - A released package, on a packages forge, is added with `stilo refs add`:
   it is listed in `package.texl`, installed in `references` as
   `name@tag.texlz`, and imported by its name, as `stilo/index.texl` is.
