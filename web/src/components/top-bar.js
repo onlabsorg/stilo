@@ -1,16 +1,19 @@
 import { LitElement, html, css } from "lit";
 import { base } from "./shared.js";
+import { brandStyles, renderBrand } from "./brand.js";
 import { menuIcon } from "../icons.js";
 import { StiloController } from "../core/context.js";
 import "./menu-bar.js";
 
 /**
- * The title/tool bar: navigation toggle and the brand on the left ("Stilo",
- * or what `topBar.setBrand` renders, inside `.brand`); in the middle the open
+ * The title/tool bar, over the content: on the left the button that opens
+ * the navigation pane, while it is closed (open, the pane has its own to
+ * close it), and on a touch screen (`touch`) the brand, in the menu bar
+ * otherwise; in the middle the open
  * document's name, with • while it has unsaved changes (`document`), or else
  * the navigation root (`router`), "Read-only" with the reason if the
  * document is (`document.readOnly`), and the status (`ui`); on the right the
- * items of the `topBar` service and, on a touch screen (`touch`), the menu
+ * items of the `topBar` service and, on a touch screen, the menu
  * (⋮, `<menu-bar compact>`). The panels' buttons are in the panel rail
  * (`<panel-rail>`), at the right edge of the window.
  */
@@ -21,6 +24,7 @@ export class TopBar extends LitElement {
 
     static styles = [
         base,
+        brandStyles,
         css`
             :host {
                 display: grid;
@@ -41,19 +45,7 @@ export class TopBar extends LitElement {
                 justify-content: flex-end;
             }
             .brand {
-                display: inline-flex;
-                align-items: center;
-                gap: 0.375rem;
                 margin-left: 0.25rem;
-                font-weight: 600;
-                letter-spacing: -0.01em;
-            }
-            .brand a {
-                color: inherit;
-                text-decoration: none;
-            }
-            .brand a:hover {
-                text-decoration: underline;
             }
             .title {
                 display: flex;
@@ -112,16 +104,17 @@ export class TopBar extends LitElement {
         const { ui, topBar } = stilo;
         return html`
             <div class="left">
-                <button
-                    class="icon-button"
-                    title="Navigation"
-                    aria-label="Toggle navigation"
-                    aria-pressed=${ui.navOpen}
-                    @click=${() => ui.toggleNav()}
-                >
-                    ${menuIcon}
-                </button>
-                <span class="brand">${topBar.brand ? topBar.brand(stilo) : "Stilo"}</span>
+                ${ui.navOpen
+                    ? ""
+                    : html`<button
+                          class="icon-button nav-open"
+                          title="Open the navigation pane"
+                          aria-label="Open the navigation pane"
+                          @click=${() => ui.setNavOpen(true)}
+                      >
+                          ${menuIcon}
+                      </button>`}
+                ${this.touch ? renderBrand(stilo) : ""}
             </div>
             <div class="title">
                 <span>${this._heading(stilo)}</span>

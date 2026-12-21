@@ -13,6 +13,13 @@ change the interfaces.
   **⋮** menu at the end of the bar, as sub-menus; on a touch screen (phone,
   tablet) the whole menu is the ⋮ button at the top right. The commands
   pane and its button at the right edge are gone.
+- **The navigation pane takes the full height** below the menu bar, with
+  its own bar in line with the one over the document. Its **‹** button
+  closes the pane; while it is closed, the ☰ button over the document
+  opens it (Ctrl+B still does both).
+- **Stilo's wordmark**, ¶stilo, as on www.onlabs.org, is at the left of the
+  menu bar (on a touch screen, of the top bar). An extension's brand
+  (`topBar.setBrand`) shows in the same place and font.
 - For extensions (API 1.2): a command's `group` is its menu, and the new
   `section` parts a menu with lines; `ui.menuOpen`, `ui.setMenuOpen` and
   `ui.toggleMenu`. **Removed:** the panel `commands` (`panels.replace` on

@@ -1,6 +1,6 @@
 import { LitElement, html, css } from "lit";
 import { base } from "./shared.js";
-import { archiveIcon, folderIcon, fileIcon, otherFileIcon, chevronIcon, upIcon, moreIcon, newFileIcon, newFolderIcon, lockIcon } from "../icons.js";
+import { archiveIcon, folderIcon, fileIcon, otherFileIcon, chevronIcon, backIcon, upIcon, moreIcon, newFileIcon, newFolderIcon, lockIcon } from "../icons.js";
 import { ARCHIVE_SUFFIX, isDocument } from "../api.js";
 import { ARCHIVE_REASON } from "../core/tree.js";
 import { StiloController } from "../core/context.js";
@@ -76,6 +76,17 @@ export class NavPane extends LitElement {
                 background: var(--surface);
                 border-right: 1px solid var(--border);
             }
+            /* In line with the top bar, and as high */
+            .pane-header {
+                flex: none;
+                gap: 0.25rem;
+                height: var(--bar-height);
+                padding: 0 0.5rem;
+                border-bottom: 1px solid var(--border);
+            }
+            .pane-header .icon-button {
+                flex: none;
+            }
             .root {
                 overflow: hidden;
                 text-overflow: ellipsis;
@@ -92,7 +103,7 @@ export class NavPane extends LitElement {
             .tree {
                 flex: 1;
                 overflow: auto;
-                padding-bottom: 1rem;
+                padding: 0.5rem 0 1rem;
             }
             .item {
                 display: flex;
@@ -605,6 +616,14 @@ export class NavPane extends LitElement {
         const parent = root.includes("/") ? root.slice(0, root.lastIndexOf("/")) : "";
         return html`
             <div class="pane-header">
+                <button
+                    class="icon-button nav-close"
+                    title="Close the navigation pane"
+                    aria-label="Close the navigation pane"
+                    @click=${() => stilo.ui.setNavOpen(false)}
+                >
+                    ${backIcon}
+                </button>
                 <span class="root" title=${"/" + root}>/${root}</span>
                 <span class="spacer"></span>
                 ${this._headerButton("new-document", "New document", newFileIcon)}

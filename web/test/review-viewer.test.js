@@ -106,7 +106,7 @@ describe("a read-only review viewer, built as an extension", () => {
         expect(labels).to.include("Threads");
         expect(labels).to.include("Comments");
         expect(labels).to.not.include("Variables");
-        const bar = shadow(app, "top-bar");
+        const bar = shadow(app, "menu-bar");
         await bar.updateComplete;
         expect(bar.renderRoot.querySelector(".brand").textContent.trim()).to.equal("Papiro");
         stilo.ui.openPane("viewer.threads");

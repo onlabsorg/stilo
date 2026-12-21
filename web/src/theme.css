@@ -4,6 +4,8 @@
 
 :root {
     --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    /* The wordmark's font and orange, those of www.onlabs.org */
+    --brand-font: ui-monospace, "SFMono-Regular", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
     --radius: 8px;
     --menu-height: 2rem;
     --bar-height: 3rem;
@@ -25,6 +27,7 @@
     --hover: rgb(15 23 42 / 0.06);
     --active: rgb(37 99 235 / 0.1);
     --accent: #2563eb;
+    --brand: #b0501c;
     --danger: #c2410c;
     --warning: #a16207;
     --shadow: 0 1px 3px rgb(0 0 0 / 0.06), 0 6px 24px rgb(0 0 0 / 0.06);
@@ -42,6 +45,7 @@
     --hover: rgb(255 255 255 / 0.06);
     --active: rgb(96 165 250 / 0.14);
     --accent: #60a5fa;
+    --brand: #f0a25c;
     --danger: #fb923c;
     --warning: #eab308;
     --shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 6px 24px rgb(0 0 0 / 0.25);

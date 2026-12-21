@@ -14,6 +14,7 @@ export const fileIcon = icon(svg`<path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 
 export const otherFileIcon = icon(svg`<path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />`);
 export const uploadIcon = icon(svg`<path d="M12 16V4M7 9l5-5 5 5M5 20h14" />`);
 export const chevronIcon = icon(svg`<path d="M9 6l6 6-6 6" />`);
+export const backIcon = icon(svg`<path d="M15 6l-6 6 6 6" />`);
 export const upIcon = icon(svg`<path d="M12 19V5M6 11l6-6 6 6" />`);
 export const ellipsisIcon = icon(
     svg`<circle cx="12" cy="5" r="1.5" fill="currentColor" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /><circle cx="12" cy="19" r="1.5" fill="currentColor" />`,

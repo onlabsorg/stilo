@@ -1,6 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { base } from "./shared.js";
+import { brandStyles, renderBrand } from "./brand.js";
 import { ellipsisIcon } from "../icons.js";
 import { StiloController } from "../core/context.js";
 import "./context-menu.js";
@@ -18,7 +19,8 @@ function focused() {
 }
 
 /**
- * The menu bar: a menu per group of the `commands` service, in the order
+ * The menu bar: the brand ("¶stilo", or what `topBar.setBrand` renders; not
+ * with `compact`, where the top bar has it), then a menu per group of the `commands` service, in the order
  * the groups were first used, each listing its commands with their
  * shortcuts (`keys`), a line between their sections. A command that does
  * not apply now (`enabled`) is greyed out, with the reason as hover text.
@@ -45,6 +47,7 @@ export class MenuBar extends LitElement {
 
     static styles = [
         base,
+        brandStyles,
         css`
             :host {
                 position: relative;
@@ -54,10 +57,15 @@ export class MenuBar extends LitElement {
                 padding: 0 0.5rem;
                 overflow: hidden;
                 background: var(--surface);
+                border-bottom: 1px solid var(--border);
                 color: var(--text);
+            }
+            .brand {
+                margin: 0 0.625rem 0 0.5rem;
             }
             :host([compact]) {
                 padding: 0;
+                border: 0;
             }
             .bar {
                 flex: 1;
@@ -119,7 +127,7 @@ export class MenuBar extends LitElement {
         this._open = null;
         /** What had the focus before a menu opened. */
         this._before = null;
-        this._stilo = new StiloController(this, (stilo) => [stilo.ui, stilo.commands, stilo.keys, stilo.extensions, stilo.document, stilo.tree]);
+        this._stilo = new StiloController(this, (stilo) => [stilo.ui, stilo.topBar, stilo.commands, stilo.keys, stilo.extensions, stilo.document, stilo.tree]);
         this._resize = new ResizeObserver(() => this._measure());
     }
 
@@ -316,7 +324,9 @@ export class MenuBar extends LitElement {
         // Alone in ⋮, a menu is a sub-menu all the same: its name shows
         if (rest.length) shown.push({ id: MORE, label: "Menu", items: rest.map(({ label, items }) => ({ label, items })) });
         const open = shown.find((menu) => menu.id === this._open);
-        return html`<div class="bar" role="menubar" aria-label="Menu" @keydown=${this._onKeyDown}>
+        const stilo = this._stilo.stilo;
+        return html`${stilo && !this.compact ? renderBrand(stilo) : ""}
+            <div class="bar" role="menubar" aria-label="Menu" @keydown=${this._onKeyDown}>
                 ${shown.map((menu, i) => this._title(menu, i === 0))} ${open ? this._renderOpen(open) : ""}
             </div>
             <div class="measure" aria-hidden="true">

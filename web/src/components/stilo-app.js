@@ -41,7 +41,7 @@ export class StiloApp extends LitElement {
                 grid-template-columns: auto 1fr auto auto;
                 grid-template-areas:
                     "menu menu menu menu"
-                    "bar bar bar bar"
+                    "nav bar bar bar"
                     "nav main pane rail"
                     "status status status status";
                 height: 100vh;
@@ -179,6 +179,8 @@ export class StiloApp extends LitElement {
                     box-shadow: var(--shadow);
                 }
                 nav-pane {
+                    /* Over the top bar too: it has its own, in line with it */
+                    top: var(--menu-height);
                     left: 0;
                 }
                 aside {

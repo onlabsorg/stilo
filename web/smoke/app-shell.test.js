@@ -247,6 +247,22 @@ test("opens and closes a panel from the panel rail", async () => {
     assertNoPageErrors();
 });
 
+test("closes the navigation pane from its own bar, and opens it again from the top bar", async () => {
+    const box = (path) => page.$eval(path, (e) => { const { x, y, width, height } = e.getBoundingClientRect(); return { x, y, width, height }; });
+    const pane = await box("stilo-app >>> nav-pane >>> .pane-header");
+    const bar = await box("stilo-app >>> top-bar");
+    const menu = await box("stilo-app >>> menu-bar");
+    assert.deepEqual([pane.y, pane.height], [bar.y, bar.height]);
+    assert.equal(pane.y, menu.y + menu.height);
+    assert.equal(await page.$("stilo-app >>> top-bar >>> .nav-open"), null);
+    await page.click("stilo-app >>> nav-pane >>> .nav-close");
+    const open = await page.waitForSelector("stilo-app >>> top-bar >>> .nav-open", { timeout: 10000 });
+    assert.equal((await box("stilo-app >>> top-bar")).x, 0);
+    await open.click();
+    await page.waitForSelector("stilo-app >>> nav-pane >>> .nav-close", { visible: true, timeout: 10000 });
+    assertNoPageErrors();
+});
+
 test("runs a command from the menu bar, and from ⋮ on a touch screen", async () => {
     const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
     const click = async (selector, text) => {

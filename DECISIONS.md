@@ -1095,3 +1095,17 @@ S39).
 a menu bar. Folding in place works without hovering and on a phone's
 width. One menu for the window and the page takes the theme's colors; the
 native one was white on white, unreadable, on the founder's computer.
+
+## S43 — 2026-12-21 — The wordmark in the menu bar; the navigation pane at full height
+Refines S42.
+- The brand is at the left of the menu bar: `¶stilo`, the product's mark
+  on www.onlabs.org, in its monospace font and orange (theme tokens
+  `--brand-font`, `--brand`). On a touch screen, without a menu bar, it is
+  in the top bar. `topBar.setBrand` keeps its name and replaces it in both.
+- The navigation pane goes from the menu bar to the status line; its bar is
+  as high as the top bar and in line with it, and starts with a button that
+  closes the pane. The top bar covers the content only, and has the button
+  that opens the pane while it is closed.
+
+*Reason:* the founder's choice (2026-12-21): the same mark on the site and
+in the program, and each button beside what it closes.

@@ -185,7 +185,7 @@ describe("the extension API contract", () => {
         const bar = shadow(app, "top-bar");
         await bar.updateComplete;
         expect(bar.renderRoot.querySelector(".contract-user").textContent).to.equal("Ada");
-        expect(bar.renderRoot.querySelector(".brand .contract-brand").textContent).to.equal("Contract");
+        expect(shadow(app, "menu-bar").renderRoot.querySelector(".brand .contract-brand").textContent).to.equal("Contract");
         const rail = shadow(app, "panel-rail");
         await rail.updateComplete;
         expect([...rail.renderRoot.querySelectorAll("button")].map((b) => b.getAttribute("aria-label"))).to.include("1 thing");
@@ -351,7 +351,7 @@ describe("the extension API contract", () => {
         expect(stilo.panels.badge("comments")).to.be.undefined;
         expect(stilo.topBar.list()).to.deep.equal([]);
         expect(stilo.topBar.brand).to.be.null;
-        expect(shadow(app, "top-bar").renderRoot.querySelector(".brand").textContent.trim()).to.equal("Stilo");
+        expect(shadow(app, "menu-bar").renderRoot.querySelector(".brand").textContent.trim()).to.equal("¶stilo");
         expect(stilo.status.list()).to.deep.equal([]);
         expect(shadow(app, "footer")).to.be.null;
         expect(stilo.views.get("contract.page")).to.be.undefined;

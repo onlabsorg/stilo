@@ -12,6 +12,7 @@ its own page: [The editor](editor.md).*
 | `src/start.js`                 | `startStilo()`: starts the app with extensions ([below](#extensions-startstilo-and-extensions)) |
 | `src/components/stilo-app.js`  | `StiloApp`, `<stilo-app>`: the shell. Creates and provides the services, the layout, link clicks |
 | `src/components/menu-bar.js`   | `<menu-bar>`: a menu per command group, those that do not fit in ⋮; the Extensions menu |
+| `src/components/brand.js`      | The brand and its style, for the menu bar and the top bar |
 | `src/components/top-bar.js`    | `<top-bar>`: the document's name, the status (`ui`), the items of `topBar`; on a touch screen, the ⋮ menu |
 | `src/components/panel-rail.js` | `<panel-rail>`: the panel rail at the right edge, a button per panel (`panels`), with its badge |
 | `src/components/nav-pane.js`   | `<nav-pane>`: the tree of folders and files (`tree`), its menus (`menus`) and keys (`keys`) |
@@ -242,13 +243,13 @@ stilo.status.changed();                  // render the items again
 
 **`topBar`** items show on the right of the top bar: the place for
 buttons that run an action (a panel's button is in the panel rail).
-Its **brand**, at the left after the navigation button, is the "Stilo"
-label until `topBar.setBrand(render)` sets another: `render(stilo)`, like
+Its **brand**, at the left of the menu bar (of the top bar on a touch
+screen; `components/brand.js`, S43), is the wordmark "¶stilo" until `topBar.setBrand(render)` sets another: `render(stilo)`, like
 an item's, gives a Lit template (the name of a product that embeds
 Stilo, a link to its home page with a `title`), shown inside `.brand`,
-whose weight it keeps and whose colour a link inherits. Brands stack:
+whose font it keeps and whose colour a link inherits. Brands stack:
 the latest shows, and the `dispose()` it returns brings back the one
-before; `topBar.brand` is the shown one's `render`, `null` for "Stilo".
+before; `topBar.brand` is the shown one's `render`, `null` for Stilo's.
 **`status`** items show in the **status line** at the bottom of the
 window, right-aligned, as in Word; the line shows only while it has
 items, so without extensions the window is as before. An item's
@@ -477,8 +478,8 @@ opens the view in the app.
 a `stilo` object set as its property before it connects), provides them by
 context, activates Stilo's own contributions on them (`activateBuiltins`),
 and tells `ui` how to wait for its rendering (`ui.setSettle`). It lays out
-the window in a CSS grid (menu bar; top bar; navigation, main area, right pane,
-panel rail; status line) and
+the window in a CSS grid (menu bar; the navigation pane at full height,
+beside the top bar over main area, right pane and panel rail; status line) and
 renders:
 
 - the view of the address, if any (`router.view`, `views`), or else

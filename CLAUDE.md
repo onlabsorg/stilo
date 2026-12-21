@@ -435,7 +435,9 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   the layout, views of the services: they read them through context and
   call them. The menu bar (S42) has a menu per command `group`, lines
   between `section`s, and what does not fit in ⋮; on a touch screen it is
-  only ⋮, in the top bar (`compact`). The top bar holds actions (`topBar` items); the panel rail, at
+  only ⋮, in the top bar (`compact`). The brand (`brand.js`, S43) is at its
+  left. The navigation pane goes from the menu bar down, its bar in line
+  with the top bar. The top bar holds actions (`topBar` items); the panel rail, at
   the right edge, always shown, holds only the panels' buttons (S28). `context-menu.js` — the menu `nav-pane.js` opens, and `<stilo-app>` on a cell.
   `move-dialog.js` — the Move to… dialog. `stilo-dialog.js` — the
   modal dialog of `ui.dialog`, `confirm`, `prompt`, `write`. The tree lists every file (S15):

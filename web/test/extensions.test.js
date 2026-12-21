@@ -256,13 +256,13 @@ describe("registries: panels, topBar, status", () => {
         expect(right.querySelector("button")).to.be.null;
     });
 
-    it("show the brand at the left of the top bar, \"Stilo\" unless one is set", async () => {
+    it("show the brand at the left of the menu bar, Stilo's unless one is set", async () => {
         const stilo = createStilo();
-        const el = await fixture(html`<stilo-provider .stilo=${stilo}><top-bar></top-bar></stilo-provider>`);
-        const bar = el.querySelector("top-bar");
+        const el = await fixture(html`<stilo-provider .stilo=${stilo}><menu-bar></menu-bar></stilo-provider>`);
+        const bar = el.querySelector("menu-bar");
         await bar.updateComplete;
-        const brand = () => bar.renderRoot.querySelector(".left .brand");
-        expect(brand().textContent.trim()).to.equal("Stilo");
+        const brand = () => bar.renderRoot.querySelector(".brand");
+        expect(brand().textContent.trim()).to.equal("¶stilo");
         expect(stilo.topBar.brand).to.be.null;
         expect(() => stilo.topBar.setBrand("Papiro")).to.throw();
         const disposeA = stilo.topBar.setBrand(() => html`<a href="/" title="Papiro home">Papiro</a>`);
@@ -282,7 +282,7 @@ describe("registries: panels, topBar, status", () => {
         disposeB();
         disposeB();
         await bar.updateComplete;
-        expect(brand().textContent.trim()).to.equal("Stilo");
+        expect(brand().textContent.trim()).to.equal("¶stilo");
         expect(stilo.topBar.list()).to.deep.equal([]);
     });
 

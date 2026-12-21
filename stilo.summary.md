@@ -824,6 +824,14 @@ publishing in Stilo yet, and no export command in the web app.
 - 2026-12-21: **next version number, 0.13.0**, set in the Python project,
   the web app's package and the version the server reports. Not released
   yet.
+- 2026-12-21: **the wordmark and the navigation pane**: Stilo's name is
+  now at the left of the menu bar, written as on www.onlabs.org (¶stilo,
+  with an orange ¶); on touch screens it stays in the top bar. The
+  navigation pane takes the full height below the menu bar; its own bar,
+  in line with the one over the document, has a ‹ button that closes it,
+  and a ☰ button over the document opens it again. The brand of a front
+  end built from Stilo shows in the same place. The tutorial's first
+  lesson follows. Not released yet.
 - 2026-12-21: **a menu bar**: the commands moved from a panel at the right
   to a menu bar at the top of the window (File, Navigation pane, View,
   Document, While editing a cell, Versions), opened with F1 or the mouse,

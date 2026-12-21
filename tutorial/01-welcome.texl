@@ -34,7 +34,8 @@ Try it:
 - Click **View** in the menu bar: each command shows its keys. Press
   **Escape** to close the menu. **F1** opens the menu bar from the keyboard;
   the arrow keys move through it.
-- Press **Ctrl+B** to hide the navigation pane, and again to show it.
+- Press **Ctrl+B** to hide the navigation pane, and again to show it. The
+  **‹** button at its top hides it too, and **☰** brings it back.
 - Press **Alt+T** to switch between the dark and the light theme.
 
 On a Mac, use **⌘** where the lessons say **Ctrl**, and **⌥** (Option) for
