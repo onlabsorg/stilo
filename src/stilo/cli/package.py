@@ -9,6 +9,7 @@ way.
 
 from __future__ import annotations
 
+import re
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
@@ -60,12 +61,18 @@ def library_file() -> str:
 def make_package(folder: Path, name: str) -> bool:
     """Makes `folder` a package: creates it if missing, writes `stilo.toml`
     (never over an existing one: `FileExistsError`), listing the Stilo
-    library as its reference `stilo`, and installs the library in
+    library as its reference `stilo`, writes its main document,
+    `index.texl`, if there is none, and installs the library in
     `references/`. Returns whether the library's file was already there,
     which is then left as it is."""
     folder.mkdir(parents=True, exist_ok=True)
     with open(folder / MANIFEST, "x", encoding="utf-8") as file:
         file.write(manifest(name))
+    try:
+        with open(folder / INDEX, "x", encoding="utf-8") as file:
+            file.write(index(name))
+    except FileExistsError:
+        pass  # the user's own
     return not add_library(folder)
 
 
@@ -185,6 +192,13 @@ stilo_version = {_toml(stilo_version())}
 [references]
 {LIBRARY_NAME} = {_toml(str(library_id()))}
 """
+
+
+def index(name: str) -> str:
+    """The text of a new `index.texl`: the package's name as a heading, in
+    a `rich` cell. What Markdown or Texl would read as markup is escaped."""
+    title = re.sub(r"([\\`*\[\]<>$%])", r"\\\1", " ".join(name.split()))
+    return f"<!--{{ in00 : rich }}-->\n# {title}\n"
 
 
 def _toml(text: str) -> str:

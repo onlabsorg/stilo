@@ -208,7 +208,7 @@ uv sync --extra pdf && uv run --extra pdf pytest   # tests/: server/, cli/, texl
                                       #   test_extension_contract.py
 uv run stilo serve examples           # http://127.0.0.1:8010
 uv run stilo render examples/packages/beam/beam-check.texl
-uv run stilo init path/to/package     # stilo.toml, references/stilo@<version>.texlz
+uv run stilo init path/to/package     # stilo.toml, index.texl, references/stilo@<version>.texlz
 uv run stilo refs --package path/to/package   # list; add <owner>/<name>@<tag> | remove | install
 uv run stilo pack path/to/package     # path/to/stilo.tomlz, deterministic (= stilo build texlz)
 uv run --extra pdf stilo build html|pdf examples/packages/beam   # beam-html/, beam-pdf/
@@ -349,7 +349,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   references by name and reads inside packed packages through
   `ARCHIVES`), `TEXL_LIB`, the library as a reference (`library_id`,
   `library_file`, `add_library`, `is_bundled`), the text of a new
-  `stilo.toml`.
+  `stilo.toml` and `index.texl`.
 - `src/stilo/cli/refs.py` — `stilo refs` (S32): `Package` (list, install
   flat with own references, `needed`, `prune`), `fetch` (bundled library,
   a URL, or a forge: `docs/forge-protocol.md`, `--forge`/`$STILO_FORGE`).

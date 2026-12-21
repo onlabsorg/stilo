@@ -879,6 +879,11 @@ publishing in Stilo yet, and no export command in the web app.
   be packed again; an older copy of the tutorial needs `stilo tutor
   --reset`. The examples, the Stilo library and the tutorial follow. New
   dependency: `tomlkit`. Not released yet.
+- 2026-12-21: **`stilo init` creates the main document too**: a new package
+  starts with an `index.texl` holding the package's name as its title. An
+  existing one is left as it is, and none is added to a folder that is
+  already a package. The tutorial's lesson on making a package follows.
+  Not released yet.
 
 ## Known limitations
 

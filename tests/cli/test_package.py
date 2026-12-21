@@ -51,6 +51,25 @@ def test_init_name_cannot_break_the_manifest(home, capsys):
     assert tomllib.loads((home / "p" / "stilo.toml").read_text())["package"]["name"] == name
 
 
+def test_init_writes_the_index(home, capsys):
+    assert main(["init", str(home / "beam_1")]) == 0
+    assert (home / "beam_1" / "index.texl").read_text() == "<!--{ in00 : rich }-->\n# beam_1\n"
+    # A name that looks like markup stays text
+    assert main(["init", str(home / "p"), "--name", "a <% 1 + 1 %> *b*\n<i>"]) == 0
+    capsys.readouterr()
+    assert main(["render", "--strict", str(home / "p")]) == 0
+    assert r"# a \<\% 1 + 1 \%\> \*b\* \<i\>" in capsys.readouterr().out
+
+
+def test_init_never_writes_over_or_adds_back_an_index(home, capsys):
+    (home / "index.texl").write_text("mine")
+    assert main(["init", str(home)]) == 0
+    assert (home / "index.texl").read_text() == "mine"
+    (home / "index.texl").unlink()
+    assert main(["init", str(home)]) == 0  # already a package
+    assert not (home / "index.texl").exists()
+
+
 def test_init_says_what_an_old_manifest_is_now(home, capsys):
     (home / "package.texl").write_text("old")  # the manifest before 0.13 (S46)
     (home / "references").mkdir()

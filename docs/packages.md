@@ -185,11 +185,12 @@ final URL.
 ## `stilo init` and `stilo refs`
 
 `stilo init [folder] [--name NAME]` writes `stilo.toml`, listing the
-Stilo library as the reference `stilo` (`onlabs/stilo@<version>`), creates
+Stilo library as the reference `stilo` (`onlabs/stilo@<version>`), and `index.texl`, the
+package's main document, with the package's name as its title; it creates
 `references/` and installs there the library Stilo bundles,
 `references/stilo@<version>.texlz` (S24, S32): a reference like any other,
-which cannot be changed in place. It never overwrites `stilo.toml` or an
-installed file: run in a folder that is already a package, it only lists
+which cannot be changed in place. It never overwrites `stilo.toml`, an
+`index.texl` or an installed file: run in a folder that is already a package, it only lists
 the library if `stilo.toml` lists no `stilo`, and installs it if it is
 missing, so running it again is safe. To move over a package made before
 Stilo 0.13, run `stilo init` in it, change its imports of

@@ -18,6 +18,9 @@ change the interfaces.
   `stilo refs` keeps the comments you write in `stilo.toml`. `stilo build
   html` leaves the file out of the site. A copy of the tutorial made by an
   older Stilo needs `stilo tutor --reset`.
+- **`stilo init` also creates `index.texl`**, the package's main document,
+  with the package's name as its title. An existing `index.texl` is left as
+  it is, and none is added to a folder that is already a package.
 - **Text files open in the editor**: a click on a text file in the
   navigation pane (Markdown, CSV, JSON, YAML, Python and many others) opens
   it in a tab, in the text editor of the cells, with line numbers and the

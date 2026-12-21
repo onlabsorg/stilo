@@ -15,6 +15,7 @@ from typing import Callable
 import pytexl
 
 from stilo.server import ARCHIVE_SUFFIX
+from stilo.server.files import INDEX
 from stilo.server.refs import RefIdError
 
 from .builders import build, build_arguments
@@ -156,7 +157,8 @@ def init_arguments(parser):
 
 def init(args) -> int:
     """Makes a folder a Stilo package: writes stilo.toml, listing the
-    Stilo library as the reference `stilo`, and installs the library in
+    Stilo library as the reference `stilo`, and index.texl, the package's
+    main document, with its name as the title; and installs the library in
     references/ (references/stilo@<version>.texlz), never over an existing
     file. In a folder that is already a package, it leaves stilo.toml as
     it is but for listing the library if it lists no `stilo`, and installs
@@ -169,7 +171,7 @@ def init(args) -> int:
     except OSError as e:
         print(f"stilo: {args.folder}: {e}", file=sys.stderr)
         return 1
-    print(f"Stilo: {folder} is a package: {MANIFEST}, {REFERENCES}/")
+    print(f"Stilo: {folder} is a package: {MANIFEST}, {INDEX}, {REFERENCES}/")
     if kept:
         print(f"Stilo: {library_file()} already exists: left as it is")
     if (folder / "package.texl").exists():  # the manifest before 0.13 (S46)

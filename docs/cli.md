@@ -122,11 +122,12 @@ Makes `args.folder` (default: the current folder, created if missing) a
 package: writes `stilo.toml` (S46), with `name` (`--name`, default the
 folder's name) and `stilo_version` (the installed package's version) in
 `[package]`, and the library, `stilo = "onlabs/stilo@<version>"`, in `[references]`
-(`library_id()`), creates `references/`, and writes `TEXL_LIB` packed
+(`library_id()`), and `index.texl`, the main document, with the name as its
+title in a `rich` cell (`index()`), creates `references/`, and writes `TEXL_LIB` packed
 there, `references/stilo@<version>.texlz` (`library_file()`,
 `library_archive()`, deterministic; S24, S32). An existing file is left as
 it is. In a folder that is already a package (`complete_package`), it
-leaves `stilo.toml` as it is (`--name` is ignored, with a note) but for
+leaves `stilo.toml` as it is, adds no `index.texl` (`--name` is ignored, with a note) but for
 listing the library if it lists no `stilo`, installs the listed library if
 it is this Stilo's and missing (`add_library`), and says how to move off
 an old `references/stilo.texlz` or `references/stilo/` if there is one;
