@@ -4,7 +4,7 @@ All notable changes to Stilo are listed here, newest first. Versions follow
 [semantic versioning](https://semver.org/); before 1.0, any version may
 change the interfaces.
 
-## Unreleased
+## 0.13.0 — 2026-12-21
 
 - **`stilo build [path] [--format FORMAT]`** replaces `stilo build
   [FORMAT] [path]`: `stilo build report.texl --format html` (or `-f
