@@ -23,16 +23,17 @@ copied, sent, compared and kept like any other file.
 
 | Part | What it shows |
 |------|---------------|
+| Menu bar | All the commands, by menu, at the top. In a narrow window the last menus are in the **⋮** menu; on a phone or a tablet they all are, at the top right. |
 | Top bar | The name of the open document, with a dot (•) while it has unsaved changes. |
 | Navigation pane | The documents of the folder, on the left. Click a folder to open or fold it, and a document to open it. Other files (images, PDFs) are greyed out and open in a new tab. |
 | The sheet | The open document, as numbered lines. Each line is a *cell*. |
-| Right pane | The commands, the errors of the document, the comments of a line, or the variables of the document. The buttons at the right edge open them, one at a time. |
+| Right pane | The errors of the document, the comments of a line, or the variables of the document. The buttons at the right edge open them, one at a time. |
 
 Try it:
 
-- Press **F1**: the commands pane opens on the right, with every command and
-  its keys, by group. Click a group's heading to show its commands. Press
-  **F1** again to close it.
+- Click **View** in the menu bar: each command shows its keys. Press
+  **Escape** to close the menu. **F1** opens the menu bar from the keyboard;
+  the arrow keys move through it.
 - Press **Ctrl+B** to hide the navigation pane, and again to show it.
 - Press **Alt+T** to switch between the dark and the light theme.
 

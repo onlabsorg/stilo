@@ -2,6 +2,7 @@
 and the targets it opens. A real window is not opened here."""
 
 import builtins
+import re
 import threading
 import time
 import urllib.request
@@ -14,6 +15,7 @@ from stilo.cli import main
 from stilo.cli.targets import TargetError, open_target
 from stilo.cli.web import WEB_DIST
 from stilo.desktop import DesktopApp, ServerThread, free_port
+from stilo.desktop.app import Api
 from stilo.server import pack_package
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
@@ -57,16 +59,6 @@ class Handlers(list):
         return self
 
 
-class Menu:
-    def __init__(self, title, items):
-        self.title, self.items = title, items
-
-
-class Action:
-    def __init__(self, title, function):
-        self.title, self.function = title, function
-
-
 def fake_webview(window):
     started = {}
 
@@ -76,8 +68,7 @@ def fake_webview(window):
 
     return SimpleNamespace(
         create_window=lambda title, **options: window, start=start, started=started,
-        FileDialog=SimpleNamespace(OPEN="open", FOLDER="folder"),
-        menu=SimpleNamespace(Menu=Menu, MenuAction=Action, MenuSeparator=lambda: None))
+        FileDialog=SimpleNamespace(OPEN="open", FOLDER="folder"))
 
 
 @pytest.fixture
@@ -169,7 +160,7 @@ def test_an_error_shows_on_the_start_page(app, tmp_path):
     assert app.target is None
 
 
-def test_the_menu_opens_a_folder_or_a_file_unless_kept(app):
+def test_choosing_opens_a_folder_or_a_file_unless_kept(app):
     app.target = SimpleNamespace(close=lambda: None)  # something open, for unsaved() to ask
     app.window.dialog_answer = [str(EXAMPLES / "packages/steel")]
     app.window.unsaved, app.window.confirm = True, False
@@ -179,9 +170,37 @@ def test_the_menu_opens_a_folder_or_a_file_unless_kept(app):
     app.target = None
     app.choose(folder=True)
     assert app.window.dialog_kind == "folder" and app.window.titles[-1] == "steel — Stilo"
-    file_menu = app.menu()[0]
-    assert [item.title for item in file_menu.items if item] == [
-        "Open folder…", "Open file (.texlz)…", "Open in browser", "Quit"]
+
+
+def wait_for(condition):
+    end = time.monotonic() + 5
+    while not condition() and time.monotonic() < end:
+        time.sleep(0.02)
+    assert condition()
+
+
+def test_the_page_can_open_and_quit(app, monkeypatch):
+    opened = []
+    monkeypatch.setattr("stilo.desktop.app.webbrowser.open", opened.append)
+    api = Api(app)
+    app.window.dialog_answer = [str(EXAMPLES / "packages/steel")]
+    api.open_folder()
+    wait_for(lambda: app.window.titles[-1:] == ["steel — Stilo"])
+    api.open_in_browser()
+    wait_for(lambda: opened == [app.window.urls[-1]])
+    app.window.dialog_answer = None
+    api.open_file()
+    wait_for(lambda: app.window.dialog_kind == "open")
+    api.quit()
+    assert not app.window.destroyed  # the call returns first
+    wait_for(lambda: app.window.destroyed)
+
+
+def test_the_page_calls_only_what_the_window_offers():
+    """The web app's File menu calls these by name."""
+    offered = {name for name in vars(Api) if not name.startswith("_")}
+    source = (Path(__file__).resolve().parents[2] / "web/src/builtins/desktop.js").read_text()
+    assert set(re.findall(r'call: "(\w+)"', source)) == offered
 
 
 def test_closing_with_unsaved_changes_asks_first(app):
@@ -207,6 +226,7 @@ def test_run_shows_the_window_with_the_path_and_keeps_its_storage(monkeypatch, t
     desktop.run(EXAMPLES / "packages/steel")
     assert window.urls and window.events.closing == [desktop.on_closing]
     assert webview.started["private_mode"] is False
+    assert "menu" not in webview.started  # the web app has the menus (S42)
     assert Path(webview.started["storage_path"]).is_dir()
     assert desktop.server is None  # closed when the window was
 

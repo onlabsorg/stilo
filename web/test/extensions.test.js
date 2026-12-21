@@ -1,7 +1,7 @@
 import { expect, fixture, html } from "@open-wc/testing";
 import { createStilo, API_VERSION, compatible, Registry } from "../src/core/index.js";
 import "../src/components/top-bar.js";
-import "../src/components/commands-pane.js";
+import "../src/components/menu-bar.js";
 import { activateBuiltins } from "../src/builtins/index.js";
 import { startStilo } from "../src/start.js";
 
@@ -22,11 +22,11 @@ describe("extensions", () => {
     afterEach(() => env.restore());
 
     it("accepts the same major version and a minor version up to this one", () => {
-        expect(API_VERSION).to.equal("1.1");
+        expect(API_VERSION).to.equal("1.2");
         expect(compatible("1")).to.be.true;
         expect(compatible("1.0")).to.be.true;
         expect(compatible("1.1")).to.be.true;
-        expect(compatible("1.2")).to.be.false;
+        expect(compatible("1.3")).to.be.false;
         expect(compatible("2.0")).to.be.false;
         expect(compatible(undefined)).to.be.false;
     });
@@ -356,22 +356,25 @@ describe("registries: panels, topBar, status", () => {
     });
 });
 
-describe("the commands pane's Extensions group", () => {
+describe("the Extensions menu", () => {
     it("shows only while an extension is active or failed, the failed ones with why", async () => {
         const { stilo, restore } = setUp();
         try {
-            const el = await fixture(html`<stilo-provider .stilo=${stilo}><commands-pane></commands-pane></stilo-provider>`);
-            const pane = el.querySelector("commands-pane");
-            await pane.updateComplete;
-            expect(pane.renderRoot.querySelector("h3.extensions")).to.be.null;
+            const el = await fixture(html`<stilo-provider .stilo=${stilo}><menu-bar compact></menu-bar></stilo-provider>`);
+            const bar = el.querySelector("menu-bar");
+            stilo.ui.setMenuOpen(true);
+            await bar.updateComplete;
+            const buttons = () => [...bar.renderRoot.querySelector("context-menu").renderRoot.querySelectorAll("button")];
+            const extensions = () => buttons().find((b) => b.textContent.trim() === "Extensions");
+            await bar.renderRoot.querySelector("context-menu").updateComplete;
+            expect(extensions()).to.be.undefined;
             await stilo.extensions.activate({ id: "word-count", apiVersion: "1", activate() {} });
             await stilo.extensions.activate({ id: "broken", apiVersion: "2", activate() {} });
-            await pane.updateComplete;
-            expect(pane.renderRoot.querySelector("h3.extensions")).to.exist;
-            expect(pane.renderRoot.querySelector(".extension")).to.be.null;
-            pane.renderRoot.querySelector("h3.extensions button").click();
-            await pane.updateComplete;
-            const rows = [...pane.renderRoot.querySelectorAll(".extension")];
+            await bar.updateComplete;
+            await bar.renderRoot.querySelector("context-menu").updateComplete;
+            extensions().click();
+            await bar.renderRoot.querySelector("context-menu").updateComplete;
+            const rows = buttons().slice(-2);
             expect(rows.map((r) => r.textContent.trim())).to.deep.equal(["word-count", "broken: not activated"]);
             expect(rows[1].title).to.contain("API version 2");
         } finally {

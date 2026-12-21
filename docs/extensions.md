@@ -72,7 +72,7 @@ into a front end or, later, loaded at run time.
 | Field | Is |
 |-------|----|
 | `id` | Lowercase letters, digits and dashes, starting with a letter. Its commands, panels, views and top-bar and status items are named `<id>.<name>` |
-| `apiVersion` | The API version it was written for, `"major.minor"`. It works with a Stilo of the same major version and a minor version up to Stilo's (`API_VERSION`, now `"1.1"`: 1.1 added `hide`) |
+| `apiVersion` | The API version it was written for, `"major.minor"`. It works with a Stilo of the same major version and a minor version up to Stilo's (`API_VERSION`, now `"1.2"`: 1.1 added `hide`; 1.2 `section`, and removed the panel `commands`) |
 | `activate(stilo)` | Registers its contributions. May be async |
 | `deactivate()` | Optional: undoes what its registrations do not |
 
@@ -80,8 +80,8 @@ An extension is **skipped**, reported in the console and the status line,
 with whatever it registered undone, when it has no `activate`, its id is
 not valid or taken, its `apiVersion` does not match, or `activate`
 throws (or registers an id outside its own). The app goes on. The
-commands pane lists the active extensions, and those not activated with
-the reason, in an Extensions group; users of Stilo alone never see it.
+menu bar lists the active extensions, and those not activated with
+the reason, in an Extensions menu; users of Stilo alone never see it.
 
 ## The `stilo` object
 
@@ -129,14 +129,14 @@ details of each service.
 
 | To | Use | Returns |
 |----|-----|---------|
-| Add a command (menus, commands pane, keys) | `commands.register({id, label, group, run, enabled?, checked?})`; `enabled` returns `true` or why not, shown greyed out | `dispose` |
+| Add a command (menu bar, menus, keys) | `commands.register({id, label, group, section?, run, enabled?, checked?})`; `group` is its menu in the menu bar, one of Stilo's (`"File"`, `"View"`, …) or your own, `section` its part of that menu, between lines; `enabled` returns `true` or why not, shown greyed out | `dispose` |
 | Bind a key | `keys.bind("Alt+Shift+K", id, {when})`, `when` = `global`, `tree`, `editor` | `dispose` |
 | Put a command in a menu | `menus.add("tree/document", id, {group})`; menus `tree/document`, `tree/other`, `tree/folder`, `tree/archive`, `tree/pane`, and `editor/cell`, the menu on a cell (a right click, the menu key), read-only documents too, whose commands run with `{line, cell}` | `dispose` |
-| Add a right-pane panel, with its button in the panel rail | `panels.register({id, label, icon, order, render})`; `order` from the top (Stilo's: commands 10, errors 20, comments 30, variables 40; with versions, History 50 and Conflicts 60). One element fills the pane; several stack from the top, and the pane scrolls | `dispose` |
+| Add a right-pane panel, with its button in the panel rail | `panels.register({id, label, icon, order, render})`; `order` from the top (Stilo's: errors 20, comments 30, variables 40; with versions, History 50 and Conflicts 60). One element fills the pane; several stack from the top, and the pane scrolls | `dispose` |
 | Put a badge on a panel's button, Stilo's too | `panels.setBadge(id, badge)`, `null` to remove it; called as often as needed | `dispose` |
 | Replace a panel, Stilo's too | `panels.replace("comments", panel)`; disposing brings the old one back | `dispose` |
 | Hide a panel, Stilo's too | `panels.hide("variables")`: no button in the rail, nothing shown if it is opened; `topBar`, `status` and `views` have `hide` too (API 1.1) | `dispose` |
-| Hide a command, Stilo's too | `commands.hide("new-document")`: left out of the commands pane and the menus, its keys do not run it. A command that only does not apply now is better greyed out with its reason (`enabled`); hide what a front end never offers (API 1.1) | `dispose` |
+| Hide a command, Stilo's too | `commands.hide("new-document")`: left out of the menu bar and the menus, its keys do not run it. A command that only does not apply now is better greyed out with its reason (`enabled`); hide what a front end never offers (API 1.1) | `dispose` |
 | Add to the top bar (a button that runs an action, a user's name) | `topBar.register({id, order, render})` | `dispose` |
 | Show your own brand at the top left, in place of "Stilo" | `topBar.setBrand(stilo => html\`<a href="/" title="Home">Papiro</a>\`)`: readable text, a link with a `title`; it keeps the brand's style, a link its colour. The latest set shows; disposing it brings back the one before | `dispose` |
 | Add to the status line | `status.register({id, order, render})`; the line shows only with items | `dispose` |
@@ -306,7 +306,7 @@ Each sketch uses the public API alone.
     OnLabs D25). A release is a packed package, so its documents open
     read-only. `tree.archiveOf(document.path)` and
     `transport.sha256(archive)` identify the release; a command "New
-    note…" in `menus.add("editor/cell", …)` (and the commands pane) acts
+    note…" in `menus.add("editor/cell", …)` (and the menu bar) acts
     on `{cell}` (or `editor.selection`), its `enabled` saying why not on
     an unpacked document or a line without a name; `ui.write` asks for the
     text; `editor.decorate` counts the notes in the margin, `mark-click`

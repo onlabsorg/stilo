@@ -2,9 +2,9 @@
 
 The server runs in a thread, on a free port of this computer only; a
 native window (pywebview: the system's web view on Windows and macOS,
-Qt's on Linux) shows the same web app `stilo serve` serves. The File menu
-opens a package folder or a packed package (`.texlz`), as Word opens a
-file; without a path the window starts with that choice. A client of the
+Qt's on Linux) shows the same web app `stilo serve` serves. In it, the web
+app's File menu opens a package folder or a packed package (`.texlz`), as
+Word opens a file; without a path the window starts with that choice. A client of the
 server, as the CLI is; its dependencies are the extra `stilo-cli[app]`.
 """
 

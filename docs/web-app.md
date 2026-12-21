@@ -11,13 +11,13 @@ its own page: [The editor](editor.md).*
 | `src/main.js`                  | Entry point: loads the theme CSS, the editor and the app; exports `startStilo` and `API_VERSION` |
 | `src/start.js`                 | `startStilo()`: starts the app with extensions ([below](#extensions-startstilo-and-extensions)) |
 | `src/components/stilo-app.js`  | `StiloApp`, `<stilo-app>`: the shell. Creates and provides the services, the layout, link clicks |
-| `src/components/top-bar.js`    | `<top-bar>`: the document's name, the status (`ui`), the items of `topBar` |
+| `src/components/menu-bar.js`   | `<menu-bar>`: a menu per command group, those that do not fit in ⋮; the Extensions menu |
+| `src/components/top-bar.js`    | `<top-bar>`: the document's name, the status (`ui`), the items of `topBar`; on a touch screen, the ⋮ menu |
 | `src/components/panel-rail.js` | `<panel-rail>`: the panel rail at the right edge, a button per panel (`panels`), with its badge |
 | `src/components/nav-pane.js`   | `<nav-pane>`: the tree of folders and files (`tree`), its menus (`menus`) and keys (`keys`) |
-| `src/components/context-menu.js` | `<context-menu>`: a menu at a point of the window |
+| `src/components/context-menu.js` | `<context-menu>`: a menu at a point of the window, or hanging from a title of the menu bar (`drop`); sub-menus unfold in place |
 | `src/components/move-dialog.js` | `<move-dialog>`: Move to…, choosing a folder       |
 | `src/components/stilo-dialog.js` | `<stilo-dialog>`: a modal dialog (the `ui` service's `dialog`, `confirm`, `prompt`) |
-| `src/components/commands-pane.js` | `<commands-pane>`: the command list, by group, foldable (folded at first); the Extensions group |
 | `src/components/comments-pane.js` | `<comments-pane>`: the comments of each line (`comments`) |
 | `src/components/errors-pane.js` | `<errors-pane>`: the errors of the document (`errors`) |
 | `src/components/variables-pane.js` | `<variables-pane>`: the names the document binds and their values (`variables`) |
@@ -27,6 +27,7 @@ its own page: [The editor](editor.md).*
 | `src/api.js`                   | The protocol client, `Transport`: the only module that talks to the server |
 | `src/builtins/packages.js`     | Package folders in the navigation pane: their icon, a `tree.decorate` provider |
 | `src/builtins/server.js`       | What the server says, applied through the services: its read-only items (a `tree.readOnly` provider) and its asking for a login (a transport middleware) |
+| `src/builtins/desktop.js`      | Open folder…, Open file…, Open in browser and Quit in the File menu, in the window of `stilo edit` only (`window.pywebview`) |
 | `src/route.js`                 | Browser address ↔ `{root, doc}`                     |
 | `src/theme.js`, `src/theme.css` | Light and dark theme, design tokens               |
 
@@ -112,7 +113,7 @@ The **`extensions`** service (`core/extensions.js`) does the work:
 An extension is skipped, reported in the console and the status, with
 whatever it registered undone, when it has no `activate`, its id is not
 valid or taken, its `apiVersion` does not match (`API_VERSION`, now
-`"1.1"`: the same major version, a minor version up to this one), or its
+`"1.2"`: the same major version, a minor version up to this one), or its
 `activate` throws.
 
 `activate` gets a **scoped `stilo`**: the same services, through a proxy
@@ -132,7 +133,7 @@ must start with `<id>.`; another is refused (and an `activate` that does
 it fails). `replace` may take the place of one of Stilo's own, and
 `hide` may hide one of Stilo's own (S41).
 
-The commands pane ends with an **Extensions** group, listing the active
+The menu bar ends with an **Extensions** menu, listing the active
 extensions and, in the danger colour with the reason as tooltip, those
 not activated; it shows only while there is one, so nothing changes for
 users of Stilo alone. The object also holds what an element needs, so an
@@ -155,6 +156,7 @@ getter, and changes it in its methods:
 | `status`, `level` | The message in the top bar ("Saved", an error), or `""`; how it reads, `info`, `warning` or `error` (coloured) | `notify(message, {level})` |
 | `navOpen` | Whether the navigation pane is open       | `setNavOpen(open)`, `toggleNav()` |
 | `pane`    | The id of the panel open in the right pane, or `null` | `openPane(id)`, `togglePane(id)` |
+| `menuOpen` | Whether a menu of the menu bar is open (which one is the bar's) | `setMenuOpen(open)`, `toggleMenu()` |
 | `source`  | The document's text shown read-only in place of the editor (Show source), or `null` | `setSource(text)` |
 
 **Dialogs.** `<stilo-app>` shows the dialogs of `ui` (it is their view,
@@ -213,7 +215,7 @@ there; buttons that run an action are `topBar` items (S28). `<stilo-app>` render
 pane's height (Stilo's own scroll their list inside it); a panel of
 several elements (a header, then the content) stacks them from the top,
 and the pane scrolls. Stilo's panels are registered by
-`builtins/panels.js`: commands (10), errors (20), comments (30),
+`builtins/panels.js`: errors (20), comments (30),
 variables (40); the
 errors badge is their count, which `builtins/panels.js` sets whenever
 it changes.
@@ -228,7 +230,7 @@ bringing back the one before. `hide(id)` hides an id, registered yet or
 not, until every `hide` of it is disposed: `list()` and `get(id)` leave
 it out, so the rail has no button for a hidden panel and an open pane
 with its id shows nothing. `commands.hide(id)` does the same for a
-command: the commands pane and the menus leave it out, and its keys do
+command: the menu bar and the menus leave it out, and its keys do
 not run it (a key the editor handles itself, an editing key, stays the
 editor's; in a read-only document those do nothing anyway).
 
@@ -475,7 +477,7 @@ opens the view in the app.
 a `stilo` object set as its property before it connects), provides them by
 context, activates Stilo's own contributions on them (`activateBuiltins`),
 and tells `ui` how to wait for its rendering (`ui.setSettle`). It lays out
-the window in a CSS grid (top bar; navigation, main area, right pane,
+the window in a CSS grid (menu bar; top bar; navigation, main area, right pane,
 panel rail; status line) and
 renders:
 
@@ -484,6 +486,9 @@ renders:
   address, so relative imports resolve from the document's folder),
   attached to the `editor` service after every rendering, or the source
   view, whose close button runs Show source again;
+- the menu bar, or on a touch screen (`touch`, from the media query
+  `pointer: coarse`) no row for it, and `<menu-bar compact>` in the top
+  bar;
 - the open panel (`panels`, `ui.pane`) in the right pane;
 - the status line (`status`), only while it has items;
 - `<move-dialog>` while `tree.moving` is set: its `choose` event goes to
@@ -622,7 +627,8 @@ Three services (`src/core/`); Stilo's own entries are registered by
 stilo.commands.register({
     id: "save",                         // unique; an extension's: "<extension-id>.<name>"
     label: "Save",
-    group: "File",                      // its heading in the commands pane
+    group: "File",                      // its menu in the menu bar
+    section: "document",                // its part of that menu, between lines; optional
     run: (stilo, { node }) => ...,      // node: the tree item, if called on one;
                                         // from the menu on a cell: { line, cell }
     checked: (stilo) => ...,            // for an option: on or off, in menus
@@ -630,11 +636,11 @@ stilo.commands.register({
 });                                     // returns dispose(); a taken id throws
 stilo.commands.run("save", { node });
 stilo.commands.disabledReason("save", { node }); // null, or the reason ("" if none)
-stilo.commands.list();                  // in the order added: the commands pane
+stilo.commands.list();                  // in the order added: the menu bar
 ```
 
 A command whose `enabled` returns a text (the reason) or `false` does not
-apply now: menus and the commands pane show it greyed out, with the reason
+apply now: the menus and the menu bar show it greyed out, with the reason
 as hover text, and `run` does not run it but says in the status "Save is
 not available: …". Stilo's own: Save and the editor commands that change
 the document (`changes` in `editorCommands()`) do not apply to a read-only
@@ -691,11 +697,22 @@ Stilo's own commands:
 - **Navigation pane commands** (ids `tree-*`, and New document) act on a
   tree node, the functions of `builtins/files.js`. From a menu or a key of
   `<nav-pane>` the node is the item's (`commands.run(id, {node})`). From
-  the commands pane they act on `tree.target`: the item last focused or
+  the menu bar they act on `tree.target`: the item last focused or
   right-clicked in the tree, or else the open document. Their keys, F2 and
   Delete (⌫ too on macOS), are bound `when: "tree"`: `<nav-pane>` runs
   them only when one of its items has the focus, since Delete also
   deletes cells in the editor.
+
+**The menu bar.** `<menu-bar>` shows a menu per `group` of `commands`, in
+the order the groups were first used, with a line between `section`s
+(S42). A `ResizeObserver` compares the bar's width with its titles'
+natural widths (a hidden copy, `.measure`): the menus that do not fit are
+sub-menus of a last menu, ⋮; with `compact` all of them are. A command
+without `run` is greyed out: its key is the cell's. F1 (`open-menu`) opens
+the first menu; ← and → go to the next one, ↑ and ↓ through the items, and
+→ and ← unfold and fold a sub-menu. A menu takes the focus, and gives it
+back when it closes, before the picked command runs, so a cell being
+edited stays so.
 
 **Other files.** The tree lists every file. Files that are not documents
 (`isDocument`) are muted (`--text-faint`, their own icon), and so are

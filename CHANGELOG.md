@@ -6,6 +6,17 @@ change the interfaces.
 
 ## Unreleased
 
+- **A menu bar**: the commands are now in a menu bar at the top of the
+  window, as in Word: File, Navigation pane, View, Document, While editing
+  a cell, Versions. **F1** opens it, the arrow keys move through it, and
+  each command shows its keys. In a narrow window the last menus move to a
+  **⋮** menu at the end of the bar, as sub-menus; on a touch screen (phone,
+  tablet) the whole menu is the ⋮ button at the top right. The commands
+  pane and its button at the right edge are gone.
+- For extensions (API 1.2): a command's `group` is its menu, and the new
+  `section` parts a menu with lines; `ui.menuOpen`, `ui.setMenuOpen` and
+  `ui.toggleMenu`. **Removed:** the panel `commands` (`panels.replace` on
+  it now fails) and the command `show-commands`, now `open-menu`.
 - **Extensions** (web app, extension API 1.1): `panels.hide(id)` and
   `commands.hide(id)` hide Stilo's own panels and commands (also
   `topBar`, `status` and `views`), so that a front end such as a
@@ -76,8 +87,8 @@ change the interfaces.
   refuses the next save. The tutorial's lesson 14 mentions it.
 - **`stilo edit`**: Stilo in a window of its own, like any program, with
   no browser or port: `stilo edit [folder | file.texlz | document.texl]`.
-  Its File menu opens a package folder or a packed package (`.texlz`),
-  or the open one in the browser; without a path the window starts with
+  There the File menu also opens a package folder or a packed package
+  (`.texlz`), or the open one in the browser, and quits; without a path the window starts with
   that choice. Opening something else, or closing, with unsaved changes
   asks first. The web app's settings are kept between runs. Needs `pip
   install "stilo-cli[app]"` (pywebview; Qt on Linux). The tutorial's

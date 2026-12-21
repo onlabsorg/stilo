@@ -1,5 +1,5 @@
 // The editor's commands as the user sees them: label, keys and group, for a
-// page that lists them (Stilo's commands pane). The keys are the ones
+// page that lists them (Stilo's menu bar). The keys are the ones
 // `TexlEditor` handles; `runCommand(name)` runs the same commands.
 
 import { cellClass, cellTypes } from "./registry.js";
@@ -11,6 +11,8 @@ import { cellClass, cellTypes } from "./registry.js";
  * @property {string} keys - Its shortcut, in the notation `Mod+Shift+Z`
  *   (`Mod` is Ctrl, or ⌘ on macOS), or "".
  * @property {string} group - "Document", or "While editing a cell".
+ * @property {string} [section] - What it is about, within its group: a menu
+ *   may part the sections with a line.
  * @property {boolean} [cell] - A key of a cell's own text editor, not a
  *   command of the editor: listed for reference, `runCommand` does not take it.
  * @property {boolean} [changes] - Whether it changes the document (refused
@@ -22,27 +24,27 @@ const EDITING = "While editing a cell";
 
 /** @type {EditorCommand[]} The commands before the `make-<type>` ones. */
 const BEFORE = [
-    { name: "edit", label: "Edit the selected cell", keys: "Enter", changes: true },
-    { name: "insert-below", label: "Insert a cell below", keys: "Alt+Enter", changes: true },
-    { name: "insert-above", label: "Insert a cell above", keys: "Alt+Shift+Enter", changes: true },
-    { name: "move-up", label: "Move cells up", keys: "Alt+↑", changes: true },
-    { name: "move-down", label: "Move cells down", keys: "Alt+↓", changes: true },
-    { name: "delete", label: "Delete the selected cells", keys: "Delete", changes: true },
-    { name: "cell-type", label: "Change the cell type…", keys: "Mod+/", changes: true },
-    { name: "hide", label: "Hide the selected cells", keys: "", changes: true },
-    { name: "unhide", label: "Unhide the cells in the selection", keys: "", changes: true },
-    { name: "show-hidden", label: "Show or hide the hidden cells", keys: "" },
+    { name: "edit", label: "Edit the selected cell", keys: "Enter", section: "cells", changes: true },
+    { name: "insert-below", label: "Insert a cell below", keys: "Alt+Enter", section: "cells", changes: true },
+    { name: "insert-above", label: "Insert a cell above", keys: "Alt+Shift+Enter", section: "cells", changes: true },
+    { name: "move-up", label: "Move cells up", keys: "Alt+↑", section: "cells", changes: true },
+    { name: "move-down", label: "Move cells down", keys: "Alt+↓", section: "cells", changes: true },
+    { name: "delete", label: "Delete the selected cells", keys: "Delete", section: "cells", changes: true },
+    { name: "cell-type", label: "Change the cell type…", keys: "Mod+/", section: "type", changes: true },
+    { name: "hide", label: "Hide the selected cells", keys: "", section: "hidden", changes: true },
+    { name: "unhide", label: "Unhide the cells in the selection", keys: "", section: "hidden", changes: true },
+    { name: "show-hidden", label: "Show or hide the hidden cells", keys: "", section: "hidden" },
 ];
 
 /** @type {EditorCommand[]} The commands after the `make-<type>` ones. */
 const AFTER = [
-    { name: "undo", label: "Undo", keys: "Mod+Z", changes: true },
-    { name: "redo", label: "Redo", keys: "Mod+Shift+Z", changes: true },
-    { name: "comments", label: "Show the cell's comments", keys: "Shift+F2" },
-    { name: "errors", label: "Show the cell's errors", keys: "" },
-    { name: "copy", label: "Copy cells", keys: "Mod+C" },
-    { name: "cut", label: "Cut cells", keys: "Mod+X", changes: true },
-    { name: "paste", label: "Paste cells", keys: "Mod+V", changes: true },
+    { name: "undo", label: "Undo", keys: "Mod+Z", section: "undo", changes: true },
+    { name: "redo", label: "Redo", keys: "Mod+Shift+Z", section: "undo", changes: true },
+    { name: "comments", label: "Show the cell's comments", keys: "Shift+F2", section: "panes" },
+    { name: "errors", label: "Show the cell's errors", keys: "", section: "panes" },
+    { name: "copy", label: "Copy cells", keys: "Mod+C", section: "clipboard" },
+    { name: "cut", label: "Cut cells", keys: "Mod+X", section: "clipboard", changes: true },
+    { name: "paste", label: "Paste cells", keys: "Mod+V", section: "clipboard", changes: true },
     { name: "commit", label: "Commit the edit", keys: "Mod+Enter", group: EDITING, changes: true },
     { name: "discard", label: "Discard the edit", keys: "Escape", group: EDITING },
     { name: "insert-tag", label: "Insert a formula tag", keys: "Mod+E", group: EDITING, cell: true },
@@ -64,7 +66,7 @@ function typeKeys(type) {
 function makeCommand(type) {
     const cellType = cellClass(type);
     const label = cellType?.commandLabel || `Change to ${cellType?.label || type} and edit`;
-    return { name: `make-${type}`, label, keys: typeKeys(type), changes: true };
+    return { name: `make-${type}`, label, keys: typeKeys(type), section: "type", changes: true };
 }
 
 /**

@@ -1,6 +1,6 @@
 import { expect, fixture, html } from "@open-wc/testing";
 import "../src/components/nav-pane.js";
-import "../src/components/commands-pane.js";
+import "../src/components/menu-bar.js";
 import "../src/components/top-bar.js";
 import { createStilo, findNode } from "../src/core/index.js";
 import { activateBuiltins } from "../src/builtins/index.js";
@@ -214,10 +214,10 @@ describe("commands that do not apply", () => {
         expect(reason("tree-copy-link", steel)).to.be.null;
     });
 
-    it("show greyed out with the reason, in the menus and the commands pane", async () => {
+    it("show greyed out with the reason, in the menus and the menu bar", async () => {
         const stilo = await setUp();
         stilo.tree.readOnly(referencesReadOnly);
-        const host = await fixture(html`<stilo-provider .stilo=${stilo}><nav-pane></nav-pane><commands-pane></commands-pane></stilo-provider>`);
+        const host = await fixture(html`<stilo-provider .stilo=${stilo}><nav-pane></nav-pane><menu-bar compact></menu-bar></stilo-provider>`);
         const pane = host.querySelector("nav-pane");
         await pane.updateComplete;
         // Folders start folded
@@ -235,16 +235,16 @@ describe("commands that do not apply", () => {
         menu.addEventListener("pick", () => picked++);
         rename.click();
         expect(picked).to.equal(0);
-        // The commands pane: tree commands act on the current item
-        const commands = host.querySelector("commands-pane");
-        await commands.updateComplete;
-        // Groups start folded: open the Navigation pane group
-        const groups = [...commands.renderRoot.querySelectorAll("button.group")];
-        expect(groups.every((g) => g.getAttribute("aria-expanded") === "false")).to.be.true;
-        expect(commands.renderRoot.querySelector("button.command")).to.be.null;
-        groups.find((g) => g.textContent.trim() === "Navigation pane").click();
-        await commands.updateComplete;
-        const del = [...commands.renderRoot.querySelectorAll("button.command")].find((b) => b.textContent.includes("Delete") && !b.textContent.includes("cells"));
+        // The menu bar: tree commands act on the current item
+        const bar = host.querySelector("menu-bar");
+        stilo.ui.setMenuOpen(true);
+        await bar.updateComplete;
+        const all = bar.renderRoot.querySelector("context-menu");
+        await all.updateComplete;
+        const buttons = () => [...all.renderRoot.querySelectorAll("button")];
+        buttons().find((b) => b.textContent.trim() === "Navigation pane").click();
+        await all.updateComplete;
+        const del = buttons().find((b) => b.querySelector(".label").textContent === "Delete");
         expect(del.getAttribute("aria-disabled")).to.equal("true");
         expect(del.title).to.equal("a reference");
     });

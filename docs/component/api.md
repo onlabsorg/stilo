@@ -129,9 +129,11 @@ and may ask the user before a paste.
 
 `editorCommands()` (exported with the editor) lists the commands as the
 user sees them, in the order a list shows them, for a page that offers them
-in its own menus: `{name, label, keys, group, cell?, changes?}`. `keys` is
+in its own menus: `{name, label, keys, group, section?, cell?, changes?}`. `keys` is
 the shortcut in the notation `Mod+Shift+Z` (`Mod` is Ctrl, or ⌘ on macOS),
-`group` is `"Document"` or `"While editing a cell"`, `cell` marks a key of
+`group` is `"Document"` or `"While editing a cell"`,
+`section` what it is about within its group (`"cells"`, `"type"`, …), for
+lines in a menu, `cell` marks a key of
 a cell's own text editor (Mod+E, Shift+F2), listed for reference, which
 `runCommand` does not take, and `changes` a command that changes the
 document. The `make-<type>` commands follow the cell registry; their label

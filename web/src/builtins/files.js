@@ -1,6 +1,6 @@
 // Stilo's commands on the files and folders of the navigation pane, written
 // against the services only (S17). Each takes the services and a tree node:
-// the item of the menu or key, or, from the commands pane, `tree.target`.
+// the item of the menu or key, or, from the menu bar, `tree.target`.
 
 import { ARCHIVE_SUFFIX, isDocument } from "../api.js";
 import { checkName, parentFolder, baseName } from "../core/tree.js";

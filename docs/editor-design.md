@@ -254,7 +254,7 @@ line, an HTML comment that the editor recognises:
   cell is out of sight, but keeps its line number and still renders in
   its place, so its names work below it. The line numbers skip it (1, 3,
   4) and a double rule above the next line shows where hidden lines are.
-  Commands (in the commands pane, no keys: Excel's Ctrl+9 switches browser
+  Commands (in the Document menu, no keys: Excel's Ctrl+9 switches browser
   tabs): Hide hides the selected cells; Unhide reveals the hidden cells
   inside the selection, so the user selects the lines around them; "Show
   hidden" switches them into sight, greyed out, a view setting that is not

@@ -70,7 +70,7 @@ const contract = {
         stilo.panels.register({ id: "contract.panel", label: "Contract", icon: html`C`, order: 40, render: () => html`<p class="contract-panel">Panel</p>` });
         stilo.panels.setBadge("contract.panel", { text: "1", label: "1 thing" });
         stilo.panels.setBadge("comments", { text: "7", label: "7 issues" });
-        stilo.panels.replace("commands", { label: "Other commands", icon: html`X`, order: 10, render: () => html`<p>Replaced</p>` });
+        stilo.panels.replace("errors", { label: "Other errors", icon: html`X`, order: 20, render: () => html`<p>Replaced</p>` });
         stilo.topBar.register({ id: "contract.user", render: () => html`<span class="contract-user">Ada</span>` });
         stilo.topBar.setBrand(() => html`<a class="contract-brand" href="/" title="Contract home">Contract</a>`);
         stilo.status.register({ id: "contract.counter", render: () => html`<contract-counter></contract-counter>` });
@@ -153,11 +153,15 @@ describe("the extension API contract", () => {
         localStorage.removeItem("stilo.ext.contract.runs");
     });
 
-    it("is active, and listed in the commands pane", async () => {
+    it("is active, and listed in the Extensions menu", async () => {
         expect(stilo.extensions.list().map((e) => e.id)).to.deep.equal(["contract"]);
-        stilo.ui.openPane("commands");
+        const bar = shadow(app, "menu-bar");
+        await bar.updateComplete;
+        const title = [...bar.renderRoot.querySelectorAll(".measure .title")].at(-1);
+        expect(title.textContent).to.equal("Extensions");
+        stilo.ui.openPane("errors");
         await app.updateComplete;
-        // The commands panel is the extension's replacement
+        // The errors panel is the extension's replacement
         expect(shadow(app, "aside").textContent).to.contain("Replaced");
     });
 
@@ -343,7 +347,7 @@ describe("the extension API contract", () => {
         expect(stilo.menus.items("tree/document")).to.not.include("contract.ask");
         expect(stilo.menus.items("editor/cell")).to.not.include("contract.on-cell");
         expect(stilo.panels.get("contract.panel")).to.be.undefined;
-        expect(stilo.panels.get("commands").label).to.equal("Commands");
+        expect(stilo.panels.get("errors").label).to.equal("Errors");
         expect(stilo.panels.badge("comments")).to.be.undefined;
         expect(stilo.topBar.list()).to.deep.equal([]);
         expect(stilo.topBar.brand).to.be.null;
@@ -366,6 +370,6 @@ describe("the extension API contract", () => {
         expect(seen.edits).to.equal(1);
         // Stilo's own are all there
         expect(stilo.commands.get("save")).to.exist;
-        expect(stilo.panels.list().map((p) => p.id)).to.deep.equal(["commands", "errors", "comments", "variables"]);
+        expect(stilo.panels.list().map((p) => p.id)).to.deep.equal(["errors", "comments", "variables"]);
     });
 });

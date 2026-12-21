@@ -41,7 +41,7 @@ export function matchesKeys(e, keys) {
  *   when an item of the navigation pane has the focus, or in the editor. The
  *   editor handles its keys itself, before anyone else: its bindings are
  *   listed, never dispatched here.
- * @property {boolean} show - Whether the commands pane and menus show it.
+ * @property {boolean} show - Whether the menus show it.
  */
 
 export class Keys extends Service {

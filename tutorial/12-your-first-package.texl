@@ -50,7 +50,7 @@ which uses the port 8010.
 Stilo can also open in a window of its own, like any program on your
 computer, with no browser and no port to choose: `stilo edit
 first-package` (it needs the app part of Stilo: `pip install
-"stilo-cli[app]"`). Its **File** menu opens another package folder, or a
+"stilo-cli[app]"`). There, the **File** menu also opens another package folder, or a
 packed package (`.texlz`) to change it.
 <!--{ pr04 : rich }-->
 ## References

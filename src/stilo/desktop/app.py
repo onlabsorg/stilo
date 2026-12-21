@@ -1,4 +1,4 @@
-"""The window, its menu, and the server behind it."""
+"""The window, what the page may ask of it, and the server behind it."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from stilo.cli.targets import Target, TargetError, open_target
 HOST = "127.0.0.1"
 TITLE = "Stilo"
 STARTUP_TIMEOUT = 30  # seconds the server may take to start
+QUIT_AFTER = 0.2  # seconds left to the page's call to return, before the window goes
 WATCH_EVERY = 1.0  # seconds between two looks at the page's unsaved changes
 
 # Whether the page has changes not saved: asked before the window closes
@@ -199,17 +200,6 @@ class DesktopApp:
 
     # -- the window --------------------------------------------------------------
 
-    def menu(self):
-        Menu, Action, Separator = self.webview.menu.Menu, self.webview.menu.MenuAction, self.webview.menu.MenuSeparator
-        return [Menu("File", [
-            Action("Open folder…", lambda: self.choose(folder=True)),
-            Action("Open file (.texlz)…", lambda: self.choose(folder=False)),
-            Separator(),
-            Action("Open in browser", self.open_in_browser),
-            Separator(),
-            Action("Quit", self.window.destroy),
-        ])]
-
     def run(self, path: Path | None) -> None:
         """Shows the window until it is closed."""
         api = Api(self)
@@ -225,7 +215,7 @@ class DesktopApp:
                 self.open(path)
 
         try:
-            self.webview.start(started, menu=self.menu(), gui=gui(),
+            self.webview.start(started, gui=gui(),
                                private_mode=False, storage_path=str(storage))
         finally:
             self.running.clear()
@@ -239,21 +229,36 @@ def gui() -> str | None:
 
 
 class Api:
-    """What the start page calls (`pywebview.api`)."""
+    """What the page calls (`pywebview.api`): the start page's buttons, and
+    the web app's File menu (`web/src/builtins/desktop.js`). Every call
+    returns at once and acts from a thread of its own: pywebview answers a
+    call in the page it came from, which may be gone once it is done."""
 
     def __init__(self, app: DesktopApp):
         self._app = app
 
     def open_folder(self):
-        self._app.choose(folder=True)
+        _soon(lambda: self._app.choose(folder=True))
 
     def open_file(self):
-        self._app.choose(folder=False)
+        _soon(lambda: self._app.choose(folder=False))
+
+    def open_in_browser(self):
+        _soon(self._app.open_in_browser)
+
+    def quit(self):
+        """Closes the window, as its own button does."""
+        _soon(self._app.window.destroy, QUIT_AFTER)
+
+
+def _soon(action: Callable[[], object], delay: float = 0) -> None:
+    timer = threading.Timer(delay, action)
+    timer.daemon = True
+    timer.start()
 
 
 def run_app(path: Path | None, web: Path) -> None:
     """`stilo edit`: the window, until it is closed. Raises `ImportError`
     without the extra `stilo-cli[app]`."""
     import webview
-    import webview.menu  # noqa: F401  (the menus, as webview.menu)
     DesktopApp(web, webview).run(path)

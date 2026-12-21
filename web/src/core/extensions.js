@@ -10,7 +10,7 @@ import { TexlCell } from "../editor/index.js";
 
 /** The version of the extension API: `major.minor`. An extension written
  * for the same major version and a minor version up to this one works. */
-export const API_VERSION = "1.1";
+export const API_VERSION = "1.2";
 
 /** What an extension id may be: lowercase letters, digits and dashes,
  * starting with a letter (its commands are `<id>.<name>`). */

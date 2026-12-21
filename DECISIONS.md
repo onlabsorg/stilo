@@ -1076,3 +1076,22 @@ server; no secrets in Stilo's own files.
 
 *Reason:* OnLabs D28: Papiro's viewer built from Stilo's code, through
 the public API alone, with hooks in general terms (S17).
+
+## S42 — 2026-12-21 — The commands in a menu bar; one ⋮ menu by touch
+Supersedes the commands panel (S17, S28) and the native File menu (S36,
+S39).
+- The commands are in a **menu bar**, a row at the top of the window: a
+  menu per command `group`, with lines between `section`s (new, extension
+  API 1.2). The commands panel is removed; F1 opens the first menu.
+- The menus that do not fit in the width are sub-menus of a last menu, ⋮.
+  Where the main pointer is a finger (`pointer: coarse`), the whole menu
+  is the ⋮ button, in the top bar, and the row is not there. Sub-menus
+  unfold in place, one at a time, rather than fly out to the side.
+- The window of `stilo edit` has no native menu: the web app adds Open
+  folder…, Open file…, Open in browser and Quit to its File menu when the
+  page runs in that window (`window.pywebview`).
+
+*Reason:* the founder's choice (2026-12-21): Word and Excel users look for
+a menu bar. Folding in place works without hovering and on a phone's
+width. One menu for the window and the page takes the theme's colors; the
+native one was white on white, unreadable, on the founder's computer.

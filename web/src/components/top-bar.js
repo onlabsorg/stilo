@@ -2,6 +2,7 @@ import { LitElement, html, css } from "lit";
 import { base } from "./shared.js";
 import { menuIcon } from "../icons.js";
 import { StiloController } from "../core/context.js";
+import "./menu-bar.js";
 
 /**
  * The title/tool bar: navigation toggle and the brand on the left ("Stilo",
@@ -9,10 +10,14 @@ import { StiloController } from "../core/context.js";
  * document's name, with • while it has unsaved changes (`document`), or else
  * the navigation root (`router`), "Read-only" with the reason if the
  * document is (`document.readOnly`), and the status (`ui`); on the right the
- * items of the `topBar` service. The panels' buttons are in the panel rail
+ * items of the `topBar` service and, on a touch screen (`touch`), the menu
+ * (⋮, `<menu-bar compact>`). The panels' buttons are in the panel rail
  * (`<panel-rail>`), at the right edge of the window.
  */
 export class TopBar extends LitElement {
+    static properties = {
+        touch: { type: Boolean },
+    };
 
     static styles = [
         base,
@@ -88,6 +93,7 @@ export class TopBar extends LitElement {
 
     constructor() {
         super();
+        this.touch = false;
         this._stilo = new StiloController(this, (stilo) => [stilo.ui, stilo.topBar, stilo.document, stilo.router, stilo.tree, stilo.views]);
     }
 
@@ -126,6 +132,7 @@ export class TopBar extends LitElement {
             </div>
             <div class="right">
                 ${topBar.list().map((item) => html`<span class="item" data-id=${item.id}>${item.render(stilo)}</span>`)}
+                ${this.touch ? html`<menu-bar compact></menu-bar>` : ""}
             </div>
         `;
     }

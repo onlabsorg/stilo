@@ -24,7 +24,7 @@ The span and the loads come from the client's brief.
 
 Lines can be hidden, as rows in Excel: a line with intermediate steps, or one
 the reader does not need. A hidden line stays in the document and still
-computes. Select lines, open the commands (**F1**) and choose **Hide the
+computes. Select lines, open the **Document** menu and choose **Hide the
 selected cells**. The line numbers skip hidden lines, and a double rule shows
 where they are. **Unhide the cells in the selection** brings them back:
 select the lines above and below the double rule first.

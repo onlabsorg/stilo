@@ -20,11 +20,11 @@ to Word and Excel users, and renders them from the command line.
 
 | Part   | What                                                          |
 |--------|---------------------------------------------------------------|
-| Web app | The user interface (Lit web components, Vite): top bar, navigation pane with all the folder's files (documents, and other files greyed out) and commands to manage and upload them, the editor, right pane with commands, errors, cell comments and the document's variables, opened from a narrow bar of buttons at the right edge of the window (the panel rail); the top bar holds the other buttons. Light and dark theme. |
+| Web app | The user interface (Lit web components, Vite): a menu bar with all the commands (a single ⋮ menu on touch screens), top bar, navigation pane with all the folder's files (documents, and other files greyed out) and commands to manage and upload them, the editor, right pane with errors, cell comments and the document's variables, opened from a narrow bar of buttons at the right edge of the window (the panel rail); the top bar holds the other buttons. Light and dark theme. |
 | Editor | Inside the web app: `<texl-editor>`, a document as a stack of typed cells (rich text, the default; text, Markdown, table, formula, data table and chart; formulas as `<% %>` tags; LaTeX equations in Markdown and tables), live rendering, cell comments, errors shown where they happen. Until 2026-10-26 the separate `texl-editor` package. |
 | Server | Python (FastAPI): serves one folder of documents and the web app, for one user; for a folder kept in git, also its versions. |
 | CLI    | The `stilo` command: `stilo init [folder]` makes a folder a package, with the Stilo library listed and installed as its reference `stilo` (run again in a package, it only adds the library if missing); `stilo refs` lists, adds, removes and installs a package's references; `stilo changes` lists, commits, compares and syncs the changes of a folder kept in git, shows its history and brings files back, `stilo clone` gets a package from a git host and `stilo remote` says where to sync; `stilo build` packs a package into one `.texlz` file (also `stilo pack`), or renders a document or a whole folder as web pages (`html`) or PDF files (`pdf`); `stilo release` sends a package to a packages forge as a release that never changes, `stilo publish` puts its web pages online (on the forge, or on a branch of its git remote) and `stilo login` keeps the user's credentials for a forge, with git; `stilo render <file>` prints a rendered document (or writes it to a file), says how many errors it has and can explain them; `stilo serve [folder]` starts the server on a folder, or on a `.texlz` file to edit it; `stilo edit [path]` opens Stilo in a window of its own (an optional part); `stilo tutor` opens the tutorial. |
-| Desktop window | `stilo edit`: the web app in a native window, like any program, with no browser or port; a File menu opens a package folder or a packed package; it asks before leaving unsaved changes. An optional part of the package (`stilo-cli[app]`: the system's web view on Windows and macOS, Qt on Linux). |
+| Desktop window | `stilo edit`: the web app in a native window, like any program, with no browser or port; there the web app's File menu also opens a package folder or a packed package; it asks before leaving unsaved changes. An optional part of the package (`stilo-cli[app]`: the system's web view on Windows and macOS, Qt on Linux). |
 | Stilo library | A package of Texl documents (`texl-lib/`) that `stilo init` puts into each package's references as one packed file, `references/stilo@<version>.texlz`, for documents to import as `stilo/index.texl`. `stilo.dataframe` makes a table of data, which the data table cell writes; `stilo.charts.line` draws a line chart as an image, which the chart cell writes. Tested on both Texl engines, the browser's and Python's, with the same cases. |
 | Tutorial | A guided tutorial for new users (`tutorial/`), Texl documents shipped in the package and served by `stilo tutor` in the web app: twelve short lessons (30–45 minutes) on the editor and the command line, from the first edit to one's own package, and two advanced ones. Many exercises check themselves and show "✓ Done"; an index shows the progress. The lessons link to the OnLabs.org manual instead of repeating it. Tested automatically, exercises included. |
 | Protocol | Plain HTTP between web app and server: GET a file, CREATE (POST), UPDATE (PUT, with an ETag so concurrent saves don't overwrite each other), QUERY a folder's tree (every file), create a folder, move or rename a file or folder, delete a file or folder. Any file can be created, so files can be uploaded, and any file can be updated, so extensions can keep their own data (a JSON file, say) in the folder. Reading a folder or a packed package leads to its `index.texl`; `?download` after an address downloads the file itself. |
@@ -825,6 +825,16 @@ publishing in Stilo yet, and no export command in the web app.
   only; the web app's package and the version the server reports are still
   0.12.1, so the test that compares them fails until they follow. Not
   released yet.
+- 2026-12-21: **a menu bar**: the commands moved from a panel at the right
+  to a menu bar at the top of the window (File, Navigation pane, View,
+  Document, While editing a cell, Versions), opened with F1 or the mouse,
+  each command with its keys. In a narrow window the menus that do not fit
+  go into a last ⋮ menu; on touch screens the whole menu is the ⋮ button
+  at the top right. The window of `stilo edit` has no menu of its own any
+  more: its commands (open a folder or a `.texlz`, open in the browser,
+  quit) are in the same File menu. For extensions, API version 1.2: a
+  menu can be divided into sections, and the commands panel no longer
+  exists. The tutorial follows. Not released yet.
 
 ## Known limitations
 

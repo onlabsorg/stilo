@@ -5,6 +5,7 @@
 :root {
     --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     --radius: 8px;
+    --menu-height: 2rem;
     --bar-height: 3rem;
     --nav-width: 16rem;
     --pane-width: 20rem;

@@ -61,13 +61,14 @@ const besideWritable = (stilo, { node } = {}) => {
 /** A command of the editor (`editorCommands`), by its name there, which is
  * also its id; a key of a cell's own text editor is listed without `run`.
  * One that changes the document does not apply to a read-only one. */
-function editorCommand({ name, label, keys, group, cell, changes }) {
+function editorCommand({ name, label, keys, group, section, cell, changes }) {
     return {
         id: name,
         label,
         keys,
         when: "editor",
         group,
+        section,
         ...(cell ? {} : { run: (stilo) => stilo.editor.runCommand(name) }),
         ...(changes ? { enabled: documentWritable } : {}),
     };
@@ -83,14 +84,15 @@ function toggleSource({ ui, editor }) {
 }
 
 /** A command on an item of the navigation pane (`files.js`). Without a
- * node, from the commands pane, it acts on `tree.target`. */
-function treeCommand(id, label, keys, run, enabled) {
+ * node, from the menu bar, it acts on `tree.target`. */
+function treeCommand(id, label, keys, section, run, enabled) {
     return {
         id,
         label,
         keys,
         when: "tree",
         group: "Navigation pane",
+        section,
         run: (stilo, { node } = {}) => run(stilo, node ?? stilo.tree.target),
         ...(enabled ? { enabled } : {}),
     };
@@ -98,11 +100,11 @@ function treeCommand(id, label, keys, run, enabled) {
 
 /** A command of the navigation pane as a whole. */
 function paneCommand(id, label, run) {
-    return { id, label, group: "Navigation pane", run };
+    return { id, label, group: "Navigation pane", section: "pane", run };
 }
 
 /**
- * The commands, in the order of the commands pane, with their keys (`keys`,
+ * The commands, in the order of the menu bar, with their keys (`keys`,
  * bound where `when` says, `global` by default).
  */
 export const definitions = [
@@ -121,6 +123,7 @@ export const definitions = [
         id: "tree-new-folder",
         label: "New folder…",
         group: "Navigation pane",
+        section: "new",
         run: (stilo, { node } = {}) => files.newFolder(stilo, node),
         enabled: all(canFolders, folderWritable),
     },
@@ -128,17 +131,18 @@ export const definitions = [
         id: "tree-upload",
         label: "Upload files…",
         group: "Navigation pane",
+        section: "new",
         run: (stilo, { node } = {}) => files.upload(stilo, node),
         enabled: all(canUpload, folderWritable),
     },
-    treeCommand("tree-rename", "Rename", "F2", files.rename, all(canMove, itemUnlocked)),
-    treeCommand("tree-duplicate", "Duplicate", "", files.duplicate, besideWritable),
-    treeCommand("tree-move", "Move to…", "", files.moveTo, all(canMove, itemUnlocked)),
-    treeCommand("tree-copy-link", "Copy relative path", "", files.copyLink),
-    treeCommand("tree-copy-home-path", "Copy package path", "", files.copyHomePath, canHome),
-    treeCommand("tree-download", "Download", "", files.download, downloadable),
-    treeCommand("tree-open-root", "Open as root", "", files.openAsRoot),
-    treeCommand("tree-delete", "Delete", "Delete", files.deleteItem, all(canDelete, itemUnlocked)),
+    treeCommand("tree-rename", "Rename", "F2", "edit", files.rename, all(canMove, itemUnlocked)),
+    treeCommand("tree-duplicate", "Duplicate", "", "edit", files.duplicate, besideWritable),
+    treeCommand("tree-move", "Move to…", "", "edit", files.moveTo, all(canMove, itemUnlocked)),
+    treeCommand("tree-copy-link", "Copy relative path", "", "path", files.copyLink),
+    treeCommand("tree-copy-home-path", "Copy package path", "", "path", files.copyHomePath, canHome),
+    treeCommand("tree-download", "Download", "", "item", files.download, downloadable),
+    treeCommand("tree-open-root", "Open as root", "", "item", files.openAsRoot),
+    treeCommand("tree-delete", "Delete", "Delete", "delete", files.deleteItem, all(canDelete, itemUnlocked)),
     paneCommand("tree-refresh", "Refresh", (stilo) => stilo.tree.refresh()),
     {
         ...paneCommand("tree-show-other", "Show other files", (stilo) => stilo.tree.toggleShowOther()),
@@ -146,7 +150,7 @@ export const definitions = [
     },
 
     { id: "toggle-nav", label: "Toggle navigation pane", keys: "Mod+B", group: "View", run: (stilo) => stilo.ui.toggleNav() },
-    { id: "show-commands", label: "Show commands", keys: "F1", group: "View", run: (stilo) => stilo.ui.togglePane("commands") },
+    { id: "open-menu", label: "Open the menu", keys: "F1", group: "View", section: "menu", run: (stilo) => stilo.ui.toggleMenu() },
     { id: "show-comments", label: "Show comments", keys: "Alt+C", group: "View", run: (stilo) => stilo.ui.togglePane("comments") },
     { id: "show-source", label: "Show source", keys: "Alt+U", group: "View", run: toggleSource },
     { id: "toggle-theme", label: "Switch light / dark theme", keys: "Alt+T", group: "View", run: () => toggleTheme() },

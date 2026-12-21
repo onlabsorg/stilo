@@ -387,12 +387,16 @@ warnings and `close()`.
   of `127.0.0.1` (`free_port`), without signal handlers (the window's
   toolkit owns the main thread); `start()` waits until it accepts
   connections.
-- `DesktopApp` holds one window (`webview.create_window`), its **File**
-  menu (Open folder…, Open file (.texlz)…, Open in browser, Quit) and
-  the start page shown without a path (the same two choices, through
-  `js_api`). `open(path)` serves the new target on a new port, loads it,
+- `DesktopApp` holds one window (`webview.create_window`), and the
+  start page shown without a path (Open folder…, Open file…). `open(path)` serves the new target on a new port, loads it,
   names the window (`<name> — Stilo`), then stops the old server and
   closes the old target; an error shows on the start page.
+- `Api` is what the page may call (`js_api`, `window.pywebview.api`):
+  `open_folder`, `open_file`, `open_in_browser`, `quit`. The start page's
+  buttons use it, and the web app's **File** menu
+  (`web/src/builtins/desktop.js`; S42): the window has no native menu.
+  Each call returns at once and acts from another thread, since pywebview
+  answers it in the page, which may be gone by the end.
 - Unsaved changes: a thread asks the page every second
   (`document.querySelector('stilo-app').stilo.document.unsaved`), as the
   window's own thread cannot (it would wait for itself, seen with Qt).

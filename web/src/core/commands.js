@@ -5,8 +5,10 @@ import { Service } from "./service.js";
 /**
  * @typedef {object} Command
  * @property {string} id - Unique; an extension's are `<extension-id>.<name>`.
- * @property {string} label - As the user sees it, in the commands pane and menus.
- * @property {string} group - The heading it is listed under in the commands pane.
+ * @property {string} label - As the user sees it, in the menus.
+ * @property {string} group - The menu of the menu bar it is in.
+ * @property {string} [section] - Its section of that menu: a line parts the
+ *   sections, in the order they were first used.
  * @property {(stilo: object, context: {node?: object, line?: number, cell?: string | null}) => any} [run] -
  *   What it does; `context.node` is the tree item it was called on, if any;
  *   from the menu on a cell (`editor/cell`), `context.line` and
@@ -59,7 +61,7 @@ export class Commands extends Service {
 
     /**
      * Hide the command with the id `id`, Stilo's own too, now or when it is
-     * registered: it is not listed (commands pane, menus), nor found by `get`, and
+     * registered: it is not listed (menu bar, menus), nor found by `get`, and
      * neither it nor its keys run, until every `hide`
      * of it is disposed. Returns the function that shows it again.
      * @returns {() => void}

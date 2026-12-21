@@ -6,6 +6,7 @@ import { closeIcon } from "../icons.js";
 import { createStilo, stiloContext } from "../core/index.js";
 import { readRoute } from "../route.js";
 import { activateBuiltins } from "../builtins/index.js";
+import "./menu-bar.js";
 import "./top-bar.js";
 import "./panel-rail.js";
 import "./nav-pane.js";
@@ -14,8 +15,8 @@ import "./stilo-dialog.js";
 import "./context-menu.js";
 
 /**
- * The app shell: top bar, navigation pane, editor, right pane. Creates and
- * provides the services (`stilo`, S17), activates Stilo's own contributions
+ * The app shell: menu bar (on a touch screen, in the top bar), top bar,
+ * navigation pane, editor, right pane. Creates and provides the services (`stilo`, S17), activates Stilo's own contributions
  * on them, and lays out the window: the editor of the open document (or the
  * source view, or a view of `views` addressed by `?view=`), the open panel, the status line (`status`, only while it
  * has items), the menu on a cell (`editor/cell`), the Move to… dialog and the dialogs of `ui`. The state lives in the
@@ -24,6 +25,9 @@ import "./context-menu.js";
 export class StiloApp extends LitElement {
     static properties = {
         stilo: { attribute: false },
+        /** Whether the screen is used by touch: the menu bar is then one ⋮
+         * menu in the top bar. */
+        touch: { type: Boolean, reflect: true },
         /** The menu open on a cell (`editor/cell`): `{items, x, y, context}`, or null. */
         _cellMenu: { state: true },
     };
@@ -33,14 +37,21 @@ export class StiloApp extends LitElement {
         css`
             :host {
                 display: grid;
-                grid-template-rows: var(--bar-height) 1fr auto;
+                grid-template-rows: var(--menu-height) var(--bar-height) 1fr auto;
                 grid-template-columns: auto 1fr auto auto;
                 grid-template-areas:
+                    "menu menu menu menu"
                     "bar bar bar bar"
                     "nav main pane rail"
                     "status status status status";
                 height: 100vh;
                 overflow: hidden;
+            }
+            :host([touch]) {
+                --menu-height: 0rem;
+            }
+            menu-bar {
+                grid-area: menu;
             }
             top-bar {
                 grid-area: bar;
@@ -162,7 +173,7 @@ export class StiloApp extends LitElement {
                 nav-pane,
                 aside {
                     position: absolute;
-                    top: var(--bar-height);
+                    top: calc(var(--menu-height) + var(--bar-height));
                     bottom: 0;
                     z-index: 1;
                     box-shadow: var(--shadow);
@@ -188,6 +199,9 @@ export class StiloApp extends LitElement {
          * Created here unless set before the app is connected. */
         this.stilo = createStilo();
         this._cellMenu = null;
+        this._pointer = matchMedia("(pointer: coarse)");
+        this.touch = this._pointer.matches;
+        this._onPointerChange = () => (this.touch = this._pointer.matches);
         this._provider = new ContextProvider(this, { context: stiloContext, initialValue: this.stilo });
         this._useStilo();
         this._onKeyDown = this._onKeyDown.bind(this);
@@ -231,6 +245,7 @@ export class StiloApp extends LitElement {
         super.connectedCallback();
         window.addEventListener("keydown", this._onKeyDown);
         window.addEventListener("beforeunload", this._onBeforeUnload);
+        this._pointer.addEventListener("change", this._onPointerChange);
         this.stilo.info.load(); // once: startStilo has read it already
         this.stilo.router.start();
     }
@@ -239,6 +254,7 @@ export class StiloApp extends LitElement {
         if (this.stilo.ui.dialogView === this) this.stilo.ui.setDialogView(null);
         window.removeEventListener("keydown", this._onKeyDown);
         window.removeEventListener("beforeunload", this._onBeforeUnload);
+        this._pointer.removeEventListener("change", this._onPointerChange);
         this.stilo.router.stop();
         super.disconnectedCallback();
     }
@@ -376,7 +392,8 @@ export class StiloApp extends LitElement {
         const items = status.list();
         const moving = tree.moving;
         return html`
-            <top-bar></top-bar>
+            ${this.touch ? "" : html`<menu-bar></menu-bar>`}
+            <top-bar ?touch=${this.touch}></top-bar>
             <nav-pane ?hidden=${!ui.navOpen}></nav-pane>
             <main @click=${this._onLinkClick}>${this._renderMain()}</main>
             <aside ?hidden=${!panel}>${panel?.render(this.stilo) ?? ""}</aside>

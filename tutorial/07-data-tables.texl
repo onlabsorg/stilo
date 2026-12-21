@@ -96,7 +96,7 @@ saves.
 Data tables and charts need the **Stilo library**, a document of functions that comes
 with Stilo. When you write the first data table or chart of a document, the editor adds
 a hidden line at the top that imports it. This lesson has that line already.
-To see it, open the commands (**F1**) and choose **Show or hide the hidden
+To see it, open the **Document** menu and choose **Show or hide the hidden
 cells**; choose it again to hide it.
 
 The library is found among the *references* of the *package* the document

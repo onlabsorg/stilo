@@ -31,9 +31,9 @@ architecture) are in `DECISIONS.md` at the root of this repository.
 
 A monorepo with three parts, kept strictly modular:
 
-- **Web app** (`web/`) — the user interface: top bar, navigation pane (file
-  tree), main area with the editor, right pane (commands, errors,
-  comments) and the panel rail that opens its panels. The
+- **Web app** (`web/`) — the user interface: menu bar, top bar, navigation pane (file
+  tree), main area with the editor, right pane (errors, comments,
+  variables) and the panel rail that opens its panels. The
   editor itself (`web/src/editor/`, the `<texl-editor>` component and its
   cells) was the `texl-editor` repository until 2026-10-26.
 - **Server** (`src/stilo/server/`, module `stilo.server`) — Python, serves
@@ -48,7 +48,8 @@ A monorepo with three parts, kept strictly modular:
   tutorial).
 - **Desktop** (`src/stilo/desktop/`, module `stilo.desktop`; S36) — the
   window of `stilo edit`: pywebview (Qt on Linux), the server in a
-  thread on a free port, a File menu to open a folder or a `.texlz`.
+  thread on a free port; the web app's File menu opens a folder or a
+  `.texlz` there (S42).
   A client of the server; its dependencies are the extra `stilo-cli[app]`.
 - **Versions** (`src/stilo/vcs/`, module `stilo.vcs`; S33) — git through
   `subprocess`: `Repository` (ported from Papiro 0.2.0's `Scratch`) and
@@ -402,7 +403,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   (`packed_reference`), or a document in its package; `builtin_extensions`.
   Shared by `serve` and `edit`.
 - `src/stilo/desktop/app.py` — `ServerThread`, `free_port`, `DesktopApp`
-  (window, File menu, start page, unsaved changes watched from a thread:
+  (window, `Api` (what the page calls), start page, unsaved changes watched from a thread:
   the window's thread must never call `evaluate_js`), `run_app`. Tested in
   `tests/desktop/` with a stand-in for pywebview.
 - `src/stilo/cli/web.py` — `WEB_DIST`, `run_server(app, host, port,
@@ -428,11 +429,13 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   the `editor` service after every rendering), the open panel, the menu
   on a cell (`editor/cell`, from the editor's `cell-menu`; S29) and the
   Move to… dialog, handles link clicks and the window's shortcuts.
-- `web/src/components/top-bar.js`, `panel-rail.js`, `nav-pane.js`,
-  `commands-pane.js`, `comments-pane.js`, `errors-pane.js`,
+- `web/src/components/menu-bar.js`, `top-bar.js`, `panel-rail.js`, `nav-pane.js`,
+  `comments-pane.js`, `errors-pane.js`,
   `variables-pane.js`, `history-pane.js`, `conflicts-pane.js` — the parts of
   the layout, views of the services: they read them through context and
-  call them. The top bar holds actions (`topBar` items); the panel rail, at
+  call them. The menu bar (S42) has a menu per command `group`, lines
+  between `section`s, and what does not fit in ⋮; on a touch screen it is
+  only ⋮, in the top bar (`compact`). The top bar holds actions (`topBar` items); the panel rail, at
   the right edge, always shown, holds only the panels' buttons (S28). `context-menu.js` — the menu `nav-pane.js` opens, and `<stilo-app>` on a cell.
   `move-dialog.js` — the Move to… dialog. `stilo-dialog.js` — the
   modal dialog of `ui.dialog`, `confirm`, `prompt`, `write`. The tree lists every file (S15):
@@ -444,7 +447,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   the navigation pane's menus and the menu on a cell, `editor/cell`;
   editor commands call the editor's
   `runCommand(name)`, tree commands have ids `tree-*`), `panels.js` (the
-  commands, errors, comments and variables panels), `go-to.js` (going to a place a
+  errors, comments and variables panels), `go-to.js` (going to a place a
   pane points to, in another document if needed), `files.js` (the
   commands on files and folders, one function each), `packages.js` (package folders'
   icon, a `tree.decorate` provider), `server.js` (the
@@ -452,6 +455,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   dialog, then the login page with `next`), `changes.js` (versions, S33:
   Commit…, Sync, the History and Conflicts panels, the tree's marks, a
   status line; the panels only when `/_api/info` lists `changes`),
+  `desktop.js` (the File commands of the `stilo edit` window),
   `index.js` (`activateBuiltins`, run by `<stilo-app>`).
 - `web/src/core/` — the core services (S17): `createStilo()`
   (`index.js`, the `stilo` object), `Service` (`service.js`: an
@@ -464,7 +468,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   the editor's `data-change`, by name; how a value is shown:
   `valueKind`, `children`, `describeValue`), `info.js` (what the server
   is and can do, `/_api/info`; `has(capability)`), `ui.js` (status and its level, navigation
-  pane, open panel, source view, dialogs: `dialog`, `confirm`, `prompt`,
+  pane, open panel, menu bar open, source view, dialogs: `dialog`, `confirm`, `prompt`,
   `write` (a short rich text with the `rich` cell's editor, as Markdown;
   S29), shown by `<stilo-app>`), `settings.js` (per browser, by namespace; an
   extension's own), `cells.js` (cell types for extensions, with
@@ -519,7 +523,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
     a cell read without one (never written, so no anchor). Keys and `runCommand` share one
     table of commands (`_commands()`); a new editor action goes there,
     and in `commands.js` (`editorCommands()`: label, keys, group, whether
-    it changes the document), which Stilo's commands pane lists.
+    it changes the document), which Stilo's menu bar lists.
   - `texl-cell.js` — `TexlCell`, base class of all cells: modes, layout,
     commit protocol (`cell-change` with `{texl}`, then `cell-exit`).
   - `cells/` — built-in cell types (`rich`, the default: WYSIWYG, its source

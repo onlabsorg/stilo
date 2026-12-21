@@ -232,18 +232,53 @@ test("opens another document from the navigation pane", async () => {
 });
 
 test("opens and closes a panel from the panel rail", async () => {
-    // The rail is always shown, the commands first; a click opens the panel
+    // The rail is always shown, a click opens the panel
     // in the right pane, a second click closes it
     const ids = await page.evaluate(() =>
         [...document.querySelector("stilo-app").shadowRoot.querySelector("panel-rail").shadowRoot.querySelectorAll("button")].map((b) =>
             b.dataset.id,
         ),
     );
-    assert.deepEqual(ids, ["commands", "errors", "comments", "variables", "changes.history", "changes.conflicts"]);
-    await page.click('stilo-app >>> panel-rail >>> button[data-id="commands"]');
-    await page.waitForSelector("stilo-app >>> commands-pane", { timeout: 10000 });
-    await page.click('stilo-app >>> panel-rail >>> button[data-id="commands"]');
+    assert.deepEqual(ids, ["errors", "comments", "variables", "changes.history", "changes.conflicts"]);
+    await page.click('stilo-app >>> panel-rail >>> button[data-id="variables"]');
+    await page.waitForSelector("stilo-app >>> variables-pane", { timeout: 10000 });
+    await page.click('stilo-app >>> panel-rail >>> button[data-id="variables"]');
     await page.waitForFunction(() => document.querySelector("stilo-app").shadowRoot.querySelector("aside").hidden, { timeout: 10000 });
+    assertNoPageErrors();
+});
+
+test("runs a command from the menu bar, and from ⋮ on a touch screen", async () => {
+    const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+    const click = async (selector, text) => {
+        const handle = await page.waitForFunction(
+            (path, wanted) => {
+                let roots = [document];
+                for (const tag of path) roots = roots.flatMap((r) => [...r.querySelectorAll(tag)].map((e) => e.shadowRoot));
+                return roots.flatMap((r) => [...r.querySelectorAll("button")]).find((b) => (b.querySelector(".label") ?? b).textContent.trim() === wanted);
+            },
+            { timeout: 10000 }, selector, text,
+        );
+        await handle.click();
+    };
+    const first = await theme();
+    await click(["stilo-app", "menu-bar"], "View");
+    await click(["stilo-app", "menu-bar", "context-menu"], "Switch light / dark theme");
+    assert.notEqual(await theme(), first);
+    const viewport = page.viewport();
+    try {
+        await page.setViewport({ width: 390, height: 800, isMobile: true, hasTouch: true });
+        await page.reload();
+        const more = await page.waitForSelector("stilo-app >>> top-bar >>> menu-bar >>> button.more", { timeout: 10000 });
+        assert.equal(await page.$("stilo-app >>> menu-bar:not([compact])"), null);
+        await more.click();
+        const touch = ["stilo-app", "top-bar", "menu-bar", "context-menu"];
+        await click(touch, "View");
+        await click(touch, "Switch light / dark theme");
+        assert.equal(await theme(), first);
+    } finally {
+        await page.setViewport(viewport);
+        await page.reload();
+    }
     assertNoPageErrors();
 });
 

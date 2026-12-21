@@ -11,6 +11,7 @@ export class UI extends Service {
         this._status = "";
         this._navOpen = true;
         this._pane = null;
+        this._menuOpen = false;
         this._source = null;
         this._settle = null;
         this._level = "info";
@@ -34,6 +35,11 @@ export class UI extends Service {
     /** The id of the panel open in the right pane (`panels`), or `null`. */
     get pane() {
         return this._pane;
+    }
+
+    /** Whether a menu of the menu bar is open. */
+    get menuOpen() {
+        return this._menuOpen;
     }
 
     /** The document's text shown read-only in place of the editor (Show
@@ -208,6 +214,16 @@ export class UI extends Service {
     /** Open a panel, or close it if it is the one open. */
     togglePane(id) {
         this.openPane(this._pane === id ? null : id);
+    }
+
+    /** Open the menu bar's first menu (all of them, where it is one ⋮ menu),
+     * or close the one open. */
+    setMenuOpen(open) {
+        this._set("_menuOpen", !!open);
+    }
+
+    toggleMenu() {
+        this.setMenuOpen(!this._menuOpen);
     }
 
     /** Set how to wait until the window shows the latest state: the app
