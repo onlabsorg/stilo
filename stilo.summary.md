@@ -891,6 +891,11 @@ publishing in Stilo yet, and no export command in the web app.
   any of its folders (`stilo pack` too). An option the format does not
   have is an error. Builders from other packages now add options only.
   The tutorial's lesson on the command line follows. Not released yet.
+- 2026-12-21: **0.13.0 released**: tagged `v0.13.0`, published on PyPI and
+  npm, with the changes since 0.12.1 (from 2026-12-18 above: references by
+  name, versions on git, builds, editing a packed package, the window of
+  its own, releases and publishing; and those of 2026-12-21: the menu bar,
+  tabs, text files, `stilo.toml`, the new `stilo build` and the rest).
 
 ## Known limitations
 
