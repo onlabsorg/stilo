@@ -22,9 +22,9 @@ STARTUP_TIMEOUT = 30  # seconds the server may take to start
 QUIT_AFTER = 0.2  # seconds left to the page's call to return, before the window goes
 WATCH_EVERY = 1.0  # seconds between two looks at the page's unsaved changes
 
-# Whether the page has changes not saved: asked before the window closes
+# Whether the page has changes not saved, in any open document: asked before the window closes
 # or opens something else
-UNSAVED_JS = "Boolean(document.querySelector('stilo-app')?.stilo?.document?.unsaved)"
+UNSAVED_JS = "Boolean(document.querySelector('stilo-app')?.stilo?.document?.anyUnsaved)"
 
 
 def free_port() -> int:
@@ -165,7 +165,7 @@ class DesktopApp:
         """Whether what is open may be left: no unsaved changes, or the
         user agrees to lose them. Not from the window's own thread."""
         return not self.unsaved() or bool(self.window.create_confirmation_dialog(
-            "Unsaved changes", "The open document has changes that are not saved. Leave it anyway?"))
+            "Unsaved changes", "There are changes that are not saved. Leave them anyway?"))
 
     def choose(self, folder: bool) -> None:
         """Asks for a folder or a `.texlz` file, and opens it."""

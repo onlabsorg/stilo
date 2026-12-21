@@ -1,5 +1,6 @@
 import { LitElement, html, css } from "lit";
 import { keyed } from "lit/directives/keyed.js";
+import { repeat } from "lit/directives/repeat.js";
 import { ContextProvider } from "@lit/context";
 import { base } from "./shared.js";
 import { closeIcon } from "../icons.js";
@@ -17,7 +18,7 @@ import "./context-menu.js";
 /**
  * The app shell: menu bar (on a touch screen, in the top bar), top bar,
  * navigation pane, editor, right pane. Creates and provides the services (`stilo`, S17), activates Stilo's own contributions
- * on them, and lays out the window: the editor of the open document (or the
+ * on them, and lays out the window: the editors of the open documents, only the one shown visible (or the
  * source view, or a view of `views` addressed by `?view=`), the open panel, the status line (`status`, only while it
  * has items), the menu on a cell (`editor/cell`), the Move to… dialog and the dialogs of `ui`. The state lives in the
  * services; the parts read it through context.
@@ -208,7 +209,7 @@ export class StiloApp extends LitElement {
         this._useStilo();
         this._onKeyDown = this._onKeyDown.bind(this);
         this._onBeforeUnload = (e) => {
-            if (this.stilo.document.dirty) e.preventDefault();
+            if (this.stilo.document.list.some((doc) => doc.dirty)) e.preventDefault();
         };
     }
 
@@ -261,9 +262,9 @@ export class StiloApp extends LitElement {
         super.disconnectedCallback();
     }
 
-    /** After every rendering: attach the editor made for the open document. */
+    /** After every rendering: attach the editor of the document shown. */
     updated() {
-        const editor = this.renderRoot.querySelector("texl-editor");
+        const editor = this.renderRoot.querySelector("texl-editor[data-shown]");
         if (editor !== this.stilo.editor.element) this.stilo.editor.attach(editor);
     }
 
@@ -349,6 +350,29 @@ export class StiloApp extends LitElement {
         return html`<div class="view" data-view=${view.id}>${view.render(this.stilo, router.params)}</div>`;
     }
 
+    /** The editors of the open documents. Each renders its document as the
+     * document at `url`: relative imports resolve from its folder, and
+     * imports are fetched again on every rendering. The ones not shown are
+     * hidden, so their state survives: value, undo history, selection, a
+     * cell being edited. A document read again gets a new editor (`id`). */
+    _renderEditors() {
+        const { document } = this.stilo;
+        const shown = (doc) => doc.path === document.path;
+        return repeat(
+            document.list.filter((doc) => !doc.error && (doc.element || shown(doc))),
+            (doc) => doc.id,
+            (doc) => html`<texl-editor
+                ?data-shown=${shown(doc)}
+                ?hidden=${!shown(doc) || this._ui.source !== null}
+                url=${this._transport.documentUrl(doc.path)}
+                .loader=${this._transport.loader}
+                ?readonly=${doc.readOnly !== null}
+                @cell-menu=${this._onCellMenu}
+            ></texl-editor>`,
+        );
+    }
+
+    /** What the main area shows besides the editors. */
     _renderMain() {
         if (this.stilo.router.view) return this._renderView();
         const { error } = this.stilo.document;
@@ -358,33 +382,18 @@ export class StiloApp extends LitElement {
                 Open a document from the navigation pane, or create one with
                 <b>New document</b> (Alt+N).
             </div>`;
-        // The editor renders the document as the document at `url`: relative
-        // imports resolve from its folder, and imports are fetched again on
-        // every rendering. A new editor per document still resets value, undo
-        // history and dirty state.
         // The source view hides the editor, so its state survives.
-        return html`${keyed(
-                this._doc,
-                html`<texl-editor
-                    ?hidden=${this._ui.source !== null}
-                    url=${this._transport.documentUrl(this._doc)}
-                    .loader=${this._transport.loader}
-                    ?readonly=${this.stilo.document.readOnly !== null}
-                    @cell-menu=${this._onCellMenu}
-                ></texl-editor>`,
-            )}
-            ${this._ui.source !== null
-                ? html`<div class="source">
-                      <div class="pane-header">
-                          Source (read-only)
-                          <span class="spacer"></span>
-                          <button class="icon-button" title="Back to the editor" aria-label="Back to the editor" @click=${() => this.stilo.commands.run("show-source")}>
-                              ${closeIcon}
-                          </button>
-                      </div>
-                      <pre>${this._ui.source}</pre>
-                  </div>`
-                : ""}`;
+        if (this._ui.source === null) return "";
+        return html`<div class="source">
+            <div class="pane-header">
+                Source (read-only)
+                <span class="spacer"></span>
+                <button class="icon-button" title="Back to the editor" aria-label="Back to the editor" @click=${() => this.stilo.commands.run("show-source")}>
+                    ${closeIcon}
+                </button>
+            </div>
+            <pre>${this._ui.source}</pre>
+        </div>`;
     }
 
     render() {
@@ -397,7 +406,7 @@ export class StiloApp extends LitElement {
             ${this.touch ? "" : html`<menu-bar></menu-bar>`}
             <top-bar ?touch=${this.touch}></top-bar>
             <nav-pane ?hidden=${!ui.navOpen}></nav-pane>
-            <main @click=${this._onLinkClick}>${this._renderMain()}</main>
+            <main @click=${this._onLinkClick}>${this._renderEditors()}${this._renderMain()}</main>
             <aside ?hidden=${!panel}>${panel?.render(this.stilo) ?? ""}</aside>
             <panel-rail></panel-rail>
             ${items.length

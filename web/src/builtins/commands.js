@@ -12,6 +12,7 @@ import { parentFolder } from "../core/tree.js";
 import { toggleTheme } from "../theme.js";
 import { editorCommands } from "../editor/index.js";
 import * as files from "./files.js";
+import { closeCurrent, showNext } from "./documents.js";
 
 /** The first answer of `checks` that is not `true`, or `true`. */
 const all =
@@ -35,6 +36,9 @@ const canDelete = (stilo, { node } = {}) => ((node ?? stilo.tree.target)?.type =
 
 /** `true`, or why the open document cannot be changed. */
 const documentWritable = (stilo) => stilo.document.readOnly ?? true;
+
+/** `true` if a document other than the one shown is open, or why not. */
+const otherOpen = ({ document }) => document.list.some(({ path }) => path !== document.path) || "no other document is open";
 
 /** `true`, or why nothing can be added to the folder a new item would go
  * in: it is read-only, or a packed package. */
@@ -118,6 +122,14 @@ export const definitions = [
         enabled: folderWritable,
     },
     { id: "reload", label: "Reload document", group: "File", run: (stilo) => stilo.document.reload() },
+    {
+        id: "close-document",
+        label: "Close document",
+        keys: "Alt+W",
+        group: "File",
+        run: closeCurrent,
+        enabled: ({ document, router }) => !!(document.path || router.view) || "no document is open",
+    },
 
     {
         id: "tree-new-folder",
@@ -153,6 +165,8 @@ export const definitions = [
     { id: "open-menu", label: "Open the menu", keys: "F1", group: "View", section: "menu", run: (stilo) => stilo.ui.toggleMenu() },
     { id: "show-comments", label: "Show comments", keys: "Alt+C", group: "View", run: (stilo) => stilo.ui.togglePane("comments") },
     { id: "show-source", label: "Show source", keys: "Alt+U", group: "View", run: toggleSource },
+    { id: "next-document", label: "Next document", keys: "Alt+PageDown", group: "View", section: "documents", run: (stilo) => showNext(stilo, 1), enabled: otherOpen },
+    { id: "previous-document", label: "Previous document", keys: "Alt+PageUp", group: "View", section: "documents", run: (stilo) => showNext(stilo, -1), enabled: otherOpen },
     { id: "toggle-theme", label: "Switch light / dark theme", keys: "Alt+T", group: "View", run: () => toggleTheme() },
 
     // The editor's commands follow, from the editor itself (`editorCommands`)

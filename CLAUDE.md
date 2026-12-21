@@ -425,8 +425,8 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   (`favicon.svg`, the tab icon, linked from `web/index.html`).
 - `web/src/components/stilo-app.js` — the shell, with no state of its
   own: creates and provides the services, activates the built-ins, lays
-  out the window, renders the editor of the open document (attached to
-  the `editor` service after every rendering), the open panel, the menu
+  out the window, renders an editor per open document, hidden but for the
+  one shown (`data-shown`, attached to the `editor` service after every rendering; S44), the open panel, the menu
   on a cell (`editor/cell`, from the editor's `cell-menu`; S29) and the
   Move to… dialog, handles link clicks and the window's shortcuts.
 - `web/src/components/menu-bar.js`, `top-bar.js`, `panel-rail.js`, `nav-pane.js`,
@@ -437,7 +437,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   between `section`s, and what does not fit in ⋮; on a touch screen it is
   only ⋮, in the top bar (`compact`). The brand (`brand.js`, S43) is at its
   left. The navigation pane goes from the menu bar down, its bar in line
-  with the top bar. The top bar holds actions (`topBar` items); the panel rail, at
+  with the top bar. The top bar holds the tabs, one per open document (S44), and actions (`topBar` items); the panel rail, at
   the right edge, always shown, holds only the panels' buttons (S28). `context-menu.js` — the menu `nav-pane.js` opens, and `<stilo-app>` on a cell.
   `move-dialog.js` — the Move to… dialog. `stilo-dialog.js` — the
   modal dialog of `ui.dialog`, `confirm`, `prompt`, `write`. The tree lists every file (S15):
@@ -450,7 +450,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   editor commands call the editor's
   `runCommand(name)`, tree commands have ids `tree-*`), `panels.js` (the
   errors, comments and variables panels), `go-to.js` (going to a place a
-  pane points to, in another document if needed), `files.js` (the
+  pane points to, in another document if needed), `documents.js` (close, next, previous: the tabs), `files.js` (the
   commands on files and folders, one function each), `packages.js` (package folders'
   icon, a `tree.decorate` provider), `server.js` (the
   server's read-only items, and its `401` with a login address: a Stilo
@@ -486,7 +486,8 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   `decorate`; `selection` with `path`, `lineOf`, `goTo` (a cell or line
   of any document, used by `builtins/go-to.js`), `renderHtml` (a text
   not open); S29), `document.js` (the
-  open document: load, save, reload, dirty), `router.js` (the address:
+  open documents, `list`, an `OpenDocument` each, and the one shown, which
+  the other services are about: load, save, reload, close, dirty; S44), `router.js` (the address:
   navigation root, the view and its parameters, `go`, `replace`, back and
   forward), `tree.js` (the
   navigation pane's tree, current item, other files, `askName` through

@@ -398,7 +398,7 @@ warnings and `close()`.
   Each call returns at once and acts from another thread, since pywebview
   answers it in the page, which may be gone by the end.
 - Unsaved changes: a thread asks the page every second
-  (`document.querySelector('stilo-app').stilo.document.unsaved`), as the
+  (`document.querySelector('stilo-app').stilo.document.anyUnsaved`), as the
   window's own thread cannot (it would wait for itself, seen with Qt).
   Opening something else, or closing with changes not saved, asks first;
   a close is held (`closing` returns False) while another thread asks.

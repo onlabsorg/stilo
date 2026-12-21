@@ -34,14 +34,14 @@ export { Errors } from "./errors.js";
 export { Comments } from "./comments.js";
 export { Variables, valueKind, isContainer, children, describeValue } from "./variables.js";
 export { Editor } from "./editor.js";
-export { Document } from "./document.js";
+export { Document, OpenDocument } from "./document.js";
 export { Router } from "./router.js";
 export { Extensions, API_VERSION, compatible } from "./extensions.js";
 export { Settings } from "./settings.js";
 export { Cells } from "./cells.js";
 export { Info } from "./info.js";
 export { Changes, CHANGES } from "./changes.js";
-export { Tree, findNode, checkName, parentFolder, baseName } from "./tree.js";
+export { Tree, findNode, checkName, parentFolder, baseName, isIn } from "./tree.js";
 
 /**
  * Create the services of one app.

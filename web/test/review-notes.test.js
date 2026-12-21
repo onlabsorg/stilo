@@ -97,7 +97,7 @@ describe("the review notes example extension", () => {
         expect(stilo.commands.disabledReason("review-notes.new", { line: 2, cell: "bbbb" })).to.be.null;
 
         // Right click on the second cell: Stilo's entries greyed out, the note's not
-        const editor = shadow(app, "texl-editor");
+        const editor = shadow(app, "texl-editor[data-shown]");
         editor.shadowRoot.querySelector('[data-index="1"]').dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, composed: true, cancelable: true, clientX: 50, clientY: 60 }));
         await app.updateComplete;
         const menu = shadow(app, "context-menu");

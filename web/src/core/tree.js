@@ -45,6 +45,9 @@ function call(provider, arg) {
 export const parentFolder = (path) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 export const baseName = (path) => path.slice(path.lastIndexOf("/") + 1);
 
+/** Whether `path` is the item at `item`, or inside it. */
+export const isIn = (path, item) => path === item || !!path?.startsWith(`${item}/`);
+
 /**
  * Check a name typed for a document (`file`), another file (`other`) or a
  * folder in `folder`: `{name}`, without the extension a document's may have,

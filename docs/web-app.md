@@ -13,7 +13,7 @@ its own page: [The editor](editor.md).*
 | `src/components/stilo-app.js`  | `StiloApp`, `<stilo-app>`: the shell. Creates and provides the services, the layout, link clicks |
 | `src/components/menu-bar.js`   | `<menu-bar>`: a menu per command group, those that do not fit in ⋮; the Extensions menu |
 | `src/components/brand.js`      | The brand and its style, for the menu bar and the top bar |
-| `src/components/top-bar.js`    | `<top-bar>`: the document's name, the status (`ui`), the items of `topBar`; on a touch screen, the ⋮ menu |
+| `src/components/top-bar.js`    | `<top-bar>`: the tabs, one per open document, the status (`ui`), the items of `topBar`; on a touch screen, the ⋮ menu |
 | `src/components/panel-rail.js` | `<panel-rail>`: the panel rail at the right edge, a button per panel (`panels`), with its badge |
 | `src/components/nav-pane.js`   | `<nav-pane>`: the tree of folders and files (`tree`), its menus (`menus`) and keys (`keys`) |
 | `src/components/context-menu.js` | `<context-menu>`: a menu at a point of the window, or hanging from a title of the menu bar (`drop`); sub-menus unfold in place |
@@ -24,7 +24,7 @@ its own page: [The editor](editor.md).*
 | `src/components/variables-pane.js` | `<variables-pane>`: the names the document binds and their values (`variables`) |
 | `src/components/shared.js`     | Shared styles (`base`) and icons for the components |
 | `src/core/`                    | The core services (S17): `createStilo()`, `Service`, `StiloController`, `<stilo-provider>`; `commands`, `keys`, `menus`, `ui`, `panels`, `topBar`, `status` (`registry.js`), `errors`, `variables`, `comments`, `editor`, `document`, `router`, `tree`, `extensions` |
-| `src/builtins/`                | Stilo's own contributions, registered through the services: `commands.js` (commands, keys, menus), `panels.js` (the right pane's panels), `go-to.js` (going to a place the errors or comments pane points to), `files.js` (the commands on files and folders); `index.js` (`activateBuiltins`) |
+| `src/builtins/`                | Stilo's own contributions, registered through the services: `commands.js` (commands, keys, menus), `panels.js` (the right pane's panels), `go-to.js` (going to a place the errors or comments pane points to), `files.js` (the commands on files and folders), `documents.js` (closing a document, going to the next one); `index.js` (`activateBuiltins`) |
 | `src/api.js`                   | The protocol client, `Transport`: the only module that talks to the server |
 | `src/builtins/packages.js`     | Package folders in the navigation pane: their icon, a `tree.decorate` provider |
 | `src/builtins/server.js`       | What the server says, applied through the services: its read-only items (a `tree.readOnly` provider) and its asking for a login (a transport middleware) |
@@ -114,7 +114,7 @@ The **`extensions`** service (`core/extensions.js`) does the work:
 An extension is skipped, reported in the console and the status, with
 whatever it registered undone, when it has no `activate`, its id is not
 valid or taken, its `apiVersion` does not match (`API_VERSION`, now
-`"1.2"`: the same major version, a minor version up to this one), or its
+`"1.3"`: the same major version, a minor version up to this one), or its
 `activate` throws.
 
 `activate` gets a **scoped `stilo`**: the same services, through a proxy
@@ -308,8 +308,8 @@ badges, the navigation pane's marks (A, M, D; C for a conflict, whose file
 is read-only until resolved) and a status line. It reads the state again
 after a save, on opening a document, on a change of the tree, and, asking
 the remote too, when the History panel opens; after a sync or a
-resolution it refreshes the tree and reloads the open document if it has
-no unsaved changes.
+resolution it refreshes the tree and reads the open documents without
+unsaved changes again (`document.refresh`).
 
 ## Settings: `settings`
 
@@ -392,10 +392,14 @@ focuses the editor.
 
 ## The document: `editor`, `document` and `router`
 
-**`editor`** stands for the open document's `<texl-editor>`. A new one is
-made for every document (Lit's `keyed` in `<stilo-app>`), so value, undo
-history and selection start fresh; after every rendering the app
-attaches the current one (`attach(element)`). The service passes on
+Several documents can be open, a tab each; one of them is shown, and "the
+open document" on this page is that one (S44).
+
+**`editor`** stands for the open document's `<texl-editor>`. Every open
+document has its own (Lit's `repeat` in `<stilo-app>`), hidden while
+another is shown, so value, undo history, selection, scroll position and a
+cell being edited are as they were left; after every rendering the app
+attaches the one shown (`attach(element)`). The service passes on
 the editor's events as its own: `edit` (the editor's `change`),
 `comments-click`, `errors-change`, `error-click`, `selection-change`,
 `mark-click`, `data-change`.
@@ -422,9 +426,15 @@ throws is reported in the console and left out.
 | `reveal(line)`     | Back in the editor view, selects the line and focuses it |
 | `runCommand(name)` | Back in the editor view, runs an editor command (`docs/component/api.md`) |
 | `renderedHtml({hidden})` | The open document as rendered, the HTML of its cells (the editor's `renderedHtml`); `""` without an editor |
-| `reset()`          | Lets go of the editor: a new document is coming      |
+| `reset()`          | Lets go of the editor: another document is coming    |
 
-**`document`** is the open document: `path`, `error` (why it could not be
+**`document`** holds the open documents and which one is shown. `list`
+gives them in the order they were opened, each an `OpenDocument`: `path`,
+`name`, `dirty`, `unsaved`, `readOnly`, `error`, and `element`, its editor
+once read. `anyUnsaved` says whether any has unsaved changes, `within(path)`
+gives those that are a tree item or in it, `recent` is the path of the one
+shown last. The service's own properties are those of the document shown,
+and say `null` or `false` without one: `path`, `error` (why it could not be
 read), `dirty` (unsaved changes), `unsaved` (the same, or a cell being
 edited), `readOnly` (why it cannot be changed, from the `tree` service's
 read-only providers, or `null`). An edit makes it dirty and clears the
@@ -434,18 +444,24 @@ reason as hover text, and `save` refuses it.
 
 | Method       | Does                                                       |
 |--------------|------------------------------------------------------------|
-| `load(path)` | Resets the status, comments, errors, variables and source view, reads the file, waits for the new editor and gives it the text; fires `open` (`{path, text}`). Used by the router |
-| `save()`     | Commits the cell being edited, then `updateFile` with the editor's value and the ETag of the last read or write; a cell that refuses its edit stops the save, a `412` shows "changed on the server, reload it". A save that did not happen shows as a warning when the user can fix it in the editor (a read-only document, a cell to correct), as an error when the server refused it or could not be reached. Fires `save` (`{path}`) |
+| `load(path)` | Shows a document. Resets the status, comments, errors, variables and source view; one not open yet is read: it waits for the new editor and gives it the text. One open already comes back in its editor, rendered again, since what it imports may have changed. Fires `open` (`{path, text}`) both times. Used by the router |
+| `save(path?)` | Of the document shown, or the open one at `path`: commits the cell being edited, then `updateFile` with the editor's value and the ETag of the last read or write; a cell that refuses its edit stops the save, a `412` shows "changed on the server, reload it". A save that did not happen shows as a warning when the user can fix it in the editor (a read-only document, a cell to correct), as an error when the server refused it or could not be reached. Fires `save` (`{path}`) |
+| `saveAll(docs?)` | Saves the open documents with unsaved changes; stops at the first that is not saved, and resolves to whether none is left |
 | `reload()`   | Reads the document again, after confirming if dirty         |
-| `discard()`  | Forgets the unsaved changes (the document is going away)    |
+| `refresh()`  | The files changed on the server: reads the open documents again, those not shown when they are next shown; one with unsaved changes stays as it is |
+| `close(path?)` | Closes a document, after confirming if it has unsaved changes; resolves to whether it did. In place of the one shown comes the next, or the one before |
+| `drop(docs)` | Closes documents of `list` without asking (they were deleted) |
+| `follow(from, to)` | An item of the tree moved: the open documents in it take their new paths and are read again |
+| `discard()`  | Forgets the unsaved changes of the document shown (it is going away) |
 
 **`router`** follows the browser's address ([Routing](#routing-routejs)):
-`root` is the navigation root. `go(route)` adds a history entry, after
-confirming if the document is dirty and another one would open;
-`replace(route)` changes the current entry without asking (after a move or
-a delete, when the old address is gone); `start()`, called by the app when
+`root` is the navigation root. `go(route)` adds a history entry; the
+document shown before stays open, so it never asks.
+`replace(route)` changes the current entry (after a move, a delete or
+closing a document, when the old address is gone); `start()`, called by the app when
 it connects, applies the address and follows the back and forward buttons.
-A route whose document is not the open one opens it (`document.load`).
+A route whose document is not the one shown shows it (`document.load`).
+The address names the document shown only: a reload of the page opens that one.
 `view` and `params` are the view shown in place of a document, if any
 (below); `route` is the route shown now, `{root, doc, view, params}`.
 
@@ -456,7 +472,7 @@ comparison of two versions, a settings page. It is a registry, like
 ```js
 stilo.views.register({
     id: "dash.board",                     // an extension's: "<extension-id>.<name>"
-    label: "Dashboard",                   // shown in the top bar while it is open
+    label: "Dashboard",                   // its tab in the top bar while it is open
     render: (stilo, params) => html`…`,   // shown in place of the editor
 });                                       // returns dispose()
 stilo.views.open("dash.board", { folder: "packages" }); // router.go, a history entry
@@ -465,8 +481,9 @@ stilo.views.open("dash.board", { folder: "packages" }); // router.go, a history 
 A view has an address, `/?view=<id>`, with the navigation root and its
 parameters in the query string ([Routing](#routing-routejs)), so it can
 be bookmarked and the back button works; never a path, since every path
-is a file's public URL. Opening one closes the document, after asking if
-it has unsaved changes. `<stilo-app>` renders the view in the main area,
+is a file's public URL. While one is shown no document is
+(`document.path` is `null`), but the documents stay open; closing its tab
+goes back to `document.recent`. `<stilo-app>` renders the view in the main area,
 on a sheet like the editor's; an address naming a view that is not
 registered (its extension is not installed) shows "This page is not
 available". A link in a view or a document to `?view=` on this server
@@ -482,10 +499,11 @@ the window in a CSS grid (menu bar; the navigation pane at full height,
 beside the top bar over main area, right pane and panel rail; status line) and
 renders:
 
-- the view of the address, if any (`router.view`, `views`), or else
-- the editor of the open document (its `url` is the document's public
-  address, so relative imports resolve from the document's folder),
-  attached to the `editor` service after every rendering, or the source
+- the editors of the open documents, all but the one shown hidden (their
+  `url` is the document's public address, so relative imports resolve from
+  the document's folder); the one shown has the attribute `data-shown` and
+  is attached to the `editor` service after every rendering;
+- the view of the address, if any (`router.view`, `views`), or the source
   view, whose close button runs Show source again;
 - the menu bar, or on a touch screen (`touch`, from the media query
   `pointer: coarse`) no row for it, and `<menu-bar compact>` in the top
@@ -497,7 +515,7 @@ renders:
 
 It also listens on the window: shortcuts bound `when: "global"` run their
 commands (not while the Move to… dialog is open), and a page with unsaved
-changes asks before it is left. A click on a link in the main area
+changes in any open document asks before it is left. A click on a link in the main area
 resolves the link from the open document's address: a `.texl` document on
 this server opens in the app (`router.go`); anything else over HTTP,
 another file or another site, opens in a new tab; other schemes (`mailto:`)
@@ -580,7 +598,7 @@ each, taking the services and a node: `newDocument`, `duplicate`,
 cannot be used is skipped, and the status lists it), `rename` (the name is
 asked in the item's row; a document's without `.texl`, another file's with
 its extension, which cannot become `.texl`), `moveTo` (the dialog carries
-the warning about links), `deleteItem` (closes the open document if it was
+the warning about links), `deleteItem` (closes the open documents that were
 deleted; for a folder the question counts the documents and other files
 that go with it; a packed package is deleted as a file), `copyLink`
 (Copy relative path: the item's path relative to the open document,
@@ -731,11 +749,11 @@ the item at `replaces`, and resolves to whether it was done. `submit(name)` does
 message if the name cannot be used, and the row stays and shows it, or `false` to
 give up. Enter submits; Escape, leaving the row or an empty name give up.
 
-**Moving what is open.** Before a rename or a move of an item holding the open
-document, `files.js` offers to save unsaved changes (`saveFirst`); declining
-stops the command. Afterwards it follows the item with the open document and the
+**Moving what is open.** Before a rename or a move of an item holding open
+documents, `files.js` offers to save unsaved changes (`saveFirst`); declining
+stops the command. Afterwards it follows the item with the open documents (`document.follow`) and the
 navigation root (`afterMove`, with `router.replace`), replacing the history entry, since the old address is gone. The
-document is read again in a new editor, so its undo history starts afresh.
+documents are read again in new editors, so their undo history starts afresh.
 
 `formatKeys(keys)` (`core/keys.js`) turns `Mod+S` into the platform's
 notation.

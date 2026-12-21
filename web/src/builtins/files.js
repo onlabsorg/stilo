@@ -3,7 +3,7 @@
 // the item of the menu or key, or, from the menu bar, `tree.target`.
 
 import { ARCHIVE_SUFFIX, isDocument } from "../api.js";
-import { checkName, parentFolder, baseName } from "../core/tree.js";
+import { checkName, parentFolder, baseName, isIn } from "../core/tree.js";
 import { relativeLink } from "../route.js";
 import { archiveIcon, fileIcon, folderIcon, otherFileIcon } from "../icons.js";
 
@@ -13,9 +13,6 @@ const documentName = (path) => baseName(path).replace(/\.texl$/, "");
 const archiveName = (path) => baseName(path).slice(0, -ARCHIVE_SUFFIX.length);
 const join = (folder, name) => (folder ? `${folder}/${name}` : name);
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
-/** Whether `path` is the item at `item`, or inside it. */
-const isIn = (path, item) => path === item || !!path?.startsWith(`${item}/`);
 
 /** How many documents and other files are in a tree node, at any depth. */
 function countFiles(node) {
@@ -43,21 +40,23 @@ async function copyText(text) {
 
 const askForItem = ({ ui }) => ui.notify("Choose an item in the navigation pane first");
 
-/** Before an operation on an item that holds the open document: offer to save
- * its unsaved changes. Returns whether to go on. */
+/** Before an operation on an item that is or holds open documents: offer to
+ * save their unsaved changes. Returns whether to go on. */
 async function saveFirst({ document, ui }, node) {
-    if (!document.path || !isIn(document.path, node.path) || !document.unsaved) return true;
-    if (!(await ui.confirm("The open document has unsaved changes. Save them first?", { ok: "Save" }))) return false;
-    await document.save();
-    return !document.unsaved;
+    const unsaved = document.within(node.path).filter((doc) => doc.unsaved);
+    if (!unsaved.length) return true;
+    const names = unsaved.map((doc) => doc.name).join(", ");
+    if (!(await ui.confirm(`Unsaved changes in ${names}. Save them first?`, { ok: "Save" }))) return false;
+    return document.saveAll(unsaved);
 }
 
-/** After a move: follow the item with the open document and the root, whose
+/** After a move: follow the item with the open documents and the root, whose
  * old addresses are gone, and show it in the tree. */
 async function afterMove({ router, document, tree }, from, to) {
     const follow = (path) => (isIn(path, from) ? to + path.slice(from.length) : path);
     const route = { root: follow(router.root), doc: follow(document.path) };
     const sameRoot = route.root === router.root;
+    await document.follow(from, to);
     await router.replace(route);
     await tree.showInTree(sameRoot ? to : null);
 }
@@ -228,10 +227,9 @@ export async function moveTo(stilo, node) {
 /** Move a file, or a folder with everything in it, to the trash. */
 export async function deleteItem(stilo, node) {
     if (!node) return askForItem(stilo);
-    const { document, router, tree, transport, ui } = stilo;
+    const { document, tree, transport, ui } = stilo;
     // A packed package goes as the one file it is
     const isFile = node.type === "file" || node.archive === true;
-    const closes = !!document.path && isIn(document.path, node.path);
     const name = isFile && isDocument(node.path) ? documentName(node.path) : baseName(node.path);
     let question = node.archive
         ? `Delete the packed package ${name}? It goes to the .trash folder.`
@@ -243,17 +241,14 @@ export async function deleteItem(stilo, node) {
             ? `Delete the folder ${name} and everything in it (${contents.join(", ")})? It goes to the .trash folder.`
             : `Delete the empty folder ${name}?`;
     }
-    const lost = closes && document.unsaved ? " Unsaved changes will be lost." : "";
+    const lost = document.within(node.path).some((doc) => doc.unsaved) ? " Unsaved changes will be lost." : "";
     if (!(await ui.confirm(question + lost, { ok: "Delete", danger: true }))) return;
     try {
         await (isFile ? transport.deleteFile(node.path) : transport.deleteFolder(node.path));
     } catch (error) {
         return ui.notify(`Not deleted: ${error.message}`);
     }
-    if (closes) {
-        document.discard();
-        await router.replace({ root: router.root, doc: null });
-    }
+    await document.drop(document.within(node.path));
     await tree.refresh();
     ui.notify(`Deleted ${name}`);
 }

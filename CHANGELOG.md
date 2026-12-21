@@ -6,6 +6,21 @@ change the interfaces.
 
 ## Unreleased
 
+- **Several documents open, in tabs**: the bar over the document has a tab
+  for each open document. Opening a document, from the navigation pane or by
+  a link, opens a tab or goes to the one it has; each keeps its unsaved
+  changes, undo history, selection and scroll position, and going to
+  another document no longer asks to discard changes. A tab shows • while
+  its document has unsaved changes; **×** or a middle click closes it, and
+  asks first if there are any. New in the menus: **Close document**
+  (Alt+W), **Next document** and **Previous document** (Alt+Page Down,
+  Alt+Page Up). A document shown again is rendered again, so it has the
+  latest values of what it imports. Renaming, moving, deleting, Commit… and
+  Sync take all open documents into account.
+- For extensions (API 1.3): `document.list`, `close`, `saveAll`,
+  `anyUnsaved`; `document.on("open")` fires each time a document is shown;
+  `router.go` no longer asks about unsaved changes. The editor component
+  has `refresh()` and `resume()`.
 - **A menu bar**: the commands are now in a menu bar at the top of the
   window, as in Word: File, Navigation pane, View, Document, While editing
   a cell, Versions. **F1** opens it, the arrow keys move through it, and

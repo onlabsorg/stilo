@@ -579,6 +579,19 @@ export class TexlEditor extends LitElement {
     /** Resolves when the outputs of the current cells are rendered. */
     rendered = Promise.resolve();
 
+    /** Render the document again as it is: what it imports may have changed.
+     * Returns `rendered`. */
+    refresh() {
+        return (this.rendered = this._renderCells());
+    }
+
+    /** Take the keyboard focus back where it was, in the cell being edited
+     * or on the sheet, e.g. when a hidden editor is shown again. */
+    resume() {
+        if (this._editing >= 0) this._cellElement(this._editing)?.focusEditor();
+        else this.focus();
+    }
+
     async _renderCells() {
         const generation = ++this._generation;
         const cells = this._cells;

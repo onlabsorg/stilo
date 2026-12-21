@@ -20,7 +20,7 @@ to Word and Excel users, and renders them from the command line.
 
 | Part   | What                                                          |
 |--------|---------------------------------------------------------------|
-| Web app | The user interface (Lit web components, Vite): a menu bar with all the commands (a single ⋮ menu on touch screens), top bar, navigation pane with all the folder's files (documents, and other files greyed out) and commands to manage and upload them, the editor, right pane with errors, cell comments and the document's variables, opened from a narrow bar of buttons at the right edge of the window (the panel rail); the top bar holds the other buttons. Light and dark theme. |
+| Web app | The user interface (Lit web components, Vite): a menu bar with all the commands (a single ⋮ menu on touch screens), a top bar with a tab for each open document, navigation pane with all the folder's files (documents, and other files greyed out) and commands to manage and upload them, the editor, right pane with errors, cell comments and the document's variables, opened from a narrow bar of buttons at the right edge of the window (the panel rail); the top bar also holds the other buttons. Light and dark theme. |
 | Editor | Inside the web app: `<texl-editor>`, a document as a stack of typed cells (rich text, the default; text, Markdown, table, formula, data table and chart; formulas as `<% %>` tags; LaTeX equations in Markdown and tables), live rendering, cell comments, errors shown where they happen. Until 2026-10-26 the separate `texl-editor` package. |
 | Server | Python (FastAPI): serves one folder of documents and the web app, for one user; for a folder kept in git, also its versions. |
 | CLI    | The `stilo` command: `stilo init [folder]` makes a folder a package, with the Stilo library listed and installed as its reference `stilo` (run again in a package, it only adds the library if missing); `stilo refs` lists, adds, removes and installs a package's references; `stilo changes` lists, commits, compares and syncs the changes of a folder kept in git, shows its history and brings files back, `stilo clone` gets a package from a git host and `stilo remote` says where to sync; `stilo build` packs a package into one `.texlz` file (also `stilo pack`), or renders a document or a whole folder as web pages (`html`) or PDF files (`pdf`); `stilo release` sends a package to a packages forge as a release that never changes, `stilo publish` puts its web pages online (on the forge, or on a branch of its git remote) and `stilo login` keeps the user's credentials for a forge, with git; `stilo render <file>` prints a rendered document (or writes it to a file), says how many errors it has and can explain them; `stilo serve [folder]` starts the server on a folder, or on a `.texlz` file to edit it; `stilo edit [path]` opens Stilo in a window of its own (an optional part); `stilo tutor` opens the tutorial. |
@@ -842,6 +842,18 @@ publishing in Stilo yet, and no export command in the web app.
   quit) are in the same File menu. For extensions, API version 1.2: a
   menu can be divided into sections, and the commands panel no longer
   exists. The tutorial follows. Not released yet.
+- 2026-12-21: **several documents open, in tabs**: the bar over the
+  document has a tab for each open document. A document opened from the
+  navigation pane or by a link gets a tab, or goes to the one it has. Each
+  keeps its unsaved changes, undo history and place while another is shown,
+  and going to another document no longer asks to discard changes; closing
+  one does. A document shown again is calculated again, so it has the
+  latest values of what it imports. New commands and keys: Close document
+  (Alt+W), Next and Previous document (Alt+Page Down, Alt+Page Up).
+  Renaming, moving, deleting, Commit… and Sync take all open documents
+  into account, and so does the warning before the page or the window of
+  `stilo edit` is left. For extensions, API version 1.3: the list of open
+  documents. The tutorial follows. Not released yet.
 
 ## Known limitations
 
@@ -854,6 +866,7 @@ publishing in Stilo yet, and no export command in the web app.
 - The npm package `@onlabsorg/stilo-web` needs Vite (or a similar bundler)
   to build. On a page whose address differs from its document's, links in
   rendered text resolve against the page.
+- Tabs: a reload of the page keeps only the document shown open.
 - Links: a link to a file that does not exist opens an empty Stilo in the new
   tab, not a "file not found" page.
 - Files and folders: renaming or moving does not update links to the item;

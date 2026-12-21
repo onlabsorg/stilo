@@ -111,7 +111,7 @@ export class Registry extends Service {
  * @typedef {object} View
  * @property {string} id - Unique; an extension's are `<extension-id>.<name>`.
  *   Its address is `/?view=<id>`.
- * @property {string} label - Its name, shown in the top bar while it is open.
+ * @property {string} label - Its name, on its tab in the top bar while it is open.
  * @property {(stilo: object, params: Record<string, string>) => unknown} render -
  *   Its content, a Lit template or an element, shown in place of the editor;
  *   `params` are the other parameters of the address.

@@ -89,6 +89,8 @@ selected line in view.
 |--------|---------|-------------|
 | `runCommand(name)` | `Promise<boolean>` | Runs an editor command by name: the same action as its key (see [Commands](#commands)). Resolves to `true` if the command ran, `false` if it does not apply now. Rejects for an unknown name. |
 | `renderedHtml({hidden} = {})` | `Promise<string>` | The document as rendered, once the current rendering pass is done: the HTML each cell shows (its type's `viewHtml`, sanitised), in order, each in a `<div class="texl-cell" data-cell="<name>" data-type="<type>">`. Hidden cells are left out unless `hidden` is `true`; a cell being edited counts with its committed source. For an export or a print: equations need KaTeX's stylesheet to look right outside the editor. |
+| `refresh()` | `Promise<void>` | Renders the document again as it is, since what it imports may have changed; returns `rendered`. |
+| `resume()` | — | Takes the keyboard focus back where it was, in the cell being edited or on the sheet, e.g. when a hidden editor is shown again. |
 | `select(line, extend = false)` | — | Selects line `line` (from 1), as a click on it does, and scrolls it into view; with `extend`, selects the lines from the anchor to it, as Shift+click does. The line is kept within the sheet. Closes the type menu; does not leave edit mode or take the focus. Fires `selection-change` if the line changed. A hidden line is selected too, and the hidden cells are shown (`showHidden`). |
 | `commands` (getter) | `string[]` | The names `runCommand` takes, including `make-<type>` for every registered cell type. |
 

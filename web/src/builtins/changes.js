@@ -19,12 +19,13 @@ const panels = [
     { id: CONFLICTS, label: "Conflicts", icon: conflictsIcon, order: 60, render: () => html`<conflicts-pane></conflicts-pane>` },
 ];
 
-/** Save the open document first, if the user agrees; false if not. */
-async function saveFirst(stilo) {
-    if (!stilo.document.unsaved) return true;
-    if (!(await stilo.ui.confirm("Save the open document first?", { ok: "Save" }))) return false;
-    await stilo.document.save();
-    return true;
+/** Save the open documents first, if the user agrees; false if not, or if
+ * one could not be saved. */
+async function saveFirst({ document, ui }) {
+    if (!document.anyUnsaved) return true;
+    const names = document.list.filter((doc) => doc.unsaved).map((doc) => doc.name).join(", ");
+    if (!(await ui.confirm(`Unsaved changes in ${names}. Save them first?`, { ok: "Save" }))) return false;
+    return document.saveAll();
 }
 
 async function commit(stilo) {
@@ -127,13 +128,7 @@ function showVersions(stilo) {
         // Files changed on disk (a sync, a resolution, a restore)
         changes.on("files", async () => {
             await stilo.tree.refresh();
-            if (stilo.document.path && !stilo.document.dirty) {
-                try {
-                    await stilo.document.reload();
-                } catch {
-                    /* the document is gone */
-                }
-            }
+            await stilo.document.refresh();
         }),
     );
     let timer = null;

@@ -129,7 +129,7 @@ async function writeFiles(base, files) {
 /** The text of the editor's rendered cells, once rendered, through shadow roots. */
 async function renderedText() {
     return page.evaluate(async () => {
-        const editor = document.querySelector("stilo-app")?.shadowRoot?.querySelector("texl-editor");
+        const editor = document.querySelector("stilo-app")?.shadowRoot?.querySelector("texl-editor[data-shown]");
         if (!editor) return "";
         await editor.updateComplete;
         await editor.rendered;
@@ -159,7 +159,7 @@ async function waitForText(text, timeout = 30000) {
 
 /** The errors of the open document's rendering (undefined values returned). */
 const renderErrors = () =>
-    page.evaluate(() => document.querySelector("stilo-app").shadowRoot.querySelector("texl-editor").errors.length);
+    page.evaluate(() => document.querySelector("stilo-app").shadowRoot.querySelector("texl-editor[data-shown]").errors.length);
 
 /** The status message shown in the top bar, or "". */
 const topBarStatus = () =>
@@ -228,6 +228,59 @@ test("opens another document from the navigation pane", async () => {
     const text = await waitForText("Mezzanine floor beam");
     assert.match(text, /S355/);
     assert.equal(await renderErrors(), 0);
+    assertNoPageErrors();
+});
+
+test("keeps the documents open in tabs, each as it was left", async () => {
+    const tabs = () =>
+        page.evaluate(() =>
+            [...document.querySelector("stilo-app").shadowRoot.querySelector("top-bar").shadowRoot.querySelectorAll(".tab")].map(
+                (tab) => `${tab.title}${tab.classList.contains("shown") ? " (shown)" : ""}${tab.textContent.includes("•") ? " •" : ""}`,
+            ),
+        );
+    const waitForTabs = async (expected) => {
+        const end = Date.now() + 10000;
+        while (Date.now() < end && JSON.stringify(await tabs()) !== JSON.stringify(expected)) await new Promise((r) => setTimeout(r, 50));
+        assert.deepEqual(await tabs(), expected);
+    };
+    await waitForTabs(["/sample.texl", "/packages/beam/beam-check.texl (shown)"]);
+    // Leave an edit unfinished in one, and look at the other
+    await page.click('stilo-app >>> top-bar >>> .tab[title="/sample.texl"] [role="tab"]');
+    await waitForText(EDIT);
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("stilo-app >>> texl-editor[data-shown] >>> .cm-content", { timeout: 10000 });
+    await page.keyboard.down("Control");
+    await page.keyboard.press("End");
+    await page.keyboard.up("Control");
+    await page.keyboard.type(" Half");
+    await page.keyboard.down("Alt");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.up("Alt");
+    await waitForTabs(["/sample.texl", "/packages/beam/beam-check.texl (shown)"]);
+    await waitForText("Mezzanine floor beam");
+    // Back: the cell is still being edited, and takes the keys
+    await page.goBack();
+    await waitForTabs(["/sample.texl (shown)", "/packages/beam/beam-check.texl"]);
+    await page.waitForFunction(
+        () => {
+            let active = document.activeElement;
+            while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+            return active?.classList.contains("cm-content");
+        },
+        { timeout: 10000 },
+    );
+    await page.keyboard.type("way");
+    await page.keyboard.down("Control");
+    await page.keyboard.press("Enter");
+    await page.keyboard.up("Control");
+    await waitForText("Halfway");
+    await waitForTabs(["/sample.texl (shown) •", "/packages/beam/beam-check.texl"]);
+    // Closing it asks, as it has unsaved changes
+    await page.click('stilo-app >>> top-bar >>> .tab[title="/sample.texl"] .close');
+    await (await page.waitForSelector("stilo-app >>> stilo-dialog >>> button.danger", { timeout: 10000 })).click();
+    await waitForTabs(["/packages/beam/beam-check.texl (shown)"]);
+    assert.equal(new URL(page.url()).pathname, "/packages/beam/beam-check.texl");
+    assert.doesNotMatch(await readFile(join(folder, "sample.texl"), "utf8"), /Half/);
     assertNoPageErrors();
 });
 

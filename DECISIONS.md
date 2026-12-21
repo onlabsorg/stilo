@@ -1109,3 +1109,21 @@ Refines S42.
 
 *Reason:* the founder's choice (2026-12-21): the same mark on the site and
 in the program, and each button beside what it closes.
+
+## S44 — 2026-12-21 — Several documents open, in tabs
+- The top bar holds a tab per open document. A document opened, from the
+  navigation pane or by a link, gets a tab, or goes to the one it has.
+  Leaving a document no longer asks about unsaved changes; closing it does.
+- Every open document keeps its own `<texl-editor>`, hidden while another
+  is shown, so that nothing of it is lost; shown again it is rendered
+  again, as what it imports may have changed.
+- `document` and the services on it (`editor`, `errors`, `comments`,
+  `variables`) stay about the one document shown; `document.list` has them
+  all (extension API 1.3). Existing extensions keep working.
+- The address names the document shown only. The open tabs are not kept
+  over a reload of the page (open, to decide).
+- The keys are Alt+W and Alt+Page Up/Down: browsers keep Ctrl+W, Ctrl+Tab
+  and Ctrl+Page Up/Down for their own tabs.
+
+*Reason:* the founder's choice (2026-12-21): a report is written with the
+documents it takes its values from open beside it.

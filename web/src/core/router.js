@@ -6,7 +6,7 @@ import { readRoute, routeUrl } from "../route.js";
 
 /**
  * Holds the navigation root (a folder path) and opens the document of the
- * address (`document.load`). `go` adds a history entry, `replace` changes
+ * address (`document.load`; the others stay open). `go` adds a history entry, `replace` changes
  * the current one; the back and forward buttons apply the address again.
  */
 export class Router extends Service {
@@ -58,25 +58,22 @@ export class Router extends Service {
     }
 
     /** Show a route (`{root, doc}`, or `{root, view, params}` for a view),
-     * with a new history entry. Leaving a document with unsaved changes
-     * asks first; declined, nothing happens. */
+     * with a new history entry. The document shown before stays open
+     * (`document.list`), with its unsaved changes. */
     async go(route) {
-        const { document, ui } = this._stilo;
-        const doc = route.view ? null : (route.doc ?? null);
-        if (document.dirty && doc !== document.path && !(await ui.confirm("Discard unsaved changes?", { ok: "Discard", danger: true }))) return;
         this._history.pushState(null, "", routeUrl(route));
         return this.apply(route);
     }
 
-    /** Show a route in place of the current history entry, without asking
-     * (the old address is gone, e.g. after a move). */
+    /** Show a route in place of the current history entry (the old address
+     * is gone, e.g. after a move). */
     replace(route) {
         this._history.replaceState(null, "", routeUrl(route));
         return this.apply(route);
     }
 
-    /** Show a route without touching the history. A view closes the
-     * document. */
+    /** Show a route without touching the history. While a view is shown, no
+     * document is. */
     async apply({ root, doc, view = null, params = {} }) {
         view = view || null;
         params = view ? { ...params } : {};

@@ -147,7 +147,7 @@ describe("copying a tree item's path", () => {
      * recording what is copied in `stilo.copied`. */
     function setUp(open, homes) {
         const stilo = createStilo();
-        stilo.document._path = open;
+        if (open) stilo.document.load(open);
         stilo.transport.use(async (url) => {
             const folder = decodeURIComponent(new URL(url).pathname).replace(/^\/_api\/files\//, "").replace(/\/?~\/package\.texl$/, "");
             const home = homes[folder];

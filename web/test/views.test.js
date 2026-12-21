@@ -1,3 +1,4 @@
+import { activateBuiltins } from "../src/builtins/index.js";
 import { expect } from "@open-wc/testing";
 import { createStilo, Router } from "../src/core/index.js";
 import { readRoute, routeUrl } from "../src/route.js";
@@ -41,7 +42,7 @@ function setUp(address = "/a/b.texl") {
         location: at(address),
         window: new EventTarget(),
     });
-    const editor = Object.assign(new EventTarget(), { value: "", editing: false, focus() {} });
+    const editor = Object.assign(new EventTarget(), { value: "", editing: false, focus() {}, refresh() {}, resume() {} });
     stilo.document.on("change", () => stilo.document.path && !stilo.editor.element && stilo.editor.attach(editor));
     const questions = [];
     stilo.ui.confirm = async (q) => (questions.push(q), true);
@@ -67,12 +68,18 @@ describe("views service and router", () => {
         expect(stilo.document.path).to.equal("a/b.texl");
     });
 
-    it("ask before leaving unsaved changes for a view", async () => {
+    it("keep the document open, with its unsaved changes, behind a view", async () => {
         const { stilo, questions } = setUp();
+        activateBuiltins(stilo);
         await stilo.router.start();
         stilo.editor.emit("edit");
         await stilo.views.open("x.page");
-        expect(questions).to.deep.equal(["Discard unsaved changes?"]);
+        expect(questions).to.deep.equal([]);
+        expect(stilo.document.path).to.be.null;
+        expect(stilo.document.list.map((doc) => [doc.path, doc.dirty])).to.deep.equal([["a/b.texl", true]]);
+        // Closing the view goes back to it
+        await stilo.commands.run("close-document");
+        expect([stilo.router.view, stilo.document.path, stilo.document.dirty]).to.deep.equal([null, "a/b.texl", true]);
     });
 
     it("fire change when only the parameters change", async () => {
@@ -125,7 +132,7 @@ describe("views in the app", () => {
             expect(app.shadowRoot.querySelector("texl-editor")).to.be.null;
             const bar = app.shadowRoot.querySelector("top-bar");
             await bar.updateComplete;
-            expect(bar.renderRoot.querySelector(".title").textContent).to.contain("Dashboard");
+            expect(bar.renderRoot.querySelector(".tab.shown").textContent).to.contain("Dashboard");
             await app.stilo.router.apply({ root: "", view: "gone.page", params: {} });
             await app.updateComplete;
             expect(app.shadowRoot.querySelector(".placeholder").textContent).to.contain("gone.page");

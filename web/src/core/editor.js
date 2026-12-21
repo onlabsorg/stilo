@@ -24,8 +24,9 @@ const EVENTS = {
  */
 
 /**
- * A new `<texl-editor>` is made for every document, so value, undo history
- * and selection start fresh. The view that makes it attaches it here; the
+ * Every open document has a `<texl-editor>` of its own, so value, undo
+ * history and selection are its own; the one of the document shown is
+ * attached here, by the view that makes it (or by `document`, shown again); the
  * service passes on its events (`edit`, `comments-click`, `errors-change`,
  * `error-click`, `selection-change`, `mark-click`, `data-change`, with
  * the editor's
@@ -181,7 +182,7 @@ export class Editor extends Service {
         this.changed();
     }
 
-    /** Let go of the editor: a new document is coming, in a new one. Who
+    /** Let go of the editor: another document is coming, in its own. Who
      * waits for the old one gets `null`. */
     reset() {
         this.attach(null);
@@ -220,8 +221,8 @@ export class Editor extends Service {
      * packed package too. The place is `{path?, uri?, line?, cell?}`: the
      * document by its path or its public URL (the open one without either),
      * and in it the cell named `cell` or else line `line`. Resolves to
-     * whether it got there: `false` if the document was not opened (the
-     * user kept unsaved changes, or it cannot be read) or has no such cell.
+     * whether it got there: `false` if the document cannot be read or has
+     * no such cell.
      * @param {{path?: string, uri?: string, line?: number, cell?: string}} place
      * @returns {Promise<boolean>}
      */

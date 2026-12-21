@@ -24,7 +24,7 @@ copied, sent, compared and kept like any other file.
 | Part | What it shows |
 |------|---------------|
 | Menu bar | All the commands, by menu, at the top. In a narrow window the last menus are in the **⋮** menu; on a phone or a tablet they all are, at the top right. |
-| Top bar | The name of the open document, with a dot (•) while it has unsaved changes. |
+| Tabs | The open documents, over the sheet, with a dot (•) while they have unsaved changes. Click a tab to go to its document, and its **×** to close it. |
 | Navigation pane | The documents of the folder, on the left. Click a folder to open or fold it, and a document to open it. Other files (images, PDFs) are greyed out and open in a new tab. |
 | The sheet | The open document, as numbered lines. Each line is a *cell*. |
 | Right pane | The errors of the document, the comments of a line, or the variables of the document. The buttons at the right edge open them, one at a time. |
@@ -36,6 +36,9 @@ Try it:
   the arrow keys move through it.
 - Press **Ctrl+B** to hide the navigation pane, and again to show it. The
   **‹** button at its top hides it too, and **☰** brings it back.
+- Click another document in the navigation pane: it opens in a tab of its
+  own. Come back with the tab of this one. **Alt+W** closes a document,
+  **Alt+Page Down** and **Alt+Page Up** go through the open ones.
 - Press **Alt+T** to switch between the dark and the light theme.
 
 On a Mac, use **⌘** where the lessons say **Ctrl**, and **⌥** (Option) for
@@ -48,8 +51,8 @@ On a Mac, use **⌘** where the lessons say **Ctrl**, and **⌥** (Option) for
    between the brackets is a formula; lesson 4 explains formulas.
 3. Replace `Your name` with your name. Keep the double quotes around it.
 4. Press **Ctrl+Enter** to keep the change. (**Escape** would throw it away.)
-5. Press **Ctrl+S** to save. The dot (•) after the document's name in the
-   top bar goes away.
+5. Press **Ctrl+S** to save. The dot (•) after the document's name in its
+   tab goes away.
 
 The line after yours checks your work: it shows ✓ Done when you have
 written your name.
