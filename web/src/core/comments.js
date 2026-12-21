@@ -33,9 +33,10 @@ export class Comments extends Service {
         return this._line;
     }
 
-    /** Read the comments of the document's text again. */
+    /** Read the comments of the document's text again. A text file that is
+     * not a document has none. */
     read(text) {
-        const cells = parseDocument(text ?? "");
+        const cells = this._stilo.document.kind === "text" ? [] : parseDocument(text ?? "");
         this._list = cells.map((cell, i) => ({ line: i + 1, comments: cellComments(cell.texl) }));
         this.changed();
     }

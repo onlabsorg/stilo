@@ -31,10 +31,19 @@ async function check(response) {
 /** What a version 0 server can do (docs/protocol.md, GET the server's info). */
 export const V0_CAPABILITIES = ["files", "tree", "folders", "move", "upload", "home"];
 
+/** The text of a file's bytes; throws if they are not UTF-8 text. */
+function decodeText(bytes) {
+    try {
+        const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+        if (!text.includes("\0")) return text;
+    } catch {}
+    throw new Error("This file cannot be edited here: it is not text in UTF-8.");
+}
+
 const encode = (path) => path.split("/").map(encodeURIComponent).join("/");
 
-/** Whether the file at `path` is a Texl document; any other file is opened
- * by its public URL, not in the editor. */
+/** Whether the file at `path` is a Texl document. Of the other files, the
+ * text files are edited as text, and the rest open by their public URL. */
 export const isDocument = (path) => path.endsWith(".texl");
 
 /** The extension of a packed package: a package in one zip file, which the
@@ -158,10 +167,17 @@ export class Transport {
         }
     }
 
-    /** GET a file: `{text, etag}`. */
-    async readFile(path) {
+    /**
+     * GET a file: `{text, etag}`. With `strict`, the text is what the file
+     * holds exactly, a byte order mark included, so that writing it back
+     * changes nothing; a file that is not text in UTF-8 is refused.
+     * @param {string} path
+     * @param {{strict?: boolean}} [options]
+     */
+    async readFile(path, { strict = false } = {}) {
         const response = await this.fetch(this.contentUrl(path), { cache: "no-store" });
-        return { text: await response.text(), etag: response.headers.get("ETag") };
+        const text = strict ? decodeText(await response.arrayBuffer()) : await response.text();
+        return { text, etag: response.headers.get("ETag") };
     }
 
     /**

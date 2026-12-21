@@ -209,7 +209,7 @@ describe("commands that do not apply", () => {
             expect(reason(id, node(stilo, "beam.texl")), id).to.be.null;
         }
         expect(reason("tree-delete", node(stilo, ""))).to.equal("It holds read-only items");
-        for (const id of ["new-document", "tree-new-folder", "tree-upload"]) expect(reason(id, refs), id).to.contain("a reference");
+        for (const id of ["new-document", "new-file", "tree-new-folder", "tree-upload"]) expect(reason(id, refs), id).to.contain("a reference");
         expect(reason("tree-duplicate", steel)).to.contain("a reference");
         expect(reason("tree-copy-link", steel)).to.be.null;
     });

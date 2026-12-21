@@ -43,10 +43,13 @@ is a plain text file, which any text editor can open.
 ## Files and folders
 
 The navigation pane shows the documents of the folder, and its other files
-too, greyed out: images, PDFs, data. Click one of those to open it in a new
-browser tab. Right-click a document, a file, a folder or the empty area of
-the pane for its commands; **Show other files**, in the menu of the empty
-area, hides or shows the greyed-out files.
+too, greyed out. A click on a text file (`.txt`, `.md`, `.csv`, a script)
+opens it here, to edit and save like a document; an image or a PDF opens in
+a new browser tab. **New file…**, in the menu of a folder, makes a text file:
+type its name with the extension, as `loads.csv` (with `.texl` it is a
+document, as **New document…** makes). Right-click a document, a file, a
+folder or the empty area of the pane for its commands; **Show other files**,
+in the menu of the empty area, hides or shows the greyed-out files.
 
 **Your turn.**
 

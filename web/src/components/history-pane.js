@@ -2,6 +2,8 @@ import { LitElement, html, css } from "lit";
 import { base } from "./shared.js";
 import { closeIcon, commitIcon, saveIcon, syncIcon } from "../icons.js";
 import { StiloController } from "../core/context.js";
+import { isDocument } from "../api.js";
+import { isTextFile } from "../editor/languages.js";
 
 const day = (iso) => (iso ?? "").slice(0, 10);
 
@@ -166,7 +168,7 @@ export class HistoryPane extends LitElement {
 
     _openFile(path) {
         const { router } = this.stilo;
-        if (path.endsWith(".texl")) router.go({ root: router.root, doc: path });
+        if (isDocument(path) || isTextFile(path)) router.go({ root: router.root, doc: path });
         else window.open(this.stilo.transport.documentUrl(path), "_blank", "noopener");
     }
 

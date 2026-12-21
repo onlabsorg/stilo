@@ -21,7 +21,7 @@ to Word and Excel users, and renders them from the command line.
 | Part   | What                                                          |
 |--------|---------------------------------------------------------------|
 | Web app | The user interface (Lit web components, Vite): a menu bar with all the commands (a single ⋮ menu on touch screens), a top bar with a tab for each open document, navigation pane with all the folder's files (documents, and other files greyed out) and commands to manage and upload them, the editor, right pane with errors, cell comments and the document's variables, opened from a narrow bar of buttons at the right edge of the window (the panel rail); the top bar also holds the other buttons. Light and dark theme. |
-| Editor | Inside the web app: `<texl-editor>`, a document as a stack of typed cells (rich text, the default; text, Markdown, table, formula, data table and chart; formulas as `<% %>` tags; LaTeX equations in Markdown and tables), live rendering, cell comments, errors shown where they happen. Until 2026-10-26 the separate `texl-editor` package. |
+| Editor | Inside the web app: `<texl-editor>`, a document as a stack of typed cells (rich text, the default; text, Markdown, table, formula, data table and chart; formulas as `<% %>` tags; LaTeX equations in Markdown and tables), live rendering, cell comments, errors shown where they happen. Beside it, a text editor for the other text files of the folder (notes, data, scripts), with the colours of their language. Until 2026-10-26 the separate `texl-editor` package. |
 | Server | Python (FastAPI): serves one folder of documents and the web app, for one user; for a folder kept in git, also its versions. |
 | CLI    | The `stilo` command: `stilo init [folder]` makes a folder a package, with the Stilo library listed and installed as its reference `stilo` (run again in a package, it only adds the library if missing); `stilo refs` lists, adds, removes and installs a package's references; `stilo changes` lists, commits, compares and syncs the changes of a folder kept in git, shows its history and brings files back, `stilo clone` gets a package from a git host and `stilo remote` says where to sync; `stilo build` packs a package into one `.texlz` file (also `stilo pack`), or renders a document or a whole folder as web pages (`html`) or PDF files (`pdf`); `stilo release` sends a package to a packages forge as a release that never changes, `stilo publish` puts its web pages online (on the forge, or on a branch of its git remote) and `stilo login` keeps the user's credentials for a forge, with git; `stilo render <file>` prints a rendered document (or writes it to a file), says how many errors it has and can explain them; `stilo serve [folder]` starts the server on a folder, or on a `.texlz` file to edit it; `stilo edit [path]` opens Stilo in a window of its own (an optional part); `stilo tutor` opens the tutorial. |
 | Desktop window | `stilo edit`: the web app in a native window, like any program, with no browser or port; there the web app's File menu also opens a package folder or a packed package; it asks before leaving unsaved changes. An optional part of the package (`stilo-cli[app]`: the system's web view on Windows and macOS, Qt on Linux). |
@@ -854,6 +854,18 @@ publishing in Stilo yet, and no export command in the web app.
   into account, and so does the warning before the page or the window of
   `stilo edit` is left. For extensions, API version 1.3: the list of open
   documents. The tutorial follows. Not released yet.
+- 2026-12-21: **text files open in the editor**: a click on a text file in
+  the navigation pane (Markdown, CSV, JSON, Python and many others) opens
+  it in a tab, in the same text editor the cells use, with line numbers and
+  the colours of its language; it is saved and closed as a document is.
+  Saving keeps the file's line breaks, and a file that is not plain text
+  (UTF-8) is refused rather than damaged. **New file…**, next to New
+  document… in the menus, creates a file under a name typed with its
+  extension (with `.texl`, a document). Images, PDFs and unknown files
+  still open in a new browser tab; new commands in their menu: Edit as
+  text, Open in a new browser tab. An open text file has its own address,
+  `/?file=<path>`. For extensions, API version 1.4: whether the open file
+  is a document or a text file. The tutorial follows. Not released yet.
 
 ## Known limitations
 
@@ -867,6 +879,9 @@ publishing in Stilo yet, and no export command in the web app.
   to build. On a page whose address differs from its document's, links in
   rendered text resolve against the page.
 - Tabs: a reload of the page keeps only the document shown open.
+- Text files: only text in UTF-8, so not some older Windows files; no
+  search in a file; a link in a document to a text file opens the file in a
+  new browser tab, not in the editor.
 - Links: a link to a file that does not exist opens an empty Stilo in the new
   tab, not a "file not found" page.
 - Files and folders: renaming or moving does not update links to the item;

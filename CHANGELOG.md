@@ -6,6 +6,24 @@ change the interfaces.
 
 ## Unreleased
 
+- **Text files open in the editor**: a click on a text file in the
+  navigation pane (Markdown, CSV, JSON, YAML, Python and many others) opens
+  it in a tab, in the text editor of the cells, with line numbers and the
+  colours of its language. It is saved, closed, undone and kept in versions
+  as a document is. Saving changes only what was edited: Windows line breaks
+  and a byte order mark stay. A file that is not text in UTF-8 is refused
+  rather than damaged. Images, PDFs and other files still open in a new
+  browser tab. **New file…**, next to New document… in the menus, creates a
+  text file under the name typed, extension included, and opens it; with
+  `.texl` it is a document, as New document… makes.
+  New in the menu of a file that is not a document: **Edit as
+  text**, for a file Stilo does not know as text (an SVG, for one), and
+  **Open in a new browser tab**. The address of an open text file is
+  `/?file=<path>`.
+- For extensions (API 1.4): `document.kind`, and `kind` of each in
+  `document.list`: `"document"`, or `"text"` for a text file, which has no
+  cells, comments, errors or variables, and for which mark providers are not
+  asked; `transport.readFile(path, {strict: true})`.
 - **Several documents open, in tabs**: the bar over the document has a tab
   for each open document. Opening a document, from the navigation pane or by
   a link, opens a tab or goes to the one it has; each keeps its unsaved

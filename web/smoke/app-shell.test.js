@@ -284,6 +284,60 @@ test("keeps the documents open in tabs, each as it was left", async () => {
     assertNoPageErrors();
 });
 
+test("edits a text file, with its language highlighted, and saves only the edit", async () => {
+    // Windows line breaks and a byte order mark, which must stay
+    await writeFile(join(folder, "script.py"), "\uFEFFdef span():\r\n    return 6\r\n");
+    await writeFile(join(folder, "photo.dat"), Buffer.from([0xff, 0xd8, 0x00, 0x01]));
+    await page.goto(`${base}/packages/beam/beam-check.texl`);
+    await waitForText("Mezzanine floor beam");
+    await clickTreeItem("script.py");
+    const content = await page.waitForSelector("stilo-app >>> text-file-editor[data-shown] >>> .cm-content", { timeout: 10000 });
+    await page.waitForFunction(() => location.search === "?file=script.py", { timeout: 10000 });
+    // The language is loaded when it is needed: then the keyword has a colour
+    await page.waitForFunction((e) => [...e.querySelectorAll("span")].some((s) => s.textContent === "def"), { timeout: 10000 }, content);
+    await content.click();
+    await page.keyboard.down("Control");
+    await page.keyboard.press("End");
+    await page.keyboard.up("Control");
+    await page.keyboard.type("# metres");
+    await page.keyboard.down("Control");
+    await page.keyboard.press("s");
+    await page.keyboard.up("Control");
+    await page.waitForFunction(`(${topBarStatus})() === "Saved"`, { timeout: 10000 });
+    assert.equal(await readFile(join(folder, "script.py"), "utf8"), "\uFEFFdef span():\r\n    return 6\r\n# metres");
+    // The address opens it again; a file that is not text is refused
+    await page.reload();
+    await page.waitForSelector("stilo-app >>> text-file-editor[data-shown] >>> .cm-content", { timeout: 10000 });
+    await page.goto(`${base}/?file=photo.dat`);
+    const refusal = await page.waitForSelector("stilo-app >>> .placeholder.error", { timeout: 10000 });
+    assert.match(await refusal.evaluate((e) => e.textContent), /not text in UTF-8/);
+    await page.goto(`${base}/packages/beam/beam-check.texl`);
+    await waitForText("Mezzanine floor beam");
+    assertNoPageErrors();
+});
+
+test("creates a text file from a folder's menu", async () => {
+    const folderItem = await page.waitForSelector('stilo-app >>> nav-pane >>> .item[title="library"]', { timeout: 10000 });
+    await folderItem.click({ button: "right" });
+    const items = await page.$$("stilo-app >>> nav-pane >>> context-menu >>> button");
+    for (const item of items) if ((await item.evaluate((e) => e.textContent)).includes("New file…")) await item.click();
+    await page.waitForSelector("stilo-app >>> nav-pane >>> .naming input", { timeout: 10000 });
+    await page.keyboard.type("loads.csv"); // over the selected suggestion
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => location.search === "?file=library/loads.csv", { timeout: 10000 });
+    await page.waitForSelector("stilo-app >>> text-file-editor[data-shown] >>> .cm-focused", { timeout: 10000 });
+    await page.keyboard.type("case,kN");
+    await page.keyboard.down("Control");
+    await page.keyboard.press("s");
+    await page.keyboard.up("Control");
+    await page.waitForFunction(`(${topBarStatus})() === "Saved"`, { timeout: 10000 });
+    assert.equal(await readFile(join(folder, "library/loads.csv"), "utf8"), "case,kN");
+    await rm(join(folder, "library/loads.csv"));
+    await page.goto(`${base}/packages/beam/beam-check.texl`);
+    await waitForText("Mezzanine floor beam");
+    assertNoPageErrors();
+});
+
 test("opens and closes a panel from the panel rail", async () => {
     // The rail is always shown, a click opens the panel
     // in the right pane, a second click closes it

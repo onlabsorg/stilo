@@ -1127,3 +1127,25 @@ in the program, and each button beside what it closes.
 
 *Reason:* the founder's choice (2026-12-21): a report is written with the
 documents it takes its values from open beside it.
+
+## S45 — 2026-12-21 — Text files are edited in the source editor
+- A file that is not a Texl document opens in a tab as a document does, in
+  `<text-file-editor>`: the CodeMirror editor of the cells
+  (`code-editor.js`, shared with `TextCell`), with line numbers and the
+  language of the file's name. It has the part of `<texl-editor>`'s
+  interface that the services use, so they treat both alike;
+  `document.kind` (extension API 1.4) tells them apart.
+- Languages come from `@codemirror/language-data`, each loaded when a file
+  first needs it. A click opens as text the files known by name (a
+  language, or a short list of plain ones); images, SVG included, PDFs and
+  unknown files open in the browser as before, with **Edit as text** in
+  their menu.
+- The address is `/?file=<path>`: `/<path>` is the file itself for every
+  client (the protocol), and stays so. The protocol does not change.
+- Only text in UTF-8 is opened, and what is not edited is written back as it
+  was (line breaks, byte order mark), so that opening a file cannot damage
+  it.
+
+*Reason:* the founder's request (2026-12-21): a package holds data, notes
+and scripts beside its documents, to be edited in the same place and with
+the same editor.

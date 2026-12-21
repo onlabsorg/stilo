@@ -74,13 +74,13 @@ describe("nav-pane menus", () => {
     it("offers the folder commands on a folder", async () => {
         const el = await pane();
         await rightClick(el, row(el, "projects").querySelector(".item"));
-        expect(labels(el)).to.deep.equal(["New document…", "New folder…", "Upload files…", "Open as root", "Rename", "Move to…", "Copy relative path", "Copy package path", "Delete"]);
+        expect(labels(el)).to.deep.equal(["New document…", "New file…", "New folder…", "Upload files…", "Open as root", "Rename", "Move to…", "Copy relative path", "Copy package path", "Delete"]);
     });
 
     it("offers the pane commands on the empty area", async () => {
         const el = await pane();
         await rightClick(el, el.renderRoot.querySelector(".tree"));
-        expect(labels(el)).to.deep.equal(["New document…", "New folder…", "Upload files…", "Refresh", "Show other files"]);
+        expect(labels(el)).to.deep.equal(["New document…", "New file…", "New folder…", "Upload files…", "Refresh", "Show other files"]);
     });
 
     it("runs the chosen command on the node of the menu, and closes", async () => {
@@ -248,10 +248,26 @@ describe("nav-pane other files", () => {
         expect(link.rel).to.equal("noopener");
     });
 
+    it("opens a text file in the editor, and leaves a click with Ctrl to the browser", async () => {
+        const el = await pane(withOthers, { open: ["c", "data"] });
+        const link = row(el, "d.csv").querySelector("a.item");
+        expect(link.getAttribute("href")).to.equal("/?file=c/data/d.csv");
+        expect(link.target).to.equal("");
+        const click = (init) => {
+            const event = new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, ...init });
+            // The page must not follow the link
+            el.addEventListener("click", (e) => ((event.left = !e.defaultPrevented), e.preventDefault()), { once: true });
+            link.dispatchEvent(event);
+            return event.left;
+        };
+        expect(click({ ctrlKey: true })).to.equal(true);
+        expect(click()).to.equal(false);
+    });
+
     it("offers the commands for other files", async () => {
         const el = await pane(withOthers);
         await rightClick(el, row(el, "report.pdf").querySelector(".item"));
-        expect(labels(el)).to.deep.equal(["Rename", "Move to…", "Download", "Copy relative path", "Copy package path", "Delete"]);
+        expect(labels(el)).to.deep.equal(["Edit as text", "Open in a new browser tab", "Rename", "Move to…", "Download", "Copy relative path", "Copy package path", "Delete"]);
     });
 
     it("says there are no documents when nothing is left", async () => {

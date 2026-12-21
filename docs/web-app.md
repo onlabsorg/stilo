@@ -114,7 +114,7 @@ The **`extensions`** service (`core/extensions.js`) does the work:
 An extension is skipped, reported in the console and the status, with
 whatever it registered undone, when it has no `activate`, its id is not
 valid or taken, its `apiVersion` does not match (`API_VERSION`, now
-`"1.3"`: the same major version, a minor version up to this one), or its
+`"1.4"`: the same major version, a minor version up to this one), or its
 `activate` throws.
 
 `activate` gets a **scoped `stilo`**: the same services, through a proxy
@@ -430,11 +430,15 @@ throws is reported in the console and left out.
 
 **`document`** holds the open documents and which one is shown. `list`
 gives them in the order they were opened, each an `OpenDocument`: `path`,
-`name`, `dirty`, `unsaved`, `readOnly`, `error`, and `element`, its editor
-once read. `anyUnsaved` says whether any has unsaved changes, `within(path)`
+`name`, `kind`, `dirty`, `unsaved`, `readOnly`, `error`, and `element`, its
+editor once read. `kind` is `"document"`, or `"text"` for a text file that
+is not a Texl document (S45): its editor is a `<text-file-editor>`
+([docs/editor.md](editor.md#text-files)), it is read with `strict`, and the
+`comments` and `editor` services find no cells in it; on a server without
+the capability `rewrite` it is read-only. `anyUnsaved` says whether any has unsaved changes, `within(path)`
 gives those that are a tree item or in it, `recent` is the path of the one
 shown last. The service's own properties are those of the document shown,
-and say `null` or `false` without one: `path`, `error` (why it could not be
+and say `null` or `false` without one: `path`, `kind`, `error` (why it could not be
 read), `dirty` (unsaved changes), `unsaved` (the same, or a cell being
 edited), `readOnly` (why it cannot be changed, from the `tree` service's
 read-only providers, or `null`). An edit makes it dirty and clears the
@@ -502,7 +506,8 @@ renders:
 - the editors of the open documents, all but the one shown hidden (their
   `url` is the document's public address, so relative imports resolve from
   the document's folder); the one shown has the attribute `data-shown` and
-  is attached to the `editor` service after every rendering;
+  is attached to the `editor` service after every rendering. A text file
+  has a `<text-file-editor>` in place of the `<texl-editor>`;
 - the view of the address, if any (`router.view`, `views`), or the source
   view, whose close button runs Show source again;
 - the menu bar, or on a touch screen (`touch`, from the media query
@@ -593,7 +598,9 @@ file, a folder or a packed package (`archive`: the name without
 `parentFolder` and `baseName` help with tree nodes and paths.
 
 The commands on files and folders are in `builtins/files.js`, one function
-each, taking the services and a node: `newDocument`, `duplicate`,
+each, taking the services and a node: `newDocument`, `newFile` (a text
+file, its whole name typed, extension included: with `.texl` the document
+`newDocument` makes, else empty), `duplicate`,
 `newFolder`, `upload` (the browser's file dialog; a name that exists or
 cannot be used is skipped, and the status lists it), `rename` (the name is
 asked in the item's row; a document's without `.texl`, another file's with
@@ -623,6 +630,8 @@ bookmarked and the back button works (the `router` service):
                              root = packages, check.texl open
 /?view=dash.board&root=packages&folder=a
                              the view dash.board, params {folder: "a"}
+/?file=data/loads.csv        the text file data/loads.csv open (its own path
+                             is the address of the file itself)
 ```
 
 `readRoute(url)` returns `{root, doc, view, params}` for an address (with
@@ -664,7 +673,7 @@ as hover text, and `run` does not run it but says in the status "Save is
 not available: …". Stilo's own: Save and the editor commands that change
 the document (`changes` in `editorCommands()`) do not apply to a read-only
 document; Rename, Move to… and Delete not to a read-only item, nor to a
-folder holding one (`tree.lockedReason`); New document…, New folder…,
+folder holding one (`tree.lockedReason`); New document…, New file…, New folder…,
 Upload files… and Duplicate not where the new item would go in a read-only
 folder or a packed package (`tree.addReason`); Download only to a file or
 a packed package.
@@ -713,7 +722,7 @@ Stilo's own commands:
 - Commands without `run` (Mod+E and Shift+F2 inside a cell's text
   editor, `cell` in `editorCommands()`) are listed for reference: they
   belong to the cell.
-- **Navigation pane commands** (ids `tree-*`, and New document) act on a
+- **Navigation pane commands** (ids `tree-*`, New document and New file) act on a
   tree node, the functions of `builtins/files.js`. From a menu or a key of
   `<nav-pane>` the node is the item's (`commands.run(id, {node})`). From
   the menu bar they act on `tree.target`: the item last focused or
@@ -736,11 +745,18 @@ edited stays so.
 **Other files.** The tree lists every file. Files that are not documents
 (`isDocument`) are muted (`--text-faint`, their own icon), and so are
 folders holding files but no document at any depth; an empty folder is not
-muted, being a place for documents. Another file's row is a link to its
+muted, being a place for documents. A text file (`isTextFile` in
+`editor/languages.js`, by its name) opens in the text editor on a click
+(S45); its row is a link to that address, `/?file=<path>`, so the browser's
+own ways to open a link work too. Any other file's row is a link to its
 public URL with `target="_blank"` and `rel="noopener"`, so a click or
 Enter opens it in a new tab, where the server sandboxes what could run
 scripts. With `showOther` off (Show other files, in the pane's menu)
-`<nav-pane>` leaves the muted items out.
+`<nav-pane>` leaves the muted items out. Their menu, `tree/other`, starts
+with Edit as text (`tree-edit-text`, for any file: one that is not text in
+UTF-8 is refused when it is read) and Open in a new browser tab
+(`tree-open-tab`). With a text file open, the commands on cells and Show
+source are greyed out; Undo and Redo work.
 
 `<nav-pane>` is the `tree` service's view for names: `tree.askName(request)`
 opens the pane if needed and calls the pane's `askName({folder, replaces,
@@ -801,7 +817,7 @@ Its methods:
 
 | Method                     | Protocol                 | Returns            |
 |----------------------------|--------------------------|--------------------|
-| `readFile(path)`           | GET a file               | `{text, etag}`     |
+| `readFile(path, {strict}?)` | GET a file; with `strict`, the exact text, a byte order mark included, and an error if it is not UTF-8 | `{text, etag}` |
 | `createFile(path, text)`   | CREATE                   | the ETag           |
 | `uploadFile(path, file)`   | CREATE, with the bytes of a `File` | —        |
 | `updateFile(path, text, etag)` | UPDATE with `If-Match`, of a document or another file (`rewrite`), with a text or a `Blob` | the new ETag |

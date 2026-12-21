@@ -72,7 +72,7 @@ into a front end or, later, loaded at run time.
 | Field | Is |
 |-------|----|
 | `id` | Lowercase letters, digits and dashes, starting with a letter. Its commands, panels, views and top-bar and status items are named `<id>.<name>` |
-| `apiVersion` | The API version it was written for, `"major.minor"`. It works with a Stilo of the same major version and a minor version up to Stilo's (`API_VERSION`, now `"1.3"`: 1.1 added `hide`; 1.2 `section`, and removed the panel `commands`; 1.3 several open documents, `document.list`) |
+| `apiVersion` | The API version it was written for, `"major.minor"`. It works with a Stilo of the same major version and a minor version up to Stilo's (`API_VERSION`, now `"1.4"`: 1.1 added `hide`; 1.2 `section`, and removed the panel `commands`; 1.3 several open documents, `document.list`; 1.4 text files, `document.kind`) |
 | `activate(stilo)` | Registers its contributions. May be async |
 | `deactivate()` | Optional: undoes what its registrations do not |
 
@@ -148,7 +148,7 @@ details of each service.
 | Mark cells | `editor.decorate(({path, value, cells}) => [{cell, text, tone, title}])`; `editor.invalidate()`; event `mark-click` | `dispose` |
 | Get the document as rendered | `await editor.renderedHtml()`: the HTML each cell shows, sanitised, one `<div class="texl-cell" data-cell data-type>` each, hidden cells left out (`{hidden: true}` to keep them) | — |
 | Know which cell is selected | `editor.selection`, `{path, line, cell}`: the document, the line and its cell's name, the anchor of marks and notes (`null` where there is no stable name); event `selection-change`, with `{line, cell}` | — |
-| Know which documents are open | `document.list`, each `{path, name, dirty, unsaved, readOnly, error}`, a tab each; `document.path` and the other services (`editor`, `errors`, `comments`, `variables`) are about the one shown. `document.close(path)` closes one, asking if it has unsaved changes. `document.on("open")` fires each time one is shown, again too (API 1.3) | — |
+| Know which documents are open | `document.list`, each `{path, name, kind, dirty, unsaved, readOnly, error}`, a tab each; `document.path` and the other services (`editor`, `errors`, `comments`, `variables`) are about the one shown. `document.close(path)` closes one, asking if it has unsaved changes. `document.on("open")` fires each time one is shown, again too (API 1.3). `kind` is `"text"` for a text file that is not a Texl document (`document.kind` for the one shown; API 1.4): it has no cells, comments, errors or variables | — |
 | Go to a cell, in any document | `await editor.goTo({path, cell})` (or `{uri, line}`): opens the document as a link does, a packed package's too, and selects the cell; `false` if it is not there. `editor.lineOf(cell)` in the open one | promise |
 | Render a Texl text that is not open | `await editor.renderHtml(text, {url})`: the HTML of its cells, sanitised, as `renderedHtml()` gives it; imports resolve from `url` (default: the open document) | promise |
 | See or change every request | `transport.use((url, init, next) => response)`, Texl imports included; `{outermost: true}` to wrap all the others | `dispose` |
@@ -322,7 +322,7 @@ Each sketch uses the public API alone.
     "a release under review")` makes every document and folder
     read-only (the editor too, and every command that would change one
     greys out with that reason); `commands.hide` takes away what a viewer
-    never offers (Save, New document…, New folder…, Upload files…,
+    never offers (Save, New document…, New file…, New folder…, Upload files…,
     Rename, Duplicate, Move to…, Delete); `panels.hide("variables")`
     keeps only the panels a reviewer needs; `topBar.setBrand` and
     `panels.register` add the platform's brand and its Threads panel

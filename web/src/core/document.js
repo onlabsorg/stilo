@@ -3,12 +3,13 @@
 
 import { Service } from "./service.js";
 import { baseName, isIn } from "./tree.js";
+import { isDocument } from "../api.js";
 
 /** Each reading of a document gets a number of its own, and with it a new
  * editor. */
 let readings = 0;
 
-/** One open document, a tab of the top bar. Read-only for others: the
+/** One open document, or another file open as text, a tab of the top bar. Read-only for others: the
  * `document` service changes it. */
 export class OpenDocument {
     constructor(stilo, path) {
@@ -17,7 +18,7 @@ export class OpenDocument {
         /** Changes when the document is read again: the app makes a new
          * editor for each. */
         this.id = ++readings;
-        /** Its `<texl-editor>`, once it has the text, or `null`. It is kept,
+        /** Its `<texl-editor>` (or `<text-file-editor>`), once it has the text, or `null`. It is kept,
          * hidden, while another document is shown. */
         this.element = null;
         /** Why it could not be read, or `""`. */
@@ -27,6 +28,12 @@ export class OpenDocument {
         /** Whether to read it again when it is next shown. */
         this.stale = false;
         this.etag = null;
+    }
+
+    /** What it is: a Texl document (`"document"`), or another file, edited
+     * as text (`"text"`). */
+    get kind() {
+        return isDocument(this.path) ? "document" : "text";
     }
 
     /** Its name: the file's, without `.texl`. */
@@ -39,10 +46,12 @@ export class OpenDocument {
         return this.dirty || !!this.element?.editing;
     }
 
-    /** Why it cannot be changed (the `tree` service's read-only providers),
-     * or `null` if it can. */
+    /** Why it cannot be changed (the `tree` service's read-only providers;
+     * a server that updates documents only), or `null` if it can. */
     get readOnly() {
-        return this._stilo.tree?.readOnlyReason(this.path) ?? null;
+        const reason = this._stilo.tree?.readOnlyReason(this.path) ?? null;
+        if (reason !== null || this.kind === "document" || this._stilo.info.has("rewrite")) return reason;
+        return "the server changes Texl documents only";
     }
 }
 
@@ -87,6 +96,12 @@ export class Document extends Service {
     /** The shown document's path, or `null`. */
     get path() {
         return this._shown?.path ?? null;
+    }
+
+    /** What the shown document is, `"document"` or `"text"`
+     * (`OpenDocument.kind`), or `null` if none is shown. */
+    get kind() {
+        return this._shown?.kind ?? null;
     }
 
     /** Why the document could not be read, or `""`. */
@@ -168,7 +183,7 @@ export class Document extends Service {
         // Another document may be shown meanwhile, or this one read again
         const current = () => this._shown === doc && doc.id === id;
         try {
-            const { text, etag } = await transport.readFile(doc.path);
+            const { text, etag } = await transport.readFile(doc.path, { strict: doc.kind === "text" });
             if (!current()) return;
             const element = await editor.whenReady();
             if (!element || !current()) return;
@@ -179,7 +194,7 @@ export class Document extends Service {
             element.focus();
         } catch (error) {
             if (!current()) return;
-            doc.error = error.status === 404 ? `Document /${doc.path} not found.` : error.message;
+            doc.error = error.status === 404 ? `${doc.kind === "text" ? "File" : "Document"} /${doc.path} not found.` : error.message;
             this.changed();
         }
     }

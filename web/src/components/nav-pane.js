@@ -4,6 +4,8 @@ import { archiveIcon, folderIcon, fileIcon, otherFileIcon, chevronIcon, backIcon
 import { ARCHIVE_SUFFIX, isDocument } from "../api.js";
 import { ARCHIVE_REASON } from "../core/tree.js";
 import { StiloController } from "../core/context.js";
+import { isTextFile } from "../editor/languages.js";
+import { routeUrl } from "../route.js";
 
 /** The menu of the `menus` service each kind of row opens. */
 const MENUS = { file: "tree/document", other: "tree/other", folder: "tree/folder", archive: "tree/archive", pane: "tree/pane" };
@@ -47,7 +49,8 @@ function focusedElement() {
 /**
  * The navigation pane: the tree of folders and files under the navigation
  * root, from the `tree` service. Documents open in the editor (`router.go`);
- * other files are muted and open by their public URL in a new tab.
+ * other files are muted: text files open in the text editor, the rest by
+ * their public URL in a new tab.
  *
  * Each item has a menu, opened by a right click or its `⋯` button; so has the
  * pane, from the empty area of the tree or the header's `⋯` button. The menus
@@ -533,6 +536,26 @@ export class NavPane extends LitElement {
         const { title, muted, marks, icon } = this._marks(node);
         if (node.type === "file" && !isDocument(node.path)) {
             // A link, so that the browser's own ways to open it work too
+            if (isTextFile(node.path)) {
+                const route = { root: this._services.router.root, doc: node.path };
+                const onClick = (e) => {
+                    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    this._go(route);
+                };
+                return html`<li>
+                    ${this._renderRow("other", node, depth, html`<a
+                        class="item other"
+                        style="--depth: ${depth}"
+                        href=${routeUrl(route)}
+                        aria-current=${node.path === this._services.document.path}
+                        title=${title}
+                        @click=${onClick}
+                    >
+                        <span class="spacer-chevron"></span>${icon ?? otherFileIcon}<span class="name">${node.name}</span>${marks}
+                    </a>`)}
+                </li>`;
+            }
             return html`<li>
                 ${this._renderRow("other", node, depth, html`<a
                     class="item other"

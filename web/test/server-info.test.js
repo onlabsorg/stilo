@@ -75,6 +75,7 @@ describe("the server's info", () => {
         await stilo.info.load();
         const reason = (id, node) => stilo.commands.disabledReason(id, { node });
         expect(reason("tree-upload", tree)).to.equal("the server does not take uploaded files");
+        expect(reason("new-file", tree)).to.equal("the server creates Texl documents only");
         expect(reason("tree-new-folder", tree)).to.equal("the server cannot create or delete folders");
         expect(reason("tree-rename", tree.children[1])).to.equal("the server cannot move items");
         expect(reason("tree-move", tree.children[1])).to.equal("the server cannot move items");

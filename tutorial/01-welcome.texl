@@ -25,7 +25,7 @@ copied, sent, compared and kept like any other file.
 |------|---------------|
 | Menu bar | All the commands, by menu, at the top. In a narrow window the last menus are in the **⋮** menu; on a phone or a tablet they all are, at the top right. |
 | Tabs | The open documents, over the sheet, with a dot (•) while they have unsaved changes. Click a tab to go to its document, and its **×** to close it. |
-| Navigation pane | The documents of the folder, on the left. Click a folder to open or fold it, and a document to open it. Other files (images, PDFs) are greyed out and open in a new tab. |
+| Navigation pane | The documents of the folder, on the left. Click a folder to open or fold it, and a document to open it. Other files are greyed out: text files (notes, data) open in a text editor, images and PDFs in a new browser tab. |
 | The sheet | The open document, as numbered lines. Each line is a *cell*. |
 | Right pane | The errors of the document, the comments of a line, or the variables of the document. The buttons at the right edge open them, one at a time. |
 

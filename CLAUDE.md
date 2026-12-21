@@ -442,8 +442,8 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   `move-dialog.js` — the Move to… dialog. `stilo-dialog.js` — the
   modal dialog of `ui.dialog`, `confirm`, `prompt`, `write`. The tree lists every file (S15):
   documents open in the editor; other files (`isDocument` in `api.js`) are
-  muted, open by their public URL in a new tab and hide with Show other
-  files; Upload files… adds files with the browser's file dialog.
+  muted and hide with Show other files; text files (`isTextFile`) open in
+  the text editor (S45), the rest by their public URL in a new tab; Upload files… adds files with the browser's file dialog.
 - `web/src/builtins/` — Stilo's own contributions, registered through the
   services as extensions will be: `commands.js` (the commands, their keys,
   the navigation pane's menus and the menu on a cell, `editor/cell`;
@@ -486,7 +486,8 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   `decorate`; `selection` with `path`, `lineOf`, `goTo` (a cell or line
   of any document, used by `builtins/go-to.js`), `renderHtml` (a text
   not open); S29), `document.js` (the
-  open documents, `list`, an `OpenDocument` each, and the one shown, which
+  open documents, `list`, an `OpenDocument` each (`kind`: `document`, or
+  `text` for a text file, S45), and the one shown, which
   the other services are about: load, save, reload, close, dirty; S44), `router.js` (the address:
   navigation root, the view and its parameters, `go`, `replace`, back and
   forward), `tree.js` (the
@@ -500,7 +501,7 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   server extension `changes`, S33). `<stilo-app>` creates and
   provides it. A new command, key or menu entry is registered there.
 - `web/src/route.js` — browser URL ↔ `{root, doc, view, params}`
-  (`?view=<id>`: a view, no document). `web/src/api.js` —
+  (`?view=<id>`: a view, no document; `?file=<path>`: a text file). `web/src/api.js` —
   the protocol client, `Transport` (`stilo.transport`); every request goes
   through its `fetch`, and its middleware (`use`, `{outermost}`); `loader`,
   given to the editor, sends Texl imports through it too; `info()`;
@@ -529,6 +530,12 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
     it changes the document), which Stilo's menu bar lists.
   - `texl-cell.js` — `TexlCell`, base class of all cells: modes, layout,
     commit protocol (`cell-change` with `{texl}`, then `cell-exit`).
+  - `code-editor.js` — `codeEditor()`, the CodeMirror setup shared by
+    `TextCell` and `text-file-editor.js`: `<text-file-editor>`, a text file
+    that is not a document (S45), with the part of `<texl-editor>`'s
+    interface the services use (a member they start to use goes in both);
+    `languages.js` — a file's language by its name (`languageOf`,
+    `isTextFile`; `@codemirror/language-data`, loaded on demand).
   - `cells/` — built-in cell types (`rich`, the default: WYSIWYG, its source
     the same Markdown as `markdown`; `text`, `markdown`, `table`: a Markdown
     pipe table edited as a grid, `formula`: one tag edited without its delimiters,

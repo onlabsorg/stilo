@@ -57,6 +57,9 @@ exactly the text that is saved.
 | `web/src/editor/render.js`               | The HTML of rendered cells (`cellsHtml`, what `renderedHtml()` gives) and a text rendered without an editor (`renderHtml`, S29) | document, registry, engine, errors, texl-cell | [Rendering without an editor](component/api.md#rendering-without-an-editor) |
 | `web/src/editor/errors.js`               | The errors of a rendering (`findErrors`), their marks in the output (`markErrors`, `sanitizeOutput`), `excerptAt` | document, `@onlabsorg/texl`, DOMPurify | [Errors](component/api.md#errors) |
 | `web/src/editor/engine.js`               | Loads the Texl WebAssembly module once, creates engines | `@onlabsorg/texl` | [Engine](component/api.md#engine) |
+| `web/src/editor/code-editor.js`          | `codeEditor()`: the CodeMirror setup of every source editor (text cells, text files) | code-theme, CodeMirror | — |
+| `web/src/editor/text-file-editor.js`     | `<text-file-editor>`: a text file that is not a Texl document ([Text files](#text-files)); used by the app, not exported | code-editor, languages, code-theme | — |
+| `web/src/editor/languages.js`            | `languageOf(path)`, `isTextFile(path)`: the language of a file by its name | `@codemirror/language-data` | — |
 | `web/src/editor/swan.js`                 | Swan highlighting and the tag/comment commands for CodeMirror | CodeMirror | [Swan helpers](component/api.md#swan-helpers) |
 
 The dependency graph has no cycles. The bottom layer (`document.js`,
@@ -454,11 +457,26 @@ selection.
 
 The colours of the source editors are in `code-theme.js`: `codeTheme` (the
 cursor, the selection, the `cm-swan-*` and `cm-texl-*` classes) and
-`markdownHighlighting` (the Markdown cell's highlighting). Each colour is a
+`markdownHighlighting` (the Markdown cell's highlighting) and
+`codeHighlighting` (text files, in any language). Each colour is a
 `--texl-code-*` custom property with a fallback for a light background;
 Stilo's dark theme sets them to the One Dark palette (`theme.css`).
 
 → [Swan helpers](component/api.md#swan-helpers)
+
+### Text files
+
+`<text-file-editor>` (S45) edits a whole file that is not a Texl document in
+the same source editor as `TextCell` (`codeEditor()`), with line numbers.
+Its `path` gives the language, loaded on demand; Tab indents as the file
+does. It has the part of `<texl-editor>`'s interface that the app's services
+use (`value`, `readonly`, `selection`, `select`, `focus`, `refresh`,
+`resume`, `runCommand` with `undo` and `redo`, the events `change` and
+`selection-change`); `editing`, `errors`, `data` and `renderedHtml` are
+empty. A member the services start to use on every open document is added to
+both. CodeMirror works with `\n`: `value` gives back the text as it was set
+until it is edited, and then with the file's own line break (the most
+frequent, if mixed) and byte order mark.
 
 ## Security
 

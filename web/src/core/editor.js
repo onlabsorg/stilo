@@ -1,4 +1,5 @@
-// The `editor` service: the `<texl-editor>` of the open document.
+// The `editor` service: the `<texl-editor>` of the open document (of another
+// file open as text, its `<text-file-editor>`).
 
 import { Service } from "./service.js";
 import { parseDocument, renderHtml } from "../editor/index.js";
@@ -77,7 +78,7 @@ export class Editor extends Service {
      * (lowercase), as the editor takes them (`marks`). */
     marks() {
         const path = this._stilo.document?.path;
-        if (!path || !this._element || !this._decorators.length) return {};
+        if (!path || !this._element || !this._decorators.length || !this._hasCells) return {};
         const value = this._element.value;
         const cells = parseDocument(value).map((cell, i) => ({ ...cell, line: i + 1 }));
         const byName = {};
@@ -95,6 +96,12 @@ export class Editor extends Service {
             }
         }
         return byName;
+    }
+
+    /** Whether the open file has cells: a text file has none, whatever its
+     * text looks like. */
+    get _hasCells() {
+        return this._stilo.document?.kind !== "text";
     }
 
     /** Give the editor the marks of the providers. */
@@ -129,7 +136,7 @@ export class Editor extends Service {
      * open document, or `null` if it has none. */
     lineOf(cell) {
         const name = String(cell ?? "").toLowerCase();
-        if (!name || !this._element) return null;
+        if (!name || !this._element || !this._hasCells) return null;
         const index = parseDocument(this._element.value).findIndex((c) => c.name?.toLowerCase() === name);
         return index < 0 ? null : index + 1;
     }

@@ -91,6 +91,37 @@ export function newDocument(stilo, node) {
     return createDocument(stilo, stilo.tree.folderFor(node), "untitled", "Name of the new document", (title) => NEW_DOCUMENT(title));
 }
 
+/** Create a text file in a chosen folder, under the whole name typed,
+ * extension included, and open it. One ending in `.texl` is a document, the
+ * same as `newDocument` makes; any other starts empty. */
+export async function newFile(stilo, node) {
+    const { tree, transport, router, ui } = stilo;
+    const folder = tree.folderFor(node);
+    let path;
+    const done = await tree.askName({
+        folder,
+        value: "untitled.txt",
+        label: "Name of the new file, with its extension",
+        icon: otherFileIcon,
+        submit: async (typed) => {
+            if (typed.endsWith(ARCHIVE_SUFFIX)) return "A packed package cannot be made here.";
+            const isDoc = isDocument(typed);
+            const { name, problem } = checkName(typed, folder, isDoc ? "file" : "other");
+            if (problem) return problem;
+            path = join(folder, typed);
+            try {
+                await transport.createFile(path, isDoc ? NEW_DOCUMENT(name) : "");
+            } catch (error) {
+                return error.status === 409 ? `${typed} already exists here.` : error.message;
+            }
+        },
+    });
+    if (!done) return;
+    await tree.refresh();
+    await router.go({ root: router.root, doc: path });
+    if (!tree.showOther && !isDocument(path)) ui.notify(`Created ${baseName(path)}; other files are hidden`);
+}
+
 /** Create a copy of a document, next to it, and open it. */
 export async function duplicate(stilo, node) {
     if (!node) return askForItem(stilo);
@@ -295,6 +326,20 @@ export function download({ transport, ui }, node) {
     document.body.append(link);
     link.click();
     link.remove();
+}
+
+/** Open a file in the text editor, whatever its name says it is; one that
+ * is not text is refused there. */
+export function editAsText(stilo, node) {
+    if (!node) return askForItem(stilo);
+    return stilo.router.go({ root: stilo.router.root, doc: node.path });
+}
+
+/** Open a file by its public URL in a new browser tab, as the browser shows
+ * it. */
+export function openInTab(stilo, node) {
+    if (!node) return askForItem(stilo);
+    window.open(stilo.transport.documentUrl(node.path), "_blank", "noopener");
 }
 
 /** Make a folder, or the folder of a file, the navigation root. */

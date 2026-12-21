@@ -119,7 +119,9 @@ The `/_api/files/` form always answers `text/plain`, so it never runs
 anything either.
 
 A browser asking for a path that is not a file gets the web app, which
-opens no document unless the path ends in `.texl`.
+opens no document unless the path ends in `.texl`. The web app edits a
+text file at `/?file=<path>`, an address of its own: the file's public URL
+is always the file.
 
 **A folder reads as its index.** A read of a folder, or of a packed
 package ([Packed packages](#packed-packages)), by any client but a browser

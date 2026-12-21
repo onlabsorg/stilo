@@ -22,7 +22,7 @@ const TREE = {
     ],
 };
 const REASON = "a release under review";
-const HIDDEN_COMMANDS = ["save", "new-document", "tree-new-folder", "tree-upload", "tree-rename", "tree-duplicate", "tree-move", "tree-delete"];
+const HIDDEN_COMMANDS = ["save", "new-document", "new-file", "tree-new-folder", "tree-upload", "tree-rename", "tree-duplicate", "tree-move", "tree-delete"];
 
 /** The viewer: it imports nothing from Stilo. */
 const viewer = {

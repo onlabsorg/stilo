@@ -1,15 +1,13 @@
 import { html, css } from "lit";
 import { EditorState } from "@codemirror/state";
-import { EditorView, keymap, drawSelection } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { EditorView, keymap } from "@codemirror/view";
 import { TexlCell } from "../texl-cell.js";
 import { swanTags, insertTag, insertComment } from "../swan.js";
-import { codeTheme } from "../code-theme.js";
+import { codeEditor } from "../code-editor.js";
 
 // Keys the editor uses to leave edit mode (Mod-Enter commits, Escape
 // discards): CodeMirror must not handle them.
 const EDITOR_KEYS = new Set(["Mod-Enter", "Escape"]);
-const cellKeymap = defaultKeymap.filter((binding) => !EDITOR_KEYS.has(binding.key));
 
 /**
  * Mod+E inserts a tag, `<%  %>`, and Shift+F2 a comment, `<!--[  ]-->`
@@ -97,17 +95,13 @@ export class TextCell extends TexlCell {
 
     /** CodeMirror extensions of the editor. */
     editorExtensions() {
-        return [
-            history(),
-            drawSelection(),
-            codeTheme,
-            EditorView.lineWrapping,
-            this.languageExtensions(),
-            keymap.of([...cellKeymap, ...historyKeymap]),
-            EditorView.updateListener.of((update) => {
+        return codeEditor({
+            language: this.languageExtensions(),
+            without: EDITOR_KEYS,
+            onUpdate: (update) => {
                 if (update.docChanged) this.input = update.state.doc.toString();
-            }),
-        ];
+            },
+        });
     }
 
     /**

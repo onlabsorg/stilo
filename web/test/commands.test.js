@@ -132,12 +132,67 @@ describe("Stilo's own commands", () => {
         ]);
         expect(stilo.menus.items("tree/pane")).to.deep.equal([
             "new-document",
+            "new-file",
             "tree-new-folder",
             "tree-upload",
             "-",
             "tree-refresh",
             "tree-show-other",
         ]);
+    });
+});
+
+describe("New file…", () => {
+    /** Runs the command on the folder `data`; `typed` are the names tried. */
+    async function create(...typed) {
+        const created = {};
+        const transport = {
+            documentUrl: (path) => `/${path}`,
+            readTree: async () => ({ path: "", name: "", type: "folder", children: [] }),
+            createFile: async (path, text = "") => {
+                if (path === "data/taken.csv") throw Object.assign(new Error("exists"), { status: 409 });
+                created[path] = text;
+            },
+        };
+        const stilo = createStilo({ transport });
+        activateBuiltins(stilo);
+        const opened = [];
+        stilo.router.go = async (route) => opened.push(route.doc);
+        const answers = [];
+        stilo.tree.askName = async ({ folder, submit }) => {
+            expect(folder).to.equal("data");
+            for (const name of typed) answers.push(await submit(name));
+            return answers.at(-1) === undefined;
+        };
+        await stilo.commands.run("new-file", { node: { path: "data", name: "data", type: "folder", children: [] } });
+        return { created, opened, answers };
+    }
+
+    it("creates an empty file under the whole name typed, and opens it", async () => {
+        const { created, opened } = await create("loads.csv");
+        expect(created).to.deep.equal({ "data/loads.csv": "" });
+        expect(opened).to.deep.equal(["data/loads.csv"]);
+    });
+
+    it("takes a name without an extension", async () => {
+        expect((await create("LICENSE")).opened).to.deep.equal(["data/LICENSE"]);
+    });
+
+    it("creates a document under a name ending in .texl, as New document… does", async () => {
+        const { created, opened } = await create("report.texl");
+        expect(created).to.deep.equal({ "data/report.texl": "<!--{ rich }-->\n# report\n" });
+        expect(opened).to.deep.equal(["data/report.texl"]);
+    });
+
+    it("refuses packed packages, bad and taken names", async () => {
+        const { created, opened, answers } = await create(".texl", "a.texlz", "a/b.txt", "taken.csv");
+        expect(answers).to.deep.equal([
+            "Type a name.",
+            "A packed package cannot be made here.",
+            "A name cannot contain / or \\.",
+            "taken.csv already exists here.",
+        ]);
+        expect([created, opened]).to.deep.equal([{}, []]);
     });
 });
 

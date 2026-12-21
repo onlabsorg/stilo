@@ -70,7 +70,7 @@ const reason = (stilo, id, path) => stilo.commands.disabledReason(id, { node: no
 describe("packed packages", () => {
     it("are read-only inside, but move, rename and delete as one file", async () => {
         const stilo = await setUp();
-        for (const id of ["new-document", "tree-new-folder", "tree-upload"]) {
+        for (const id of ["new-document", "new-file", "tree-new-folder", "tree-upload"]) {
             expect(reason(stilo, id, LIB), id).to.contain(ARCHIVE_REASON);
             expect(reason(stilo, id, `${LIB}/docs`), id).to.contain(IN);
         }

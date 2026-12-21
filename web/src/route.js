@@ -4,12 +4,16 @@
 //   /path/to/doc.texl          navigation root = server root, doc.texl open
 //   /path/to/doc.texl?root=a/b navigation root a/b, doc.texl open
 //   /?root=a/b                 navigation root a/b, no document open
+//   /?file=a/notes.md          the text file a/notes.md open: its own path is
+//                              the address of the file itself
 //   /?view=x.page&k=v          the view x.page (a page that is not a document,
 //                              S17), with the parameters {k: "v"}
 //
 // A path that is not a .texl file opens no document, and neither does an
 // address with a view. Paths are returned relative to the server root,
 // without leading "/".
+
+import { isDocument } from "./api.js";
 
 const strip = (path) => decodeURIComponent(path).replace(/^\/+|\/+$/g, "");
 
@@ -25,19 +29,21 @@ export function readRoute(url = location) {
     const view = query.get("view") || null;
     const params = {};
     if (view) for (const [key, value] of query) if (key !== "root" && key !== "view" && !(key in params)) params[key] = value;
-    return { root: root ? strip(root) : "", doc: !view && path.endsWith(".texl") ? path : null, view, params };
+    const doc = isDocument(path) ? path : query.get("file")?.replace(/^\/+|\/+$/g, "") || null;
+    return { root: root ? strip(root) : "", doc: view ? null : doc, view, params };
 }
 
-/** The URL for a route: the document's path, plus `?root=` unless the
- * navigation root is the server root; or for a view `/?view=<id>`, the
- * root and its parameters. */
+/** The URL for a route: the document's path, or `/?file=<path>` for a text
+ * file, plus `?root=` unless the navigation root is the server root; or for
+ * a view `/?view=<id>`, the root and its parameters. */
 export function routeUrl({ root, doc, view, params = {} }) {
     const encode = (p) => p.split("/").map(encodeURIComponent).join("/");
     const query = [];
     if (view) query.push(`view=${encodeURIComponent(view)}`);
+    else if (doc && !isDocument(doc)) query.push(`file=${encode(doc)}`);
     if (root) query.push(`root=${encode(root)}`);
     if (view) for (const [key, value] of Object.entries(params)) query.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
-    const base = "/" + (doc && !view ? encode(doc) : "");
+    const base = "/" + (doc && !view && isDocument(doc) ? encode(doc) : "");
     return query.length ? `${base}?${query.join("&")}` : base;
 }
 

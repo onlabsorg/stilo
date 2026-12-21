@@ -7,6 +7,7 @@ import { closeIcon } from "../icons.js";
 import { createStilo, stiloContext } from "../core/index.js";
 import { readRoute } from "../route.js";
 import { activateBuiltins } from "../builtins/index.js";
+import "../editor/text-file-editor.js";
 import "./menu-bar.js";
 import "./top-bar.js";
 import "./panel-rail.js";
@@ -72,7 +73,8 @@ export class StiloApp extends LitElement {
                 min-height: 0;
                 padding: 1.5rem 1.5rem 0;
             }
-            texl-editor {
+            texl-editor,
+            text-file-editor {
                 flex: 1;
                 min-height: 0;
                 width: 100%;
@@ -227,8 +229,8 @@ export class StiloApp extends LitElement {
         this.stilo.ui.setSettle(() => this.updateComplete);
         this.stilo.ui.setDialogView(this);
         this._unwatch?.();
-        const { ui, panels, status, document, tree, router, views } = this.stilo;
-        const stops = [ui, panels, status, document, tree, router, views].map((service) => service.on("change", () => this.requestUpdate()));
+        const { ui, panels, status, document, tree, router, views, info } = this.stilo;
+        const stops = [ui, panels, status, document, tree, router, views, info].map((service) => service.on("change", () => this.requestUpdate()));
         this._unwatch = () => stops.forEach((stop) => stop());
     }
 
@@ -264,7 +266,7 @@ export class StiloApp extends LitElement {
 
     /** After every rendering: attach the editor of the document shown. */
     updated() {
-        const editor = this.renderRoot.querySelector("texl-editor[data-shown]");
+        const editor = this.renderRoot.querySelector("main > [data-shown]");
         if (editor !== this.stilo.editor.element) this.stilo.editor.attach(editor);
     }
 
@@ -298,8 +300,8 @@ export class StiloApp extends LitElement {
         const base = this._doc ? this._transport.documentUrl(this._doc) : location.href;
         const url = new URL(link.getAttribute("href"), base);
         const path = this._transport.documentPath(url);
-        if (url.origin === new URL(this._transport.origin ?? location.origin).origin && url.searchParams.get("view")) {
-            // A link to a view of this app
+        if (url.origin === new URL(this._transport.origin ?? location.origin).origin && (url.searchParams.get("view") || (url.pathname === "/" && url.searchParams.get("file")))) {
+            // A link to a view of this app, or to a text file open in it
             e.preventDefault();
             this.stilo.router.go(readRoute(url));
         } else if (path) {
@@ -354,14 +356,20 @@ export class StiloApp extends LitElement {
      * document at `url`: relative imports resolve from its folder, and
      * imports are fetched again on every rendering. The ones not shown are
      * hidden, so their state survives: value, undo history, selection, a
-     * cell being edited. A document read again gets a new editor (`id`). */
+     * cell being edited. A document read again gets a new editor (`id`).
+     * A file that is not a document has the text editor. */
     _renderEditors() {
         const { document } = this.stilo;
         const shown = (doc) => doc.path === document.path;
         return repeat(
             document.list.filter((doc) => !doc.error && (doc.element || shown(doc))),
             (doc) => doc.id,
-            (doc) => html`<texl-editor
+            (doc) => doc.kind === "text" ? html`<text-file-editor
+                ?data-shown=${shown(doc)}
+                ?hidden=${!shown(doc)}
+                path=${doc.path}
+                ?readonly=${doc.readOnly !== null}
+            ></text-file-editor>` : html`<texl-editor
                 ?data-shown=${shown(doc)}
                 ?hidden=${!shown(doc) || this._ui.source !== null}
                 url=${this._transport.documentUrl(doc.path)}

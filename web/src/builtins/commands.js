@@ -9,8 +9,10 @@
 //
 import { isMac } from "../core/keys.js";
 import { parentFolder } from "../core/tree.js";
+import { isDocument } from "../api.js";
 import { toggleTheme } from "../theme.js";
 import { editorCommands } from "../editor/index.js";
+import { TextFileEditor } from "../editor/text-file-editor.js";
 import * as files from "./files.js";
 import { closeCurrent, showNext } from "./documents.js";
 
@@ -29,6 +31,7 @@ const all =
 const can = (capability, reason) => (stilo) => stilo.info.has(capability) || reason;
 const canMove = can("move", "the server cannot move items");
 const canUpload = can("upload", "the server does not take uploaded files");
+const canCreateOther = can("upload", "the server creates Texl documents only");
 const canFolders = can("folders", "the server cannot create or delete folders");
 const canHome = can("home", "the server has no package home");
 /** Deleting a folder needs `folders`, a file only `files`. */
@@ -36,6 +39,10 @@ const canDelete = (stilo, { node } = {}) => ((node ?? stilo.tree.target)?.type =
 
 /** `true`, or why the open document cannot be changed. */
 const documentWritable = (stilo) => stilo.document.readOnly ?? true;
+
+/** `true`, or why a command on cells or on the source does not apply: the
+ * open file is not a Texl document. */
+const hasCells = (stilo) => stilo.document.kind !== "text" || "the open file is not a Texl document";
 
 /** `true` if a document other than the one shown is open, or why not. */
 const otherOpen = ({ document }) => document.list.some(({ path }) => path !== document.path) || "no other document is open";
@@ -53,6 +60,12 @@ const downloadable = (stilo, { node } = {}) => {
     return !item || item.type === "file" || item.archive === true || "a folder cannot be downloaded";
 };
 
+/** `true` for a file that is not a document. */
+const otherFile = (stilo, { node } = {}) => {
+    const item = node ?? stilo.tree.target;
+    return !item || (item.type === "file" && !isDocument(item.path)) || "it is for files that are not documents";
+};
+
 /** `true`, or why a tree item cannot be renamed, moved or deleted. */
 const itemUnlocked = (stilo, { node } = {}) => stilo.tree.lockedReason(node ?? stilo.tree.target) ?? true;
 
@@ -64,8 +77,10 @@ const besideWritable = (stilo, { node } = {}) => {
 
 /** A command of the editor (`editorCommands`), by its name there, which is
  * also its id; a key of a cell's own text editor is listed without `run`.
- * One that changes the document does not apply to a read-only one. */
+ * One that changes the document does not apply to a read-only one, and in a
+ * text file only those of its editor do. */
 function editorCommand({ name, label, keys, group, section, cell, changes }) {
+    const checks = [...(Object.hasOwn(TextFileEditor.commands, name) ? [] : [hasCells]), ...(changes ? [documentWritable] : [])];
     return {
         id: name,
         label,
@@ -74,7 +89,7 @@ function editorCommand({ name, label, keys, group, section, cell, changes }) {
         group,
         section,
         ...(cell ? {} : { run: (stilo) => stilo.editor.runCommand(name) }),
-        ...(changes ? { enabled: documentWritable } : {}),
+        enabled: all(...checks),
     };
 }
 
@@ -121,6 +136,13 @@ export const definitions = [
         run: (stilo, { node } = {}) => files.newDocument(stilo, node),
         enabled: folderWritable,
     },
+    {
+        id: "new-file",
+        label: "New file…",
+        group: "File",
+        run: (stilo, { node } = {}) => files.newFile(stilo, node),
+        enabled: all(canCreateOther, folderWritable),
+    },
     { id: "reload", label: "Reload document", group: "File", run: (stilo) => stilo.document.reload() },
     {
         id: "close-document",
@@ -153,6 +175,8 @@ export const definitions = [
     treeCommand("tree-copy-link", "Copy relative path", "", "path", files.copyLink),
     treeCommand("tree-copy-home-path", "Copy package path", "", "path", files.copyHomePath, canHome),
     treeCommand("tree-download", "Download", "", "item", files.download, downloadable),
+    treeCommand("tree-edit-text", "Edit as text", "", "item", files.editAsText, otherFile),
+    treeCommand("tree-open-tab", "Open in a new browser tab", "", "item", files.openInTab, otherFile),
     treeCommand("tree-open-root", "Open as root", "", "item", files.openAsRoot),
     treeCommand("tree-delete", "Delete", "Delete", "delete", files.deleteItem, all(canDelete, itemUnlocked)),
     paneCommand("tree-refresh", "Refresh", (stilo) => stilo.tree.refresh()),
@@ -164,7 +188,7 @@ export const definitions = [
     { id: "toggle-nav", label: "Toggle navigation pane", keys: "Mod+B", group: "View", run: (stilo) => stilo.ui.toggleNav() },
     { id: "open-menu", label: "Open the menu", keys: "F1", group: "View", section: "menu", run: (stilo) => stilo.ui.toggleMenu() },
     { id: "show-comments", label: "Show comments", keys: "Alt+C", group: "View", run: (stilo) => stilo.ui.togglePane("comments") },
-    { id: "show-source", label: "Show source", keys: "Alt+U", group: "View", run: toggleSource },
+    { id: "show-source", label: "Show source", keys: "Alt+U", group: "View", run: toggleSource, enabled: hasCells },
     { id: "next-document", label: "Next document", keys: "Alt+PageDown", group: "View", section: "documents", run: (stilo) => showNext(stilo, 1), enabled: otherOpen },
     { id: "previous-document", label: "Previous document", keys: "Alt+PageUp", group: "View", section: "documents", run: (stilo) => showNext(stilo, -1), enabled: otherOpen },
     { id: "toggle-theme", label: "Switch light / dark theme", keys: "Alt+T", group: "View", run: () => toggleTheme() },
@@ -183,9 +207,9 @@ const COPY_PATHS = ["tree-copy-link", "tree-copy-home-path"];
  */
 export const menus = {
     "tree/document": { edit: ["tree-rename", "tree-duplicate", "tree-move"], path: COPY_PATHS, delete: ["tree-delete"] },
-    "tree/other": { edit: ["tree-rename", "tree-move", "tree-download"], path: COPY_PATHS, delete: ["tree-delete"] },
+    "tree/other": { open: ["tree-edit-text", "tree-open-tab"], edit: ["tree-rename", "tree-move", "tree-download"], path: COPY_PATHS, delete: ["tree-delete"] },
     "tree/folder": {
-        new: ["new-document", "tree-new-folder", "tree-upload"],
+        new: ["new-document", "new-file", "tree-new-folder", "tree-upload"],
         place: ["tree-open-root", "tree-rename", "tree-move"],
         path: COPY_PATHS,
         delete: ["tree-delete"],
@@ -195,7 +219,7 @@ export const menus = {
         path: COPY_PATHS,
         delete: ["tree-delete"],
     },
-    "tree/pane": { new: ["new-document", "tree-new-folder", "tree-upload"], view: ["tree-refresh", "tree-show-other"] },
+    "tree/pane": { new: ["new-document", "new-file", "tree-new-folder", "tree-upload"], view: ["tree-refresh", "tree-show-other"] },
     "editor/cell": {
         edit: ["edit", "cell-type"],
         clipboard: ["cut", "copy", "paste"],

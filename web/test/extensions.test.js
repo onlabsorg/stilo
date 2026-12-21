@@ -22,11 +22,11 @@ describe("extensions", () => {
     afterEach(() => env.restore());
 
     it("accepts the same major version and a minor version up to this one", () => {
-        expect(API_VERSION).to.equal("1.3");
+        expect(API_VERSION).to.equal("1.4");
         expect(compatible("1")).to.be.true;
         expect(compatible("1.0")).to.be.true;
         expect(compatible("1.1")).to.be.true;
-        expect(compatible("1.4")).to.be.false;
+        expect(compatible("1.5")).to.be.false;
         expect(compatible("2.0")).to.be.false;
         expect(compatible(undefined)).to.be.false;
     });
