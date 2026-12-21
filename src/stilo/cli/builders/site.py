@@ -19,6 +19,7 @@ import pytexl
 from stilo.server import ArchiveError
 from stilo.server.archive import package_files
 from stilo.server.files import DOCUMENT_SUFFIX
+from stilo.server.home import MANIFEST
 
 from ..package import create_engine
 from .page import ASSETS, page_html, render_page, stylesheet
@@ -67,14 +68,15 @@ def prepare_folder(output: Path, source: Path) -> None:
 def documents_of(folder: Path, output: Path) -> tuple[list[str], list[str]]:
     """The documents and the other files of a folder, as "/" paths: those
     a `.texlz` of it would hold (`package_files`: no hidden files, nothing
-    git ignores), less the output itself."""
+    git ignores), less the output itself and the packages' configuration
+    (`stilo.toml`), which is not for readers."""
     try:
         paths = package_files(folder)
     except ArchiveError as e:
         raise BuildError(str(e)) from e
     paths = [p for p in paths if not (folder / p).resolve().is_relative_to(output)]
     documents = [p for p in paths if p.endswith(DOCUMENT_SUFFIX)]
-    return documents, [p for p in paths if not p.endswith(DOCUMENT_SUFFIX)]
+    return documents, [p for p in paths if not p.endswith(DOCUMENT_SUFFIX) and Path(p).name != MANIFEST]
 
 
 def report(path, count: int) -> None:

@@ -22,9 +22,10 @@ def write(path, text):
 @pytest.fixture
 def package(tmp_path):
     folder = tmp_path / "lib"
-    write(folder / "package.texl", '<% name = "lib" %>\n')
+    write(folder / "stilo.toml", "")
+    write(folder / "about.texl", '<% name = "lib" %>\n')
     write(folder / "index.texl", '<% texl.import "docs/data.texl" ~> (d -> bind "d" d.data) %>'
-          '<% texl.import "~/package.texl" ~> (h -> bind "h" h.data) %>value <% d.x %> of <% h.name %>\n')
+          '<% texl.import "~/about.texl" ~> (h -> bind "h" h.data) %>value <% d.x %> of <% h.name %>\n')
     write(folder / "docs/data.texl", "<% x = 42 %>\n")
     write(folder / "files/b.txt", "b")
     return folder
@@ -50,7 +51,7 @@ def test_the_same_files_give_the_same_bytes(package, tmp_path):
 
 def test_entries_are_sorted_with_fixed_dates_and_permissions(package):
     infos = zipfile.ZipFile(io.BytesIO(pack_package(package))).infolist()
-    assert [i.filename for i in infos] == ["docs/data.texl", "files/b.txt", "index.texl", "package.texl"]
+    assert [i.filename for i in infos] == ["about.texl", "docs/data.texl", "files/b.txt", "index.texl", "stilo.toml"]
     for info in infos:
         assert info.date_time == (1980, 1, 1, 0, 0, 0)
         assert info.external_attr >> 16 == 0o100644
@@ -65,7 +66,7 @@ def test_hidden_entries_and_links_are_left_out(package, tmp_path):
     (package / "secret.txt").symlink_to(tmp_path / "secret.txt")
     (package / "docs-link").symlink_to(package / "docs")
     (package / "index-link.texl").symlink_to(package / "index.texl")
-    assert names(pack_package(package)) == ["docs/data.texl", "files/b.txt", "index.texl", "package.texl"]
+    assert names(pack_package(package)) == ["about.texl", "docs/data.texl", "files/b.txt", "index.texl", "stilo.toml"]
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
@@ -73,7 +74,7 @@ def test_git_ignored_files_are_left_out(package):
     subprocess.run(["git", "init", "-q"], cwd=package, check=True)
     write(package / ".gitignore", "files/\n*.log\n")
     write(package / "docs/run.log", "x")
-    assert names(pack_package(package)) == ["docs/data.texl", "index.texl", "package.texl"]
+    assert names(pack_package(package)) == ["about.texl", "docs/data.texl", "index.texl", "stilo.toml"]
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
@@ -85,7 +86,7 @@ def test_the_rules_of_the_repository_the_package_is_in_count(package):
     write(project / ".gitignore", "*.log\n")
     write(package / ".gitignore", "files/\n")
     write(package / "docs/run.log", "x")
-    assert names(pack_package(package)) == ["docs/data.texl", "index.texl", "package.texl"]
+    assert names(pack_package(package)) == ["about.texl", "docs/data.texl", "index.texl", "stilo.toml"]
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
@@ -99,13 +100,13 @@ def test_a_repository_that_ignores_the_package_folder_does_not_count(package, tm
     write(project / ".gitignore", "build/\n*.txt\n")
     write(inside / "docs/.gitignore", "*.log\n")
     write(inside / "docs/run.log", "x")
-    assert names(pack_package(inside)) == ["docs/data.texl", "files/b.txt", "index.texl", "package.texl"]
+    assert names(pack_package(inside)) == ["about.texl", "docs/data.texl", "files/b.txt", "index.texl", "stilo.toml"]
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
 def test_a_gitignore_counts_outside_a_repository(package):
     write(package / ".gitignore", "files/\n")
-    assert names(pack_package(package)) == ["docs/data.texl", "index.texl", "package.texl"]
+    assert names(pack_package(package)) == ["about.texl", "docs/data.texl", "index.texl", "stilo.toml"]
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
@@ -116,14 +117,14 @@ def test_gitignore_false_packs_ignored_files(package):
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
 def test_an_ignored_manifest_is_refused(package):
-    write(package / ".gitignore", "*.texl\n")
-    with pytest.raises(ArchiveError, match="package.texl would be left out"):
+    write(package / ".gitignore", "*.toml\n")
+    with pytest.raises(ArchiveError, match="stilo.toml would be left out"):
         pack_package(package)
 
 
 def test_an_excluded_manifest_is_refused(package):
-    with pytest.raises(ArchiveError, match="package.texl would be left out"):
-        pack_package(package, exclude=[package / "package.texl"])
+    with pytest.raises(ArchiveError, match="stilo.toml would be left out"):
+        pack_package(package, exclude=[package / "stilo.toml"])
 
 
 def test_a_folder_without_a_manifest_is_not_a_package(tmp_path):
@@ -133,7 +134,7 @@ def test_a_folder_without_a_manifest_is_not_a_package(tmp_path):
 
 def test_packed_packages_inside_are_stored(package, tmp_path):
     inner = tmp_path / "inner"
-    write(inner / "package.texl", "x")
+    write(inner / "stilo.toml", "x")
     (package / "references").mkdir()
     (package / "references/inner.texlz").write_bytes(pack_package(inner))
     info = zipfile.ZipFile(io.BytesIO(pack_package(package))).getinfo("references/inner.texlz")
@@ -147,7 +148,7 @@ def test_pack_writes_next_to_the_folder(package, capsys):
     output = package.parent / "lib.texlz"
     assert output.read_bytes() == pack_package(package)
     out = capsys.readouterr().out
-    assert "packed 4 files" in out
+    assert "packed 5 files" in out
     assert hashlib.sha256(output.read_bytes()).hexdigest() in out
 
 
@@ -167,7 +168,7 @@ def test_pack_refuses_a_folder_that_is_not_a_package(tmp_path, capsys):
 
 def test_render_reads_inside_a_packed_package(package, tmp_path, capsys):
     main_package = tmp_path / "main"
-    write(main_package / "package.texl", '<% name = "main" %>\n')
+    write(main_package / "stilo.toml", "")
     write(main_package / "docs/report.texl",
           '<% texl.import "~/references/lib.texlz/index.texl" ~> (l -> bind "l" l) %>Got: <% l.text %>')
     (main_package / "references").mkdir()
@@ -182,8 +183,9 @@ def test_render_reads_inside_a_packed_package(package, tmp_path, capsys):
 
 def test_render_reads_nested_packed_packages(package, tmp_path, capsys):
     inner = tmp_path / "inner"
-    write(inner / "package.texl", '<% name = "inner" %>\n')
-    write(inner / "index.texl", '<% texl.import "~/package.texl" ~> (h -> bind "h" h.data) %>in <% h.name %>')
+    write(inner / "stilo.toml", "")
+    write(inner / "about.texl", '<% name = "inner" %>\n')
+    write(inner / "index.texl", '<% texl.import "~/about.texl" ~> (h -> bind "h" h.data) %>in <% h.name %>')
     (package / "references").mkdir()
     (package / "references/inner.texlz").write_bytes(pack_package(inner))
     write(package / "uses.texl",
@@ -199,7 +201,7 @@ def test_render_reads_a_folder_or_an_archive_as_its_index(package, tmp_path, cap
     """S25: importing `x.texlz` or `folder/` imports its index.texl, whose
     relative imports resolve from inside it."""
     main_package = tmp_path / "main"
-    write(main_package / "package.texl", "")
+    write(main_package / "stilo.toml", "")
     (main_package / "references").mkdir()
     (main_package / "references/lib.texlz").write_bytes(pack_package(package))
     shutil.copytree(package, main_package / "references/plain")

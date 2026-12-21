@@ -1,6 +1,6 @@
-"""`stilo refs`: the references of a package (DECISIONS.md S32, docs/packages.md).
+"""`stilo refs`: the references of a package (DECISIONS.md S32, S46, docs/packages.md).
 
-`package.texl` lists them (`stilo.server.refs`); `references/` holds them,
+`stilo.toml` lists them (`stilo.server.refs`); `references/` holds them,
 flat, each as `<name>@<tag>.texlz`, a reference's own references beside it.
 A reference id is `<owner>/<name>@<tag>` on a packages forge
 (docs/forge-protocol.md; the forge is `--forge`, or `$STILO_FORGE`), or the
@@ -20,7 +20,7 @@ from urllib.parse import quote
 from stilo.server.archive import Archive, ArchiveError
 from stilo.server.home import MANIFEST, home_of
 from stilo.server.refs import (NAME, REFERENCES, RefId, RefIdError, check_list, file_name, parse_ref_id,
-                               read_list, write_list)
+                               read_list, read_table, write_list)
 
 from .forge import FORGE_ENV, Forge, ForgeError
 from .package import is_bundled, library_archive, top_of
@@ -176,7 +176,7 @@ def refs_arguments(parser):
                      help="the name documents import it by (default: its name in the id)")
     remove = actions.add_parser("remove", help="remove a reference, and its files nothing else uses")
     remove.add_argument("name", help="the name the package imports it by")
-    actions.add_parser("install", help="install the references package.texl lists that are missing")
+    actions.add_parser("install", help="install the references stilo.toml lists that are missing")
 
 
 def refs(args) -> int:
@@ -192,7 +192,9 @@ def refs(args) -> int:
         print(f"Stilo: {line}")
 
     try:
-        for problem in check_list(package.text()):
+        text = package.text()
+        read_table(text)  # refuses a manifest that cannot be read
+        for problem in check_list(text):
             print(f"stilo: {package.manifest}: {problem}", file=sys.stderr)
         action = args.action or "list"
         if action == "list":

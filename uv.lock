@@ -1153,6 +1153,7 @@ dependencies = [
     { name = "nh3" },
     { name = "platformdirs" },
     { name = "pytexl" },
+    { name = "tomlkit" },
     { name = "uvicorn" },
     { name = "ziamath" },
 ]
@@ -1181,6 +1182,7 @@ requires-dist = [
     { name = "pytexl", specifier = ">=0.10.0" },
     { name = "pywebview", marker = "sys_platform != 'linux' and extra == 'app'", specifier = ">=5" },
     { name = "pywebview", extras = ["qt"], marker = "sys_platform == 'linux' and extra == 'app'", specifier = ">=5" },
+    { name = "tomlkit", specifier = ">=0.13" },
     { name = "uvicorn", specifier = ">=0.30" },
     { name = "weasyprint", marker = "extra == 'pdf'", specifier = ">=70" },
     { name = "ziamath", specifier = ">=0.12" },
@@ -1215,6 +1217,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/b1/1f/cfe2f6b30557c92b3f31d41707e09cef5c1efbd87392bc6c0430c46b0e4d/tinyhtml5-2.1.0.tar.gz", hash = "sha256:60a50ec3d938a37e491efa01af895853060943dcebb5627de5b10d188b338a67", size = 179242, upload-time = "2026-03-05T17:06:30.704Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/52/48/01695a036b695f83fea7aef6955d735db0f517b1c8e25ddb399ac0bdbcbf/tinyhtml5-2.1.0-py3-none-any.whl", hash = "sha256:6e11cfff38515834268daf89d5f85bbde0b6dd02e8d9e212d1385c2289b89f0a", size = 39686, upload-time = "2026-03-05T17:06:28.498Z" },
+]
+
+[[package]]
+name = "tomlkit"
+version = "0.15.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c9/85/4a7c68111c057a6498f5bc721ef93b388b420bb31d7020759f18a5f0c2ec/tomlkit-0.15.3.tar.gz", hash = "sha256:b3c3020ec1a4bd469d12e31fb4da938e7f6ba758cdbec3fd9047db63120eaf81", size = 204435, upload-time = "2026-11-24T07:21:10.422Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c3/49/6b0a22e69c844c0b18cb66c206bdd791693d0cf845badc5f84e6448f2192/tomlkit-0.15.3-py3-none-any.whl", hash = "sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1", size = 55467, upload-time = "2026-11-24T07:21:11.239Z" },
 ]
 
 [[package]]

@@ -13,7 +13,7 @@ lessons you have just edited. About five minutes.
 Leave the terminal where the tutorial runs as it is, and open a second one.
 Your copy of the tutorial is in this folder:
 
-<% texl.import "~/package.texl" ~> (package -> "`" + package.data.tutorial_folder + "`") %>
+<% texl.import "~/references/tutorial/folder.texl" ~> (copy -> "`" + copy.data.folder + "`") %>
 
 Go there with `cd` followed by the folder, in double quotes:
 `cd "…"`. Type `stilo --help` to see the commands, and

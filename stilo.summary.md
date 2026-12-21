@@ -58,13 +58,15 @@ same in the browser and on the command line, and are fetched again at every
 rendering. Relative links in text shown from an imported document resolve from
 the document showing it.
 
-A **package** is a folder with a `package.texl` file (the package's name and
-the Stilo version that created it): a bundle of Texl files that belong
-together. Until 2026-11-18 it was called a project, with a `project.texl`.
-A subfolder with its own `package.texl` is a separate package. The packages
+A **package** is a folder with a `stilo.toml` file, its configuration (the
+package's name, the Stilo version that created it, the packages it uses): a
+bundle of Texl files that belong together. The file was a document,
+`package.texl`, until 2026-12-21; until 2026-11-18 a package was called a
+project, with a `project.texl`.
+A subfolder with its own `stilo.toml` is a separate package. The packages
 a package uses, its *references* (as a library is to software), live in its
 `references/` folder (called `lib/` until 2026-11-18), so the package works
-as a whole wherever it is copied. `package.texl` lists the references, each
+as a whole wherever it is copied. `stilo.toml` lists the references, each
 with the id it comes from (`owner/name@tag` on a packages forge, or the web
 address of a release), and `stilo refs` installs them in `references/`, one
 file each, named `name@tag.texlz`, together with their own references. A
@@ -866,6 +868,17 @@ publishing in Stilo yet, and no export command in the web app.
   text, Open in a new browser tab. An open text file has its own address,
   `/?file=<path>`. For extensions, API version 1.4: whether the open file
   is a document or a text file. The tutorial follows. Not released yet.
+- 2026-12-21: **`stilo.toml` replaces `package.texl`**: the file that makes
+  a folder a package now holds only its configuration, in TOML, a common
+  format for settings, and no text; documents cannot import values from it.
+  `stilo refs` changes only the lines it needs, so the user's comments
+  stay, and a file with mistakes is reported, never written over. A web
+  site built from a package leaves it out. `package.texl` is no longer
+  read: `stilo init`, run in an older package, writes the new file and says
+  what else to change; packed packages made before no longer open and must
+  be packed again; an older copy of the tutorial needs `stilo tutor
+  --reset`. The examples, the Stilo library and the tutorial follow. New
+  dependency: `tomlkit`. Not released yet.
 
 ## Known limitations
 
@@ -907,7 +920,8 @@ publishing in Stilo yet, and no export command in the web app.
 - Tutorial: the index counts only saved lessons; changed lessons reach an
   existing copy only after `stilo tutor --reset`; no reset from the web app.
 - Packages: other Texl programs do not understand `~` in imports,
-  references by name, packed packages, or importing a folder.
+  references by name, packed packages, or importing a folder. A package or
+  packed package made before `stilo.toml` must be moved over by hand.
 - Versions: the folder must be already in a git repository (`git init`
   or `stilo clone`), and `stilo serve` shows the History panel only when
   the served folder is the top of that repository; restoring works one

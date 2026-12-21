@@ -8,7 +8,7 @@ documentation is in the OnLabs.org user manual.*
 | `stilo/cli/__init__.py` | `main()`: builds the argument parser from `COMMANDS` and the commands of other packages (`plugin_commands`), and runs the chosen command. The `stilo` script and `python -m stilo` (`stilo/__main__.py`) both call it. The [public API](#the-public-api), `__all__` |
 | `stilo/cli/commands.py` | The subcommands, as `Command` entries in `COMMANDS` |
 | `stilo/cli/web.py`      | `WEB_DIST`, `run_server(app, host, port, open_url)` |
-| `stilo/cli/package.py`  | Packages: `create_engine()` (the engine every command renders with, `~` resolved), `TEXL_LIB`, the text of a new `package.texl` |
+| `stilo/cli/package.py`  | Packages: `create_engine()` (the engine every command renders with, `~` resolved), `TEXL_LIB`, the text of a new `stilo.toml` |
 
 ## `Command`
 
@@ -119,18 +119,20 @@ def init(args) -> int
 ```
 
 Makes `args.folder` (default: the current folder, created if missing) a
-package: writes `package.texl`, binding `package_name` (`--name`, default
-the folder's name), `stilo_version` (the installed package's version)
-and `references`, listing the library as `stilo: "onlabs/stilo@<version>"`
+package: writes `stilo.toml` (S46), with `name` (`--name`, default the
+folder's name) and `stilo_version` (the installed package's version) in
+`[package]`, and the library, `stilo = "onlabs/stilo@<version>"`, in `[references]`
 (`library_id()`), creates `references/`, and writes `TEXL_LIB` packed
 there, `references/stilo@<version>.texlz` (`library_file()`,
 `library_archive()`, deterministic; S24, S32). An existing file is left as
 it is. In a folder that is already a package (`complete_package`), it
-leaves `package.texl` as it is (`--name` is ignored, with a note) but for
+leaves `stilo.toml` as it is (`--name` is ignored, with a note) but for
 listing the library if it lists no `stilo`, installs the listed library if
 it is this Stilo's and missing (`add_library`), and says how to move off
 an old `references/stilo.texlz` or `references/stilo/` if there is one;
-with nothing to add it says so. It returns 0 in both cases, 1 only if a file cannot be written.
+with nothing to add it says so. It returns 0 in both cases, 1 only if a file
+cannot be written or `stilo.toml` is not valid TOML. A `package.texl` left by
+an older Stilo is not read; `init` says so.
 The work is done by `make_package(folder, name)` in `package.py`, which
 `stilo tutor` shares. See [Packages and the Stilo library](packages.md).
 
@@ -152,9 +154,9 @@ A forge id is fetched from `--forge` or `$STILO_FORGE`
 ([forge protocol](forge-protocol.md)), a URL as it is (`http(s)://`,
 `file://`); `onlabs/stilo@<this version>` is the bundled library
 (`is_bundled`). A fetched file must open as a packed package with
-`package.texl` at its root. Problems in the list (`check_list`) are
+`stilo.toml` at its root. Problems in the list (`check_list`) are
 reported on standard error. Returns 1 when a reference cannot be fetched,
-an id cannot be read, or the folder is in no package. The rule that finds
+an id or `stilo.toml` cannot be read, or the folder is in no package. The rule that finds
 a reference by its name is `stilo.server.refs` ([Packages](packages.md#references-by-name)).
 
 Forge requests (fetching, too) send the credentials git keeps for the
@@ -316,7 +318,7 @@ the search for a home may reach, is the user's home directory, or the
 file-system root for a document outside it. A path that goes through a
 packed package (`.texlz`) is read inside it, in memory, with the server's
 `Archives` (`ARCHIVES`, one cache per process; `read_archived`), and `~`
-looks for `package.texl` inside archives too, so `stilo render` reads
+looks for `stilo.toml` inside archives too, so `stilo render` reads
 archives as the server does, nested ones included. A folder or a packed
 package is read as its `index.texl` (`Archives.is_folder`, `INDEX`; S25),
 with that file as the final URL, as the server's redirect does: an
@@ -422,9 +424,11 @@ the working folder (`--dir`, default `default_folder()`:
 `platformdirs.user_data_path("stilo")/tutorial`) holds a copy:
 
 - missing or empty: `create_copy` copies `TUTORIAL`, runs `make_package`
-  (as `stilo init`, name "Stilo tutorial") and appends
-  `tutorial_folder = "<path>"` to `package.texl`. That value marks a copy
-  (`is_copy`), and lesson 1 and 11 show it;
+  (as `stilo init`, name "Stilo tutorial") and writes
+  `references/tutorial/folder.texl` (`FOLDER_DOCUMENT`), which binds
+  `folder`, the copy's path. That document marks a copy (`is_copy`), and
+  lessons 1 and 11 show its value; a copy with an older manifest
+  (`OLD_MANIFESTS`) still counts as one, made by an older Stilo;
 - a copy: reused. If its `stilo_version` is older than the installed one
   (`is_older`, numeric parts only), a message proposes `--reset`;
 - anything else (a non-empty folder that is not a copy, a file): refused,
@@ -533,7 +537,7 @@ same bytes from the same files (other times and permissions), sorted
 entries with fixed dates and permissions, hidden entries, links and
 git-ignored files left out by the rules of S26 (the enclosing
 repository's, or only the package's own `.gitignore` when that repository
-ignores the package folder), refused when `package.texl` would be left
+ignores the package folder), refused when `stilo.toml` would be left
 out, the output left out, and `stilo render`
 through packed packages, nested ones included.
 `tests/cli/test_plugins.py` covers commands from other packages (with

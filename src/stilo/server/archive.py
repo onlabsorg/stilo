@@ -1,7 +1,7 @@
 """Packed packages (DECISIONS.md S23): a package stored as one zip file.
 
 A *packed package* is a zip file with the extension `ARCHIVE_SUFFIX`
-(`.texlz`) whose root holds a `package.texl`. Stilo shows and reads it as a
+(`.texlz`) whose root holds a `stilo.toml`. Stilo shows and reads it as a
 read-only folder: a path that goes through one, `refs/lib.texlz/docs/x.texl`,
 names an entry inside it, and archives nested in archives work the same way.
 The path of the archive itself names the file.
@@ -132,7 +132,8 @@ class Archive:
                     raise ArchiveError(f"{self.name}: {name!r} is both a file and a folder")
                 self.files[name] = info
         if MANIFEST not in self.files:
-            raise ArchiveError(f"{self.name}: not a packed package (no {MANIFEST} at its root)")
+            older = ", but a package.texl: an older Stilo made it" if "package.texl" in self.files else ""
+            raise ArchiveError(f"{self.name}: not a packed package (no {MANIFEST} at its root{older})")
 
     # -- entries ---------------------------------------------------------------
 
@@ -421,7 +422,7 @@ def pack_package(folder: Path | str, exclude: Iterable[Path | str] = (), *,
     comment; they are compressed with deflate at level 9, except packed
     packages, stored as they are. With `gitignore` false, files git ignores
     go in too (Stilo's own library, whose files are never private). Raises
-    `ArchiveError` if `folder` is not a package, if its `package.texl` would
+    `ArchiveError` if `folder` is not a package, if its `stilo.toml` would
     be left out (ignored or excluded: the result could not be read as a
     package), or the result would be refused when read (`MAX_ENTRIES`,
     `MAX_UNPACKED`)."""

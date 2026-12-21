@@ -1149,3 +1149,31 @@ documents it takes its values from open beside it.
 *Reason:* the founder's request (2026-12-21): a package holds data, notes
 and scripts beside its documents, to be edited in the same place and with
 the same editor.
+
+## S46 — 2026-12-21 — The manifest is `stilo.toml`, configuration only (was `package.texl`)
+- A **package** is a folder with a `stilo.toml`, in TOML: `[package]` with
+  `name` and `stilo_version` (was `package_name`, `stilo_version`), and
+  `[references]`, a line `<import name> = "<reference id>"` for each. An
+  empty file is enough. This supersedes the manifest's name and format in
+  S21, S23 and S32; the home rule, `~`, reference ids and how a reference is
+  found do not change.
+- It is no document: text about a package goes in its `index.texl`, a value
+  documents share in a document they import. The one Stilo wrote itself, the
+  tutorial's folder, is now in the copy's `references/tutorial/folder.texl`.
+- `package.texl` is no longer read, with no fallback, as in S21: two names
+  would blur the home rule. `stilo init` says so when it finds one, and only
+  `stilo tutor` still recognises it, to propose `--reset`. Packed packages
+  that hold one do not open and must be packed again; the list of references
+  (S32) was never in a published version, so no published package loses one.
+- Read with Python's `tomllib`; `stilo refs` and `stilo init` change it with
+  `tomlkit` (a new dependency), entry by entry, so the user's comments and
+  other keys stay. A file that is not valid TOML is reported and never
+  written over.
+- `stilo build html` leaves `stilo.toml` out of the site: it is for Stilo,
+  not for readers.
+
+*Reason:* the founder's choice (2026-12-21): the manifest mixed
+configuration with text that had no function. TOML is a known format for
+configuration, which Stilo and other programs read without parsing Texl. It
+is done before 0.13, the first version with references by name, so that
+users migrate once.

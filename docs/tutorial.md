@@ -24,8 +24,9 @@ tutorial/
 ```
 
 The user never edits this folder: `stilo tutor` copies it and makes the copy
-a package (`package.texl`, `references/stilo@<version>.texlz`), so `~` and data tables
-work. The source alone is not a package: open lessons through a copy
+a package (`stilo.toml`, `references/stilo@<version>.texlz`), so `~` and data tables
+work, and writes `references/tutorial/folder.texl`, the copy's folder, which
+lessons 1 and 11 show. The source alone is not a package: open lessons through a copy
 (`uv run stilo tutor --dir /tmp/t`), not with `stilo serve tutorial`.
 
 ## Lessons

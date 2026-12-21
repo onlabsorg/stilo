@@ -15,6 +15,7 @@ from typing import Callable
 import pytexl
 
 from stilo.server import ARCHIVE_SUFFIX
+from stilo.server.refs import RefIdError
 
 from .builders import build, build_arguments
 from .builders.texlz import texlz, texlz_arguments
@@ -154,10 +155,10 @@ def init_arguments(parser):
 
 
 def init(args) -> int:
-    """Makes a folder a Stilo package: writes package.texl, listing the
+    """Makes a folder a Stilo package: writes stilo.toml, listing the
     Stilo library as the reference `stilo`, and installs the library in
     references/ (references/stilo@<version>.texlz), never over an existing
-    file. In a folder that is already a package, it leaves package.texl as
+    file. In a folder that is already a package, it leaves stilo.toml as
     it is but for listing the library if it lists no `stilo`, and installs
     the library if it is missing (S24, S32)."""
     folder = args.folder.resolve()
@@ -171,6 +172,10 @@ def init(args) -> int:
     print(f"Stilo: {folder} is a package: {MANIFEST}, {REFERENCES}/")
     if kept:
         print(f"Stilo: {library_file()} already exists: left as it is")
+    if (folder / "package.texl").exists():  # the manifest before 0.13 (S46)
+        print(f"Stilo: package.texl, of an older Stilo, is now an ordinary document: if it lists "
+              f"references, add them with stilo refs add, then delete it")
+    report_old_library(folder)
     return 0
 
 
@@ -179,7 +184,7 @@ def complete_package(args, folder: Path) -> int:
     it is missing, and changes nothing else."""
     try:
         added = add_library(folder)
-    except OSError as e:
+    except (OSError, RefIdError) as e:
         print(f"stilo: {args.folder}: {e}", file=sys.stderr)
         return 1
     if args.name:
@@ -188,11 +193,16 @@ def complete_package(args, folder: Path) -> int:
         print(f"Stilo: {folder} is already a package, with the Stilo library: nothing to do")
         return 0
     print(f"Stilo: {folder} is already a package: added the Stilo library, {library_file()}")
+    report_old_library(folder)
+    return 0
+
+
+def report_old_library(folder: Path) -> None:
+    """Says how to move off a library installed before 0.13, if there is one."""
     old = [name for name in ("stilo.texlz", "stilo") if (folder / REFERENCES / name).exists()]
     if old:
         print(f"Stilo: the old {REFERENCES}/{old[0]} is left as it is: change "
               f"~/{REFERENCES}/{old[0]}/ to stilo/ in the imports, then delete it")
-    return 0
 
 
 COMMANDS = [

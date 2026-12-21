@@ -45,7 +45,7 @@ X-Content-SHA256: <hex SHA-256 of the body>
 → 201 {"id": "<owner>/<name>@<tag>", "sha256": "<hex>", "url": "<where to fetch it>"}
 ```
 
-The forge checks that the body is a packed package (`package.texl` at its
+The forge checks that the body is a packed package (`stilo.toml` at its
 root) and that its SHA-256 is the one sent (else `400`), and keeps it as
 it is, byte for byte. A release never changes: a tag that exists is `409`,
 even with the same bytes. Who may send releases for an owner is the
@@ -61,7 +61,7 @@ GET {forge}/packages/{owner}/{name}/releases/{tag}
 A missing release is `404`; a release the client may not read is `401`
 or `403`. The body is the release itself, so its SHA-256 is the
 release's. The client checks that it is a packed package with
-`package.texl` at its root.
+`stilo.toml` at its root.
 
 A release can also be fetched by any URL that serves its file, named
 `<name>@<tag>.texlz` (a reference id that is a URL; `file://` works too).

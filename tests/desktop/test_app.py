@@ -117,7 +117,7 @@ def test_a_document_outside_a_package_opens_in_its_folder(tmp_path, monkeypatch)
 
 def test_a_packed_package_opens_to_be_edited_and_closes(tmp_path):
     (tmp_path / "p").mkdir()
-    (tmp_path / "p/package.texl").write_text("")
+    (tmp_path / "p/stilo.toml").write_text("")
     (tmp_path / "p.texlz").write_bytes(pack_package(tmp_path / "p"))
     target = open_target(tmp_path / "p.texlz", WEB_DIST)
     assert target.kind == "packed" and target.read_only is None
@@ -143,7 +143,7 @@ def test_opening_loads_the_page_and_names_the_window(app):
 
 def test_opening_another_lets_the_first_go(app, tmp_path):
     (tmp_path / "p").mkdir()
-    (tmp_path / "p/package.texl").write_text("")
+    (tmp_path / "p/stilo.toml").write_text("")
     (tmp_path / "p.texlz").write_bytes(pack_package(tmp_path / "p"))
     app.open(tmp_path / "p.texlz")
     first_server, folder = app.server, app.target.app.state.storage.folder

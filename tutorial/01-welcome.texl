@@ -66,7 +66,7 @@ My name is **<% student: "Your name" %>**.
 These lessons are *your* copy of the tutorial, made by `stilo tutor` in this
 folder of your computer:
 
-<% texl.import "~/package.texl" ~> (package -> "`" + package.data.tutorial_folder + "`") %>
+<% texl.import "~/references/tutorial/folder.texl" ~> (copy -> "`" + copy.data.folder + "`") %>
 
 Change them as you like: the next time you run `stilo tutor`, they open as
 you left them. **Save** your changes (Ctrl+S): the [index](index.texl) counts

@@ -12,18 +12,18 @@ def root(tmp_path):
     """
     root/
       references/x.texl                      "root references"
-      proj/package.texl
+      proj/stilo.toml
       proj/references/x.texl                 "proj references"
-      proj/references/own/package.texl       a reference with its own home
+      proj/references/own/stilo.toml       a reference with its own home
       proj/references/own/references/x.texl  "own references"
       proj/references/plain/plain.texl       a reference without one
       proj/docs/sub/a.texl
     """
     files = {
         "references/x.texl": "root references",
-        "proj/package.texl": "<% package_name = \"proj\" %>",
+        "proj/stilo.toml": '[package]\nname = "proj"\n',
         "proj/references/x.texl": "proj references",
-        "proj/references/own/package.texl": "",
+        "proj/references/own/stilo.toml": "",
         "proj/references/own/references/x.texl": "own references",
         "proj/references/plain/plain.texl": "plain",
         "proj/docs/sub/a.texl": "a",

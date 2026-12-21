@@ -33,7 +33,7 @@ segment `~` is never a name: it stands for the package home (below), so no
 file or folder can be created or moved under that name, and a folder named
 `~` on disk is hidden like a hidden one.
 
-**Package home (`~`).** A folder that holds a file named `package.texl` is
+**Package home (`~`).** A folder that holds a file named `stilo.toml` is
 a *package*. The *home* of a folder is the nearest folder at or above it
 that holds one; without one, the server root. In the path of a read (`GET`
 and `HEAD`, public URL or `/_api/files/`), each `~` segment, from the left,
@@ -42,25 +42,25 @@ redirect to the real path, `307 Temporary Redirect` (the query kept,
 `Cache-Control: no-cache`):
 
 ```
-package.texl in /packages/beam/
+stilo.toml in /packages/beam/
 
 GET /packages/beam/docs/~/references/stilo.texlz/index.texl
 → 307 Temporary Redirect
   Location: /packages/beam/references/stilo.texlz/index.texl
 GET /packages/beam/docs/~/references/a/~/references/b/b.texl
-  → /packages/beam/references/a/ has no package.texl:
+  → /packages/beam/references/a/ has no stilo.toml:
     /packages/beam/references/b/b.texl
 ```
 
 **References by name** (S32, [Packages](packages.md#references-by-name)).
 A read whose path has no `~` and names nothing is redirected the same way
 when its first missing segment is a reference listed in the
-`package.texl` of the package around the folder before it: to
+`stilo.toml` of the package around the folder before it: to
 `references/<name>@<tag>.texlz` of that package, or of its parent package,
 then, if that is a packed package or a folder, to its `index.texl`:
 
 ```
-package.texl in /packages/beam/ lists steel: "kci/steel@revA"
+stilo.toml in /packages/beam/ lists steel = "kci/steel@revA"
 
 GET /packages/beam/docs/steel/sections.texl
 → 307 Temporary Redirect
@@ -79,9 +79,9 @@ different paths share one document, and a document importing itself
 through `~` is an import cycle. A reference importing `~/...`, from its
 real path, asks for a path with one `~`, which resolves from the
 reference's folder: to the reference's own home if it has a
-`package.texl`, else to the
+`stilo.toml`, else to the
 package's. The search for a home never leaves the server root, and the
-server never reads the manifest, it only checks that it exists; nor does
+server does not read the manifest for it, only checks that it exists; nor does
 it check that the target exists before redirecting (the target answers
 `404`). The redirect is temporary because the home depends on manifests
 that can change. Paths with more than 16 `~` segments get `400`, a
@@ -392,7 +392,7 @@ written on the server").
 ## Packed packages
 
 A **packed package** is a package stored as one file: a zip file named
-`*.texlz` whose root holds a `package.texl`. People share it as one file,
+`*.texlz` whose root holds a `stilo.toml`. People share it as one file,
 as they do a Word file; a package's references may be packed packages. A
 server with the capability `archives` reads it as a folder that cannot be
 changed:
@@ -443,7 +443,7 @@ deletes its file, and `deleted` counts the files in it. A packed package
 keeps its extension when moved, as a document does (`400` otherwise), and
 a folder's name cannot end in `.texlz`.
 
-**The home and imports.** A packed package holds a `package.texl`, so
+**The home and imports.** A packed package holds a `stilo.toml`, so
 inside it `~` stands for its root (or for a package nested in it), by the
 rule of [URL space](#url-space); relative imports resolve inside it, as
 the final URL of a document in it is its path through the file. Imports

@@ -6,6 +6,18 @@ change the interfaces.
 
 ## Unreleased
 
+- **`stilo.toml` replaces `package.texl`**: the file that makes a folder a
+  package now holds only its configuration, in TOML: `[package]` with
+  `name` and `stilo_version`, and `[references]`, the packages it uses.
+  `package.texl` is no longer read: in an existing package, run `stilo
+  init`, which writes `stilo.toml` and installs the Stilo library, change
+  imports of `~/references/stilo.texlz/` to `stilo/`, and delete the old
+  library; `package.texl` is then an ordinary document, to delete, or to keep
+  if documents import values from it. Packed packages (`.texlz`) made by an
+  older Stilo hold a `package.texl` and no longer open: pack them again.
+  `stilo refs` keeps the comments you write in `stilo.toml`. `stilo build
+  html` leaves the file out of the site. A copy of the tutorial made by an
+  older Stilo needs `stilo tutor --reset`.
 - **Text files open in the editor**: a click on a text file in the
   navigation pane (Markdown, CSV, JSON, YAML, Python and many others) opens
   it in a tab, in the text editor of the cells, with line numbers and the
@@ -63,8 +75,8 @@ change the interfaces.
   read-only review viewer offers only what it needs; each returns
   `dispose()`, which shows it again. Validation 12 in
   `docs/extensions.md` is such a viewer.
-- **References by name**: `package.texl` lists the package's references,
-  `<% references = {stilo: "onlabs/stilo@0.12.1", steel: "kci/steel@revA"} %>`,
+- **References by name**: `stilo.toml` lists the package's references, in
+  `[references]`, as `steel = "kci/steel@revA"`,
   and a document imports one by its name: `texl.import "stilo/index.texl"`,
   `texl.import "steel"`. They are installed flat in `references/`, each as
   `<name>@<tag>.texlz`; a name is looked up in the package's `references/`,
@@ -78,9 +90,8 @@ change the interfaces.
 - **`stilo init` lists the Stilo library** as the reference `stilo` and
   installs it as `references/stilo@<version>.texlz`; data tables and charts
   now import it as `stilo/index.texl`. In an older package, run `stilo
-  init` again: it adds the library to the list; imports of
-  `~/references/stilo.texlz/index.texl` keep working while that file is
-  there.
+  init` again and change imports of `~/references/stilo.texlz/` to
+  `stilo/`.
 - The example package and the tutorial (lessons 7, 12 and 14) follow.
 - **Versions, on git**: in a folder kept in a git repository, `stilo
   changes` lists the files changed since the last commit, `stilo changes

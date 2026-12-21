@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 import shutil
 import sys
+import tomllib
 from datetime import datetime
 from pathlib import Path
 
@@ -19,7 +20,7 @@ import platformdirs
 
 from stilo.server import create_app
 
-from .package import MANIFEST, STILO_DIR, make_package, stilo_version, swan_text
+from .package import MANIFEST, STILO_DIR, make_package, stilo_version
 from .web import WEB_DIST, run_server
 
 _INSTALLED_TUTORIAL = STILO_DIR / "tutorial"
@@ -28,15 +29,15 @@ TUTORIAL = _INSTALLED_TUTORIAL if _INSTALLED_TUTORIAL.is_dir() else STILO_DIR.pa
 PACKAGE_NAME = "Stilo tutorial"
 INDEX = "index.texl"
 
-# The value `stilo tutor` adds to the copy's package.texl: the folder of the
-# copy, shown by the command-line lessons. It also tells a copy from any
-# other folder.
-FOLDER_NAME = "tutorial_folder"
-# The manifest's name before Stilo 0.6 (S21): a copy made then still counts
-# as a copy, and reads as made by an older Stilo.
-OLD_MANIFEST = "project.texl"
-_FOLDER_VALUE = re.compile(rf"<%\s*{FOLDER_NAME}\s*=")
-_VERSION_VALUE = re.compile(r'stilo_version\s*=\s*"([^"]*)"')
+# The document `stilo tutor` writes in the copy, binding `folder`: the folder
+# of the copy, shown by the command-line lessons. It also tells a copy from
+# any other folder.
+FOLDER_DOCUMENT = Path("references", "tutorial", "folder.texl")
+# The manifests of older Stilos, which bound that value (before 0.13, S46;
+# before 0.6, S21): a copy made then still counts as a copy, and reads as
+# made by an older Stilo.
+OLD_MANIFESTS = ("package.texl", "project.texl")
+_OLD_FOLDER_VALUE = re.compile(r"<%\s*tutorial_folder\s*=")
 
 
 def default_folder() -> Path:
@@ -44,20 +45,18 @@ def default_folder() -> Path:
     return platformdirs.user_data_path("stilo", appauthor=False) / "tutorial"
 
 
-def manifest_text(folder: Path) -> str | None:
-    """The text of the copy's manifest, `package.texl` or the old
-    `project.texl`, if any."""
-    for name in (MANIFEST, OLD_MANIFEST):
-        try:
-            return (folder / name).read_text(encoding="utf-8")
-        except OSError:
-            continue
-    return None
+def read_text(path: Path) -> str:
+    """The text of a file, "" if it cannot be read."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return ""
 
 
 def is_copy(folder: Path) -> bool:
     """Whether `folder` is a working copy of the tutorial."""
-    return bool(_FOLDER_VALUE.search(manifest_text(folder) or ""))
+    return (folder / FOLDER_DOCUMENT).is_file() or any(
+        _OLD_FOLDER_VALUE.search(read_text(folder / name)) for name in OLD_MANIFESTS)
 
 
 def is_empty(folder: Path) -> bool:
@@ -68,8 +67,11 @@ def create_copy(folder: Path):
     """Copies the tutorial into `folder` (missing or empty) and makes it a package."""
     shutil.copytree(TUTORIAL, folder, dirs_exist_ok=True)
     make_package(folder, PACKAGE_NAME)
-    with open(folder / MANIFEST, "a", encoding="utf-8") as file:
-        file.write(f'<% {FOLDER_NAME} = "{swan_text(str(folder))}" %>\n')
+    # Swan texts have no escapes: a `"` or `%>` in the path is left out
+    shown = re.sub(r'"|%>', "", str(folder))
+    (folder / FOLDER_DOCUMENT).write_text(
+        "The folder of this copy of the tutorial, which lessons 1 and 11 show.\n\n"
+        f'<% folder = "{shown}" %>\n', encoding="utf-8")
 
 
 def move_aside(folder: Path) -> Path:
@@ -85,12 +87,13 @@ def move_aside(folder: Path) -> Path:
 
 
 def copy_version(folder: Path) -> str | None:
-    """The `stilo_version` written in the copy's manifest, if any; a copy
-    with the old manifest reads as older than 0.6, whatever it says."""
-    if not (folder / MANIFEST).is_file() and (folder / OLD_MANIFEST).is_file():
+    """The version of Stilo that made the copy, from its `stilo.toml`; None
+    if it does not say, or for a copy with an older manifest."""
+    try:
+        version = tomllib.loads(read_text(folder / MANIFEST))["package"]["stilo_version"]
+    except (tomllib.TOMLDecodeError, KeyError, TypeError):
         return None
-    match = _VERSION_VALUE.search(manifest_text(folder) or "")
-    return match.group(1) if match else None
+    return version if isinstance(version, str) else None
 
 
 def version_key(text: str) -> tuple[int, ...]:

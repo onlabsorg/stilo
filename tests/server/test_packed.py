@@ -20,7 +20,7 @@ def make_package(folder: Path, files: dict[str, str]) -> Path:
 @pytest.fixture
 def packed(tmp_path):
     source = make_package(tmp_path / "src", {
-        "package.texl": '<% references = {units: "acme/units@1"} %>',
+        "stilo.toml": '[references]\nunits = "acme/units@1"\n',
         "index.texl": "Hello",
         "notes/a.texl": "A",
     })
@@ -31,7 +31,7 @@ def packed(tmp_path):
 
 @pytest.fixture
 def units(tmp_path):
-    source = make_package(tmp_path / "units", {"package.texl": "", "index.texl": "<% mm = 1 %>"})
+    source = make_package(tmp_path / "units", {"stilo.toml": "", "index.texl": "<% mm = 1 %>"})
     return pack_package(source)
 
 
@@ -48,14 +48,14 @@ def entries(file: Path) -> dict[str, bytes]:
 def test_its_files_are_served_and_a_change_rewrites_the_file(packed):
     storage, client = opened(packed)
     names = [c["name"] for c in client.get("/_api/tree/").json()["children"]]
-    assert sorted(names) == ["index.texl", "notes", "package.texl"]
+    assert sorted(names) == ["index.texl", "notes", "stilo.toml"]
     tag = client.get("/_api/files/index.texl").headers["etag"]
     assert client.put("/_api/files/index.texl", content=b"Changed", headers={"If-Match": tag}).status_code == 200
     assert entries(packed)["index.texl"] == b"Changed"
     assert packed.read_bytes() == pack_package(storage.folder)  # deterministic
     client.post("/_api/files/notes/b.texl", content=b"B")
     assert client.post("/_api/move/notes/a.texl", json={"to": "c.texl"}).status_code == 200
-    assert sorted(entries(packed)) == ["c.texl", "index.texl", "notes/b.texl", "package.texl"]
+    assert sorted(entries(packed)) == ["c.texl", "index.texl", "notes/b.texl", "stilo.toml"]
     storage.close()
     # Opened again, the changes are there
     again, client = opened(packed)
@@ -66,16 +66,16 @@ def test_its_files_are_served_and_a_change_rewrites_the_file(packed):
 def test_deleted_files_leave_the_file_and_the_trash_stays_out(packed):
     storage, client = opened(packed)
     assert client.delete("/_api/files/notes/a.texl").status_code in (200, 204)
-    assert sorted(entries(packed)) == ["index.texl", "package.texl"]
+    assert sorted(entries(packed)) == ["index.texl", "stilo.toml"]
     storage.close()
 
 
 def test_the_manifest_cannot_be_moved_or_deleted(packed):
     storage, client = opened(packed)
-    response = client.delete("/_api/files/package.texl")
+    response = client.delete("/_api/files/stilo.toml")
     assert response.status_code == 403
-    assert "package.texl" in response.json()["error"]
-    assert "package.texl" in entries(packed)
+    assert "stilo.toml" in response.json()["error"]
+    assert "stilo.toml" in entries(packed)
     storage.close()
 
 
@@ -96,7 +96,7 @@ def test_listed_references_are_brought_in_and_left_out_again(packed, units):
 
 
 def test_a_reference_the_file_holds_is_kept(tmp_path, units):
-    source = make_package(tmp_path / "src", {"package.texl": '<% references = {units: "acme/units@1"} %>'})
+    source = make_package(tmp_path / "src", {"stilo.toml": '[references]\nunits = "acme/units@1"\n'})
     (source / "references").mkdir()
     (source / "references/units@1.texlz").write_bytes(units)
     file = tmp_path / "with.texlz"
@@ -118,7 +118,7 @@ def test_a_file_changed_by_another_program_refuses_the_next_write(packed):
 
 
 def test_an_installed_reference_opens_read_only(tmp_path, units):
-    package = make_package(tmp_path / "p", {"package.texl": ""})
+    package = make_package(tmp_path / "p", {"stilo.toml": ""})
     (package / "references").mkdir()
     file = package / "references/units@1.texlz"
     file.write_bytes(units)
@@ -145,7 +145,7 @@ def test_closing_removes_the_temporary_folder(packed, tmp_path, units):
     assert (folder / "index.texl").is_file()
     storage.close()
     assert not folder.exists()
-    package = make_package(tmp_path / "p", {"package.texl": ""})
+    package = make_package(tmp_path / "p", {"stilo.toml": ""})
     (package / "references").mkdir()
     (package / "references/u@1.texlz").write_bytes(units)
     read_only = PackedStorage.open(package / "references/u@1.texlz")

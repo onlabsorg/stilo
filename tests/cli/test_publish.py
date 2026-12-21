@@ -155,7 +155,7 @@ def test_a_release_is_sent_without_its_references(home, forge, package, monkeypa
     sent = FakeForge.releases[("kci", "steel", "revA")]
     assert f"sha256 {hashlib.sha256(sent).hexdigest()}" in out
     names = zipfile.ZipFile(io.BytesIO(sent)).namelist()
-    assert names == ["index.texl", "package.texl"]
+    assert names == ["index.texl", "stilo.toml"]
     assert sent == pack_package(package, exclude=list((package / "references").iterdir()))
 
 
@@ -204,7 +204,7 @@ def test_ids_that_are_not_releases_are_refused(home, forge, package, capsys):
 def test_a_site_is_published_on_the_forge(home, forge, package, monkeypatch, capsys):
     login(monkeypatch, forge)
     assert main(["publish", str(package), "--site", "kci/steel"]) == 0
-    assert "published 2 pages at https://sites.example/kci/steel/" in capsys.readouterr().out
+    assert "published 1 page at https://sites.example/kci/steel/" in capsys.readouterr().out
     names = zipfile.ZipFile(io.BytesIO(FakeForge.sites[("kci", "steel")])).namelist()
     assert "index.html" in names and "_stilo/style.css" in names
 
@@ -219,7 +219,7 @@ def test_a_site_is_pushed_to_a_branch_of_the_remote(home, package, capsys, tmp_p
     status = git(package, "status", "--porcelain")
     assert main(["publish", str(package), "--branch", "pages"]) == 0
     files = git(remote, "ls-tree", "-r", "--name-only", "pages").split()
-    assert "index.html" in files and "package.html" in files
+    assert "index.html" in files and "stilo.toml" not in files
     assert git(package, "status", "--porcelain") == status  # the working copy is untouched
     first = git(remote, "rev-parse", "pages")
     assert main(["publish", str(package), "--branch", "pages"]) == 0

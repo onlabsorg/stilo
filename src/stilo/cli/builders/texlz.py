@@ -22,7 +22,7 @@ def texlz_arguments(parser):
 
 
 def reference_files(folder: Path) -> list[Path]:
-    """The installed references `package.texl` lists, as their files in
+    """The installed references `stilo.toml` lists, as their files in
     `references/` (those that exist)."""
     try:
         refs = read_list((folder / MANIFEST).read_text(encoding="utf-8"))

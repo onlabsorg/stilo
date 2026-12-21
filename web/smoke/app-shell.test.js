@@ -411,12 +411,13 @@ test("reads a packed package as `stilo render` does, and opens it read-only", as
     const source = await mkdtemp(join(tmpdir(), "stilo-smoke-pack-"));
     try {
         await writeFiles(source, {
-            "package.texl": '<% name = "demo" %>\n',
+            "stilo.toml": "",
+            "about.texl": '<% name = "demo" %>\n',
             "docs/data.texl": "<% x = 42 %>\n",
-            "index.texl": '<% texl.import "docs/data.texl" ~> (d -> bind "d" d.data) %><% texl.import "~/package.texl" ~> (h -> bind "h" h.data) %>value <% d.x %> of <% h.name %>\n',
+            "index.texl": '<% texl.import "docs/data.texl" ~> (d -> bind "d" d.data) %><% texl.import "~/about.texl" ~> (h -> bind "h" h.data) %>value <% d.x %> of <% h.name %>\n',
         });
         await writeFiles(folder, {
-            "packed/package.texl": '<% name = "packed" %>\n',
+            "packed/stilo.toml": '[package]\nname = "packed"\n',
             "packed/report.texl": '<% texl.import "~/references/demo.texlz/index.texl" ~> (l -> bind "l" l.text) %>Report: <% l %>',
         });
         await stilo(["pack", source, "-o", join(folder, "packed/references/demo.texlz")]);

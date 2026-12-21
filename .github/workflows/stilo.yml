@@ -63,7 +63,7 @@ jobs:
           unzip -l dist/*.whl | grep -q 'stilo/web/index.html'
           unzip -l dist/*.whl | grep -q 'stilo/texl-lib/index.texl'
           unzip -l dist/*.whl | grep -q 'stilo/texl-lib/dataframe.texl'
-          unzip -l dist/*.whl | grep -q 'stilo/texl-lib/package.texl'
+          unzip -l dist/*.whl | grep -q 'stilo/texl-lib/stilo.toml'
           unzip -l dist/*.whl | grep -q 'stilo/tutorial/index.texl'
       - name: Try the installed command
         run: |

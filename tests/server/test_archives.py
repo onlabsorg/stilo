@@ -17,12 +17,12 @@ from stilo.server import archive as archive_module
 from stilo.server.archive import Archive, ArchiveError
 from stilo.server.storage import IN_ARCHIVE, FolderStorage
 
-INNER_INDEX = '<% texl.import "~/package.texl" ~> (h -> bind "h" h.data) %>inner of <% h.name %>\n'
+INNER_INDEX = '<% texl.import "~/about.texl" ~> (h -> bind "h" h.data) %>inner of <% h.name %>\n'
 LIB_INDEX = ('<% texl.import "docs/data.texl" ~> (d -> bind "d" d.data) %>'
-             '<% texl.import "~/package.texl" ~> (h -> bind "h" h.data) %>'
+             '<% texl.import "~/about.texl" ~> (h -> bind "h" h.data) %>'
              '<% texl.import "~/references/inner.texlz/" ~> (i -> bind "i" i) %>'
              'value <% d.x %> of <% h.name %>; <% i.text %>')
-REPORT = ('<% texl.import "~/package.texl" ~> (p -> bind "p" p.data) %>'
+REPORT = ('<% texl.import "~/about.texl" ~> (p -> bind "p" p.data) %>'
           '<% texl.import "~/references/lib.texlz" ~> (l -> bind "l" l) %>'
           'Report of <% p.package_name %>: <% l.text %>')
 
@@ -50,16 +50,19 @@ def root(tmp_path):
     """main/ is a package whose reference lib.texlz carries its own
     reference, inner.texlz: a packed package nested in another."""
     sources = tmp_path / "sources"
-    write(sources / "inner/package.texl", '<% name = "inner" %>\n')
+    write(sources / "inner/stilo.toml", "")
+    write(sources / "inner/about.texl", '<% name = "inner" %>\n')
     write(sources / "inner/index.texl", INNER_INDEX)
-    write(sources / "lib/package.texl", '<% name = "lib" %>\n')
+    write(sources / "lib/stilo.toml", "")
+    write(sources / "lib/about.texl", '<% name = "lib" %>\n')
     write(sources / "lib/docs/data.texl", "<% x = 42 %>\n")
     write(sources / "lib/index.texl", LIB_INDEX)
     write(sources / "lib/img.svg", "<svg xmlns='http://www.w3.org/2000/svg'/>")
     (sources / "lib/references").mkdir()
     (sources / "lib/references/inner.texlz").write_bytes(pack_package(sources / "inner"))
     served = tmp_path / "served"
-    write(served / "main/package.texl", '<% package_name = "main" %>\n')
+    write(served / "main/stilo.toml", "")
+    write(served / "main/about.texl", '<% package_name = "main" %>\n')
     write(served / "main/docs/report.texl", REPORT)
     (served / "main/references").mkdir()
     (served / "main/references/lib.texlz").write_bytes(pack_package(sources / "lib"))
@@ -141,7 +144,7 @@ def test_tree_shows_an_archive_as_a_read_only_folder(client, root):
     assert lib["path"] == LIB and lib["size"] == (root / LIB).stat().st_size
     assert "readOnly" not in lib  # the file itself can be moved and deleted
     names = [child["name"] for child in lib["children"]]
-    assert names == ["docs", "references", "img.svg", "index.texl", "package.texl"]
+    assert names == ["docs", "references", "about.texl", "img.svg", "index.texl", "stilo.toml"]
     assert all(child["readOnly"] == IN_ARCHIVE for child in lib["children"])
     docs = lib["children"][0]
     assert docs["children"][0] == {
@@ -153,7 +156,7 @@ def test_tree_shows_nested_archives(client):
     tree = client.get(f"/_api/tree/{LIB}/references").json()
     [inner] = tree["children"]
     assert inner["archive"] is True and inner["readOnly"] == IN_ARCHIVE
-    assert [c["name"] for c in inner["children"]] == ["index.texl", "package.texl"]
+    assert [c["name"] for c in inner["children"]] == ["about.texl", "index.texl", "stilo.toml"]
 
 
 def test_tree_respects_depth(client):
@@ -184,7 +187,7 @@ def test_a_file_that_is_not_a_packed_package_is_a_file(client, root):
     assert files["nomanifest.texlz"]["type"] == "file"
     response = client.get("/_api/files/broken.texlz/a.texl")
     assert response.status_code == 400 and "not a valid packed package" in response.json()["error"]
-    assert "no package.texl" in client.get("/_api/files/nomanifest.texlz/a.texl").json()["error"]
+    assert "no stilo.toml" in client.get("/_api/files/nomanifest.texlz/a.texl").json()["error"]
     assert client.get("/_api/tree/broken.texlz").status_code == 400
 
 
@@ -238,7 +241,7 @@ def test_the_archive_file_deletes_as_a_file(client, root):
 
 def test_deleting_an_archive_as_a_folder_deletes_the_file(client, root):
     response = client.delete(f"/_api/tree/{LIB}")
-    assert response.status_code == 200 and response.json() == {"deleted": 5}
+    assert response.status_code == 200 and response.json() == {"deleted": 6}
     assert not (root / LIB).exists()
 
 
@@ -251,9 +254,9 @@ def test_an_archive_can_be_uploaded(client, root):
 # -- the package home ----------------------------------------------------------
 
 def test_home_inside_an_archive_is_its_root(client):
-    response = client.get(f"/_api/files/{LIB}/docs/~/package.texl", follow_redirects=False)
+    response = client.get(f"/_api/files/{LIB}/docs/~/stilo.toml", follow_redirects=False)
     assert response.status_code == 307
-    assert response.headers["location"] == f"/_api/files/{LIB}/package.texl"
+    assert response.headers["location"] == f"/_api/files/{LIB}/stilo.toml"
 
 
 def test_imports_from_outside_reach_into_an_archive(client):
@@ -313,7 +316,7 @@ def test_reading_does_not_reopen(root, monkeypatch):
 
 # -- safety --------------------------------------------------------------------
 
-MANIFEST = {"package.texl": "x"}
+MANIFEST = {"stilo.toml": "x"}
 
 
 @pytest.mark.parametrize("name, problem", [
@@ -338,9 +341,9 @@ def test_refuses_links():
 def test_refuses_duplicates():
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr("package.texl", "x")
+        archive.writestr("stilo.toml", "x")
         with pytest.warns(UserWarning):
-            archive.writestr("package.texl", "y")
+            archive.writestr("stilo.toml", "y")
     with pytest.raises(ArchiveError, match="twice"):
         Archive(buffer.getvalue())
 
@@ -353,7 +356,7 @@ def test_refuses_a_file_that_is_also_a_folder():
 def test_refuses_encrypted_entries():
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr("package.texl", "x")
+        archive.writestr("stilo.toml", "x")
     data = bytearray(buffer.getvalue())
     # Set the "encrypted" flag in the local header and the central directory
     data[6] |= 1

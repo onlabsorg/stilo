@@ -1,0 +1,6 @@
+# A reference of steel data. Its packed copy, steel@revA.texlz, is a
+# reference of the beam package (../beam/references/), imported there by its
+# name, `steel`.
+
+[package]
+name = "steel"

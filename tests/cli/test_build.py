@@ -109,9 +109,10 @@ def test_undefined_values_are_marked_with_their_reason(tmp_path):
 def test_a_folder_becomes_a_site(tmp_path, capsys):
     out = tmp_path / "site"
     assert main(["build", "html", str(EXAMPLES / "packages/beam"), "-o", str(out)]) == 0
-    assert "built 4 pages" in capsys.readouterr().out
-    for name in ("beam-check", "basis-of-design", "analysis", "package"):
+    assert "built 3 pages" in capsys.readouterr().out
+    for name in ("beam-check", "basis-of-design", "analysis"):
         assert (out / f"{name}.html").is_file()
+    assert not (out / "stilo.toml").exists()  # the package's configuration (S46)
     assert (out / "figures/beam.svg").is_file()
     assert (out / "_stilo/style.css").is_file()
     assert list((out / "_stilo/fonts").glob("*.woff2"))
@@ -122,7 +123,7 @@ def test_a_folder_becomes_a_site(tmp_path, capsys):
 
 
 def test_a_former_build_is_replaced_and_anything_else_refused(tmp_path, capsys):
-    source = write(tmp_path / "p", {"package.texl": "", "a.texl": "A", "b.texl": "B"})
+    source = write(tmp_path / "p", {"stilo.toml": "", "a.texl": "A", "b.texl": "B"})
     out = tmp_path / "out"
     assert main(["build", "html", str(source), "-o", str(out)]) == 0
     (source / "b.texl").unlink()
@@ -138,7 +139,7 @@ def test_a_former_build_is_replaced_and_anything_else_refused(tmp_path, capsys):
 
 
 def test_the_output_inside_the_folder_is_left_out(tmp_path):
-    source = write(tmp_path / "p", {"package.texl": "", "a.texl": "A"})
+    source = write(tmp_path / "p", {"stilo.toml": "", "a.texl": "A"})
     assert main(["build", "html", str(source), "-o", str(source / "site")]) == 0
     assert main(["build", "html", str(source), "-o", str(source / "site")]) == 0
     assert not (source / "site/site").exists()
@@ -171,7 +172,7 @@ def test_texlz_leaves_out_the_references_unless_asked(tmp_path):
 
 
 def test_pack_is_build_texlz_and_build_alone_packs_the_current_folder(tmp_path, monkeypatch):
-    source = write(tmp_path / "p", {"package.texl": "", "a.texl": "A"})
+    source = write(tmp_path / "p", {"stilo.toml": "", "a.texl": "A"})
     assert main(["pack", str(source), "-o", str(tmp_path / "one.texlz")]) == 0
     monkeypatch.chdir(source)
     assert main(["build"]) == 0
@@ -197,7 +198,7 @@ def test_pdf_of_a_document_and_of_a_folder(tmp_path):
     out = tmp_path / "pdf"
     assert main(["build", "pdf", str(EXAMPLES / "packages/beam"), "-o", str(out)]) == 0
     assert sorted(p.name for p in out.glob("*.pdf")) == [
-        "analysis.pdf", "basis-of-design.pdf", "beam-check.pdf", "package.pdf"]
+        "analysis.pdf", "basis-of-design.pdf", "beam-check.pdf"]
 
 
 def test_pdf_without_weasyprint_says_how_to_install_it(tmp_path, monkeypatch, capsys):

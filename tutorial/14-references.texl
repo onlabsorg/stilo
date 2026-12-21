@@ -44,7 +44,7 @@ With your library, a load of 12.5 kN/m on a span of 6 m gives a moment of
 - In a package, keep references in `references`, one folder each, and
   import them with `~`. To give a reference to a colleague, give them its
   folder: they copy it into their package's `references`.
-- A reference that is a package itself, with its own `package.texl` (as
+- A reference that is a package itself, with its own `stilo.toml` (as
   `stilo init` makes), can also travel as one file: `stilo build` turns it
   into a *packed package*, `beams.texlz`, to email like a Word file. In
   `references` it reads as a folder that cannot be changed:
@@ -53,7 +53,7 @@ With your library, a load of 12.5 kN/m on a span of 6 m gives a moment of
   packed package itself, open the file: `stilo serve beams.texlz`. Every
   save writes the file again, as Word does with its files.
 - A released package, on a packages forge, is added with `stilo refs add`:
-  it is listed in `package.texl`, installed in `references` as
+  it is listed in `stilo.toml`, installed in `references` as
   `name@tag.texlz`, and imported by its name, as `stilo/index.texl` is.
 - To release your own package for others, log in to the forge once
   (`stilo login`), then `stilo release yourname/beams@revA`: it is sent

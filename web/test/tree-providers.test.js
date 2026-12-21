@@ -116,11 +116,11 @@ describe("tree providers", () => {
                     path: "beam",
                     type: "folder",
                     children: [
-                        { name: "package.texl", path: "beam/package.texl", type: "file" },
+                        { name: "stilo.toml", path: "beam/stilo.toml", type: "file" },
                         { name: "plain", path: "beam/plain", type: "folder", children: [] },
                     ],
                 },
-                { name: "steel.texlz", path: "steel.texlz", type: "folder", archive: true, children: [{ name: "package.texl", path: "steel.texlz/package.texl", type: "file", readOnly: true }] },
+                { name: "steel.texlz", path: "steel.texlz", type: "folder", archive: true, children: [{ name: "stilo.toml", path: "steel.texlz/stilo.toml", type: "file", readOnly: true }] },
                 { name: "notes.texl", path: "notes.texl", type: "file" },
             ],
         };

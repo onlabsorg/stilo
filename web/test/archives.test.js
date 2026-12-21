@@ -33,7 +33,7 @@ const TREE = {
                     children: [
                         { name: "docs", path: `${LIB}/docs`, type: "folder", readOnly: IN, children: [] },
                         { name: "index.texl", path: `${LIB}/index.texl`, type: "file", readOnly: IN },
-                        { name: "package.texl", path: `${LIB}/package.texl`, type: "file", readOnly: IN },
+                        { name: "stilo.toml", path: `${LIB}/stilo.toml`, type: "file", readOnly: IN },
                     ],
                 },
             ],
@@ -143,7 +143,7 @@ describe("packed packages", () => {
         item(LIB).dispatchEvent(new MouseEvent("dblclick", { bubbles: true, composed: true }));
         await pane.updateComplete;
         expect(window.history.length).to.equal(history + 1);
-        expect(items()).to.deep.equal(["references", LIB, `${LIB}/docs`, `${LIB}/index.texl`, `${LIB}/package.texl`, "beam.texl"]);
+        expect(items()).to.deep.equal(["references", LIB, `${LIB}/docs`, `${LIB}/index.texl`, `${LIB}/stilo.toml`, "beam.texl"]);
         // Its chevron folds it, and opens nothing
         item(LIB).querySelector(".chevron").click();
         await pane.updateComplete;

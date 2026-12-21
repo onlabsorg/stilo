@@ -22,7 +22,7 @@ cd ~
 stilo init first-package
 ```
 
-`stilo init` creates the folder if needed, writes `package.texl`, which marks
+`stilo init` creates the folder if needed, writes `stilo.toml`, which marks
 it as a package and lists its references, and installs the Stilo library,
 which data tables need (lesson 7), as the reference `stilo`, in
 `references/stilo@<version>.texlz`: a *packed package*, one file that Stilo
@@ -57,7 +57,7 @@ packed package (`.texlz`) to change it.
 
 The folder `references` holds the **references** of the package: other
 packages, or plain folders of documents, that its documents import, as a
-report lists its references. A reference listed in `package.texl` is
+report lists its references. A reference listed in `stilo.toml` is
 imported by its name, so every document of the package imports the Stilo
 library as `stilo/index.texl`, however deep in its folders it is;
 `stilo refs add` adds one from a packages forge, `stilo refs install` fetches

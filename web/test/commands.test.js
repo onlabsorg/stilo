@@ -204,10 +204,10 @@ describe("copying a tree item's path", () => {
         const stilo = createStilo();
         if (open) stilo.document.load(open);
         stilo.transport.use(async (url) => {
-            const folder = decodeURIComponent(new URL(url).pathname).replace(/^\/_api\/files\//, "").replace(/\/?~\/package\.texl$/, "");
+            const folder = decodeURIComponent(new URL(url).pathname).replace(/^\/_api\/files\//, "").replace(/\/?~\/stilo\.toml$/, "");
             const home = homes[folder];
             if (home === null) return { redirected: false, url };
-            return { redirected: true, url: new URL(`/_api/files/${home ? `${home}/` : ""}package.texl`, url).href };
+            return { redirected: true, url: new URL(`/_api/files/${home ? `${home}/` : ""}stilo.toml`, url).href };
         });
         stilo.copied = [];
         navigator.clipboard.writeText = async (text) => void stilo.copied.push(text);

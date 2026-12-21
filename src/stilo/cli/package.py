@@ -9,18 +9,18 @@ way.
 
 from __future__ import annotations
 
-import re
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 import pytexl
+import tomlkit
 from pytexl.loaders import file_path, load_file
 
 from stilo.server.archive import ArchiveError, Archives, pack_package
 from stilo.server.files import INDEX
 from stilo.server.home import MANIFEST, expand_home, has_home
-from stilo.server.refs import (REFERENCES, RefId, file_name, list_tag, parse_ref_id, read_list,
-                               resolve_reference, write_list)
+from stilo.server.refs import (REFERENCES, RefId, file_name, parse_ref_id, read_list, resolve_reference,
+                               write_list)
 
 # The Texl library Stilo bundles, a package installed as a reference of
 # every package by `stilo init`, `references/stilo@<version>.texlz` (S24,
@@ -58,7 +58,7 @@ def library_file() -> str:
 
 
 def make_package(folder: Path, name: str) -> bool:
-    """Makes `folder` a package: creates it if missing, writes `package.texl`
+    """Makes `folder` a package: creates it if missing, writes `stilo.toml`
     (never over an existing one: `FileExistsError`), listing the Stilo
     library as its reference `stilo`, and installs the library in
     `references/`. Returns whether the library's file was already there,
@@ -71,9 +71,10 @@ def make_package(folder: Path, name: str) -> bool:
 
 def add_library(folder: Path) -> bool:
     """Makes sure the package in `folder` has the Stilo library: lists it
-    in `package.texl` as `stilo` if it lists no `stilo`, and writes the
+    in `stilo.toml` as `stilo` if it lists no `stilo`, and writes the
     bundled library into `references/` if the listed one is this Stilo's
-    and its file is missing. Returns whether it changed anything."""
+    and its file is missing. Returns whether it changed anything. Raises
+    `RefIdError` if `stilo.toml` cannot be read."""
     path = folder / MANIFEST
     text = path.read_text(encoding="utf-8")
     refs = read_list(text)
@@ -170,23 +171,22 @@ def create_engine() -> pytexl.Engine:
     return engine
 
 
-def swan_text(value: str) -> str:
-    """`value` made safe for a Swan text literal in a tag: Swan strings have
-    no escapes, so it loses any `"` and `%>`."""
-    return re.sub(r'"|%>', "", value).strip()
-
-
 def manifest(name: str) -> str:
-    """The text of a new `package.texl`."""
-    name = swan_text(name) or "package"
-    return f"""# {name}
+    """The text of a new `stilo.toml`."""
+    return f"""# The configuration of a Stilo package. This file marks the package's home
+# folder, `~` in an import.
 
-This folder is a Stilo package. This file marks its home folder (`~` in an
-import) and lists its references, the packages it uses, installed in
-`references/` by `stilo refs`. A document imports a reference by its name,
-as in `stilo/index.texl`. The values below configure the package.
+[package]
+name = {_toml(name)}
+stilo_version = {_toml(stilo_version())}
 
-<% package_name = "{name}" %>
-<% stilo_version = "{stilo_version()}" %>
-{list_tag({LIBRARY_NAME: library_id()})}
+# The packages this one uses, installed in references/ by `stilo refs`. A
+# document imports one by its name, as in "stilo/index.texl".
+[references]
+{LIBRARY_NAME} = {_toml(str(library_id()))}
 """
+
+
+def _toml(text: str) -> str:
+    """`text` as a TOML string, quoted and escaped."""
+    return tomlkit.string(text).as_string()

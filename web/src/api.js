@@ -223,16 +223,16 @@ export class Transport {
 
     /**
      * The package home of a folder (`""` is the root), as the server resolves
-     * `~` (protocol, "Package home"): a HEAD of `<folder>/~/package.texl`,
-     * whose redirect leads to `<home>/package.texl`, whether that file exists
+     * `~` (protocol, "Package home"): a HEAD of `<folder>/~/stilo.toml`,
+     * whose redirect leads to `<home>/stilo.toml`, whether that file exists
      * or not. `null` if the server does not redirect it.
      */
     async homeOf(folder) {
-        const probe = this.contentUrl(folder ? `${folder}/~/package.texl` : "~/package.texl");
+        const probe = this.contentUrl(folder ? `${folder}/~/stilo.toml` : "~/stilo.toml");
         const response = await this.send(probe, { method: "HEAD", cache: "no-store" });
         const prefix = `${API}/files/`;
         const url = response.redirected && response.url ? new URL(response.url) : null;
-        if (!url || !url.pathname.startsWith(prefix) || !url.pathname.endsWith("/package.texl")) return null;
+        if (!url || !url.pathname.startsWith(prefix) || !url.pathname.endsWith("/stilo.toml")) return null;
         const manifest = decodeURIComponent(url.pathname.slice(prefix.length));
         return manifest.split("/").slice(0, -1).join("/");
     }

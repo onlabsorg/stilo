@@ -1,8 +1,10 @@
-"""The references of a package, and how an import finds them (DECISIONS.md S32).
+"""The references of a package, and how an import finds them (DECISIONS.md S32, S46).
 
-A package lists its references in its manifest, `package.texl`, in one tag:
+A package lists its references in its manifest, `stilo.toml`, in one table:
 
-    <% references = {stilo: "onlabs/stilo@0.13.0", steel: "kci/steel@revA"} %>
+    [references]
+    stilo = "onlabs/stilo@0.13.0"
+    steel = "kci/steel@revA"
 
 Each entry gives the name the package imports a reference by, and the
 reference id it was installed from: `<owner>/<name>@<tag>` on a packages
@@ -35,10 +37,13 @@ caller's job.
 from __future__ import annotations
 
 import re
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable
 from urllib.parse import unquote, urlsplit
+
+import tomlkit
 
 from .archive import ARCHIVE_SUFFIX
 from .home import MANIFEST, home_of
@@ -47,8 +52,6 @@ REFERENCES = "references"
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 TAG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*\Z")
 _SEGMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
-_LIST = re.compile(r"<%\s*references\s*=\s*\{(?P<body>[^{}]*)\}\s*%>")
-_ENTRY = re.compile(r'\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*"([^"]*)"\s*')
 
 
 class RefIdError(ValueError):
@@ -91,62 +94,79 @@ def file_name(name: str, tag: str) -> str:
     return f"{name}@{tag}{ARCHIVE_SUFFIX}"
 
 
+def read_table(manifest: str) -> dict:
+    """The table `[references]` of a manifest, {} if it has none. Raises
+    `RefIdError` if the manifest is not valid TOML, or that is no table."""
+    try:
+        table = tomllib.loads(manifest).get(REFERENCES, {})
+    except tomllib.TOMLDecodeError as e:
+        raise RefIdError(f"{MANIFEST} is not valid TOML: {e}") from None
+    if not isinstance(table, dict):
+        raise RefIdError(f"{REFERENCES} in {MANIFEST} is not a table: write [{REFERENCES}], "
+                         'then a line <name> = "<reference id>" for each')
+    return table
+
+
+def _read_entry(name: str, value: object) -> RefId:
+    """The reference id of one entry of the table. Raises `RefIdError`."""
+    if not NAME.match(name):
+        raise RefIdError(f"{name}: not a name documents can import by (letters, digits and _, "
+                         "not first a digit)")
+    if not isinstance(value, str):
+        raise RefIdError(f"{name}: a reference id is a text, between quotes")
+    return parse_ref_id(value)
+
+
 def read_list(manifest: str) -> dict[str, RefId]:
     """The references a manifest lists, by import name; entries that cannot
-    be read are left out (`check_list` reports them)."""
-    found = _LIST.search(manifest)
-    if not found:
-        return {}
+    be read, or all in a manifest that cannot, are left out (`check_list`
+    reports them)."""
     refs = {}
-    for entry in _entries(found["body"]):
-        match = _ENTRY.fullmatch(entry)
-        if match:
-            try:
-                refs[match[1]] = parse_ref_id(match[2])
-            except RefIdError:
-                pass
+    try:
+        table = read_table(manifest)
+    except RefIdError:
+        return refs
+    for name, value in table.items():
+        try:
+            refs[name] = _read_entry(name, value)
+        except RefIdError:
+            pass
     return refs
 
 
 def check_list(manifest: str) -> list[str]:
     """What is wrong with the list of references of a manifest, in words."""
-    lists = _LIST.findall(manifest)
-    if len(lists) > 1:
-        return [f"{MANIFEST} binds references more than once: only the first counts"]
-    if not lists:
-        return []
+    try:
+        table = read_table(manifest)
+    except RefIdError as e:
+        return [str(e)]
     problems = []
-    for entry in _entries(lists[0]):
-        match = _ENTRY.fullmatch(entry)
-        if not match:
-            problems.append(f"not a reference: {entry.strip()}")
-            continue
+    for name, value in table.items():
         try:
-            parse_ref_id(match[2])
+            _read_entry(name, value)
         except RefIdError as e:
             problems.append(str(e))
     return problems
 
 
-def _entries(body: str) -> list[str]:
-    return [entry for entry in body.split(",") if entry.strip()]
-
-
 def write_list(manifest: str, refs: dict[str, RefId]) -> str:
-    """`manifest` with its list of references replaced by `refs`, or, if it
-    has none, with a line added at its end. The rest is left as it is."""
-    line = list_tag(refs)
-    if _LIST.search(manifest):
-        return _LIST.sub(lambda _: line, manifest, count=1)
-    if manifest and not manifest.endswith("\n"):
-        manifest += "\n"
-    return manifest + line + "\n"
-
-
-def list_tag(refs: dict[str, RefId]) -> str:
-    """The tag binding `references`, its entries in the order given."""
-    entries = ", ".join(f'{name}: "{ref}"' for name, ref in refs.items())
-    return f"<% references = {{{entries}}} %>"
+    """`manifest` with its list of references made `refs`: entries are
+    changed, added and removed one by one, and the rest (other tables,
+    comments, entries that cannot be read) is left as it is. Raises
+    `RefIdError` if the manifest cannot be read."""
+    read_table(manifest)
+    listed = read_list(manifest)
+    document = tomlkit.parse(manifest)
+    if REFERENCES not in document:
+        document[REFERENCES] = tomlkit.table()
+    table = document[REFERENCES]
+    for name in listed:
+        if name not in refs:
+            del table[name]
+    for name, ref in refs.items():
+        if name not in listed or str(listed[name]) != str(ref):
+            table[name] = str(ref)
+    return tomlkit.dumps(document)
 
 
 def resolve_reference(base: Path, segments: Iterable[str],

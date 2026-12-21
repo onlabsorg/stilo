@@ -2,6 +2,7 @@
 
 import shutil
 import subprocess
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -32,29 +33,47 @@ def test_bundled_library_exists():
 def test_init(home, capsys):
     package = home / "beam"
     assert main(["init", str(package)]) == 0
-    manifest = (package / "package.texl").read_text()
-    assert 'package_name = "beam"' in manifest
-    assert "stilo_version" in manifest
+    manifest = (package / "stilo.toml").read_text()
+    assert tomllib.loads(manifest) == {
+        "package": {"name": "beam", "stilo_version": library_id().tag},
+        "references": {"stilo": str(library_id())}}
     # The library, listed and installed as the reference `stilo` (S24, S32)
-    assert f'<% references = {{stilo: "{library_id()}"}} %>' in manifest
     assert library_file() == f"references/stilo@{library_id().tag}.texlz"
     assert sorted(p.name for p in (package / "references").iterdir()) == [Path(library_file()).name]
     with zipfile.ZipFile(package / library_file()) as library:
-        for name in ("package.texl", "index.texl", "dataframe.texl", "charts.texl"):
+        for name in ("stilo.toml", "index.texl", "dataframe.texl", "charts.texl"):
             assert library.read(name) == (TEXL_LIB / name).read_bytes()
 
 
 def test_init_name_cannot_break_the_manifest(home, capsys):
-    assert main(["init", str(home / "p"), "--name", 'A "quoted" %> name']) == 0
-    assert 'package_name = "A quoted  name"' in (home / "p" / "package.texl").read_text()
-    assert main(["render", "--strict", str(home / "p" / "package.texl")]) == 0
+    name = 'A "quoted" \\ name\n[x]'
+    assert main(["init", str(home / "p"), "--name", name]) == 0
+    assert tomllib.loads((home / "p" / "stilo.toml").read_text())["package"]["name"] == name
+
+
+def test_init_says_what_an_old_manifest_is_now(home, capsys):
+    (home / "package.texl").write_text("old")  # the manifest before 0.13 (S46)
+    (home / "references").mkdir()
+    (home / "references" / "stilo.texlz").write_bytes(b"old copy")
+    assert main(["init", str(home)]) == 0
+    out = capsys.readouterr().out
+    assert "package.texl, of an older Stilo, is now an ordinary document" in out
+    assert "change ~/references/stilo.texlz/ to stilo/" in out
+    assert (home / "package.texl").read_text() == "old"
+
+
+def test_init_leaves_a_broken_manifest_as_it_is(home, capsys):
+    (home / "stilo.toml").write_text("[package\n")
+    assert main(["init", str(home)]) == 1
+    assert "not valid TOML" in capsys.readouterr().err
+    assert (home / "stilo.toml").read_text() == "[package\n"
 
 
 def test_init_adds_the_library_to_an_existing_package(home, capsys):
     """A package made before S32, with the library as references/stilo.texlz:
     init lists the library and installs it, and leaves the rest of
-    package.texl and the old file as they are."""
-    (home / "package.texl").write_text("mine\n")
+    stilo.toml and the old file as they are."""
+    (home / "stilo.toml").write_text("# mine\n")
     (home / "references").mkdir()
     (home / "references" / "stilo.texlz").write_bytes(b"old copy")
     assert main(["init", str(home), "--name", "other"]) == 0
@@ -62,7 +81,7 @@ def test_init_adds_the_library_to_an_existing_package(home, capsys):
     assert f"added the Stilo library, {library_file()}" in out
     assert "--name ignored" in out
     assert "change ~/references/stilo.texlz/ to stilo/" in out
-    assert (home / "package.texl").read_text() == f'mine\n<% references = {{stilo: "{library_id()}"}} %>\n'
+    assert (home / "stilo.toml").read_text() == f'# mine\n\n[references]\nstilo = "{library_id()}"\n'
     assert (home / "references" / "stilo.texlz").read_bytes() == b"old copy"
     with zipfile.ZipFile(home / library_file()) as library:
         assert library.read("index.texl") == (TEXL_LIB / "index.texl").read_bytes()
@@ -71,12 +90,12 @@ def test_init_adds_the_library_to_an_existing_package(home, capsys):
 def test_init_in_a_complete_package_does_nothing(home, capsys):
     assert main(["init", str(home)]) == 0
     library = (home / library_file()).read_bytes()
-    manifest = (home / "package.texl").read_text()
+    manifest = (home / "stilo.toml").read_text()
     capsys.readouterr()
     assert main(["init", str(home)]) == 0
     assert "nothing to do" in capsys.readouterr().out
     assert (home / library_file()).read_bytes() == library
-    assert (home / "package.texl").read_text() == manifest
+    assert (home / "stilo.toml").read_text() == manifest
 
 
 def test_init_keeps_an_existing_library(home, capsys):
@@ -145,10 +164,10 @@ def test_home_falls_back_to_the_root_outside_the_user_home(home, tmp_path):
 
 def test_nearest_manifest_and_several_homes(home):
     (home / "p" / "references" / "own").mkdir(parents=True)
-    (home / "p" / "package.texl").write_text("")
+    (home / "p" / "stilo.toml").write_text("")
     path = home / "p" / "docs" / "~" / "references" / "plain" / "~" / "references" / "x.texl"
     assert resolve_file(str(path)) == home / "p" / "references" / "x.texl"
-    (home / "p" / "references" / "own" / "package.texl").write_text("")
+    (home / "p" / "references" / "own" / "stilo.toml").write_text("")
     path = home / "p" / "docs" / "~" / "references" / "own" / "~" / "references" / "x.texl"
     assert resolve_file(str(path)) == home / "p" / "references" / "own" / "references" / "x.texl"
 
@@ -165,7 +184,7 @@ def test_a_library_importing_itself_through_home_ends(home, capsys):
 
 def test_a_document_through_home_is_the_real_file(home, capsys):
     (home / "p" / "references").mkdir(parents=True)
-    (home / "p" / "package.texl").write_text("")
+    (home / "p" / "stilo.toml").write_text("")
     (home / "p" / "references" / "x.texl").write_text("x")
     doc = home / "p" / "docs" / "a.texl"
     doc.parent.mkdir()

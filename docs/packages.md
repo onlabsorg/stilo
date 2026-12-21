@@ -1,17 +1,18 @@
 # Packages and the Stilo library
 
-*How a document finds the references of its package: `package.texl`, the
+*How a document finds the references of its package: `stilo.toml`, the
 home `~`, `references/`, `stilo init`, and Stilo's own library in
 `texl-lib/`; packed packages. Decisions: [S10](../DECISIONS.md),
 [S21](../DECISIONS.md) (the name), [S22](../DECISIONS.md) (`references/`),
 [S23](../DECISIONS.md) (packed packages), [S32](../DECISIONS.md)
-(references listed, installed flat, found by name).*
+(references listed, installed flat, found by name),
+[S46](../DECISIONS.md) (`stilo.toml`).*
 
 ## A package and its home
 
-A **package** is a folder that holds a `package.texl` (a *project* with a
-`project.texl` up to Stilo 0.5; S21): the tree of files rooted there. A
-subfolder with its own `package.texl` is a separate package. Here the word
+A **package** is a folder that holds a `stilo.toml` (a `package.texl` up to
+Stilo 0.12, S46; a *project* with a `project.texl` up to 0.5, S21): the tree of files rooted there. A
+subfolder with its own `stilo.toml` is a separate package. Here the word
 always means this bundle of Texl files (a *Texl package*), never Stilo's
 own Python or npm package. The package is the self-contained unit: its
 documents import each other and its **references**, the packages it uses,
@@ -21,7 +22,7 @@ what a library is to a software package.
 
 ```text
 beam/
-├─ package.texl             the manifest: this folder is the home; lists the references
+├─ stilo.toml               the manifest: this folder is the home; lists the references
 ├─ references/
 │  ├─ stilo@0.12.1.texlz    a listed reference, installed: the Stilo library
 │  └─ steel/index.texl      a reference copied in: a folder of Texl files
@@ -29,7 +30,7 @@ beam/
    └─ beam-check.texl       imports "stilo/index.texl" and "~/references/steel/"
 ```
 
-A reference listed in `package.texl` is imported by its name (below,
+A reference listed in `stilo.toml` is imported by its name (below,
 [References by name](#references-by-name)):
 
 ```texl
@@ -37,7 +38,7 @@ A reference listed in `package.texl` is imported by its name (below,
 ```
 
 The **home** of a folder is the nearest folder at or above it that holds a
-`package.texl`. In an import, a path segment `~` stands for the home, so
+`stilo.toml`. In an import, a path segment `~` stands for the home, so
 any file of the package can be reached:
 
 ```texl
@@ -69,7 +70,7 @@ thus the one at its real path, wherever it was imported from: its `uri` and
 the base of its relative imports are its real path, and within one
 rendering, imports of it by different paths share one document.
 
-The **top** is where the search stops, and the home when no `package.texl`
+The **top** is where the search stops, and the home when no `stilo.toml`
 is found. So without a manifest the two can disagree: in the web
 `~/references` is the served folder's `references/`, on the command line
 `$HOME/references`. Run
@@ -80,7 +81,7 @@ Rules worth knowing:
 - **A reference's own `~`.** A document at `references/a/a.texl` that
   imports `~/references/b/b.texl` asks for
   `references/a/~/references/b/b.texl`, so its `~` resolves from
-  `references/a/`: to the reference's own home if it has a `package.texl`,
+  `references/a/`: to the reference's own home if it has a `stilo.toml`,
   else to the package's. A reference meant to import its sibling
   references has no manifest; one that brings its own `references/` has
   one. A path may hold
@@ -99,31 +100,50 @@ Rules worth knowing:
 - **A missing reference** is an ordinary failed import: the tag's value is
   undefined. Documents and the editor work without a package.
 
-## `package.texl`
+## `stilo.toml`
 
-A Texl document, written by `stilo init`: its text is notes, its tags bind
-the package's configuration.
+The package's configuration, in [TOML](https://toml.io), written by `stilo
+init` (S46):
 
-```texl
-# beam
+```toml
+[package]
+name = "beam"
+stilo_version = "0.13.0"
 
-This folder is a Stilo package. ...
-
-<% package_name = "beam" %>
-<% stilo_version = "0.3.0" %>
+[references]
+stilo = "onlabs/stilo@0.13.0"
 ```
 
-`stilo_version` is the version that created the package, not one it
-requires. The server only checks that the file exists; it never renders it.
+| Key                     | What it is                                       |
+|-------------------------|--------------------------------------------------|
+| `package.name`          | the package's name, a text                       |
+| `package.stilo_version` | the Stilo that created the package, not one it requires |
+| `references`            | the packages it uses ([below](#references-by-name)) |
+
+An empty file is enough to make a folder a package. Other keys and tables
+are left alone. It is not a document: text about the package goes in its
+`index.texl`, and a value documents share in a document they import. In the
+web app it opens in the text editor. `stilo build html` leaves it out of
+the site. A file that is not valid TOML still marks the home, but lists no
+references; `stilo refs` and `stilo init` say what is wrong, and never write
+over it.
+
+**From `package.texl`** (up to Stilo 0.12). It is no longer read: until the
+folder has a `stilo.toml`, `~` does not stop at it. Run `stilo init` in the
+folder; `package.texl` is then an ordinary document, to delete, or to keep
+if documents import values from it. Packed packages made before, as
+`references/stilo.texlz`, do not open: pack them again, and import the
+library as `stilo/index.texl`.
 
 ## References by name
 
-`package.texl` lists the package's references in one tag, `references`, a
-namespace from the name documents import a reference by to its
-**reference id**:
+`stilo.toml` lists the package's references in one table, `[references]`,
+from the name documents import a reference by to its **reference id**:
 
-```texl
-<% references = {stilo: "onlabs/stilo@0.12.1", steel: "kci/steel@revA"} %>
+```toml
+[references]
+stilo = "onlabs/stilo@0.12.1"
+steel = "kci/steel@revA"
 ```
 
 A reference id is `<owner>/<name>@<tag>` on a packages forge
@@ -164,21 +184,22 @@ final URL.
 
 ## `stilo init` and `stilo refs`
 
-`stilo init [folder] [--name NAME]` writes `package.texl`, listing the
+`stilo init [folder] [--name NAME]` writes `stilo.toml`, listing the
 Stilo library as the reference `stilo` (`onlabs/stilo@<version>`), creates
 `references/` and installs there the library Stilo bundles,
 `references/stilo@<version>.texlz` (S24, S32): a reference like any other,
-which cannot be changed in place. It never overwrites `package.texl` or an
+which cannot be changed in place. It never overwrites `stilo.toml` or an
 installed file: run in a folder that is already a package, it only lists
-the library if `package.texl` lists no `stilo`, and installs it if it is
-missing, so running it again is safe. A package made before Stilo 0.13
-keeps its `references/stilo.texlz`, and imports of
-`~/references/stilo.texlz/index.texl` still work; the data and chart cells
-now write `stilo/index.texl`. To move such a package over, run `stilo
-init` in it, change the imports to `stilo/`, and delete the old file.
+the library if `stilo.toml` lists no `stilo`, and installs it if it is
+missing, so running it again is safe. To move over a package made before
+Stilo 0.13, run `stilo init` in it, change its imports of
+`~/references/stilo.texlz/` to `stilo/`, and delete that file, which no
+longer opens ([above](#stilotoml)).
 
 `stilo refs [--package DIR] [--forge URL] [list|add|remove|install]`
-manages the list and the folder (`src/stilo/cli/refs.py`):
+manages the list and the folder (`src/stilo/cli/refs.py`). It changes only
+the entries concerned: comments and the rest of `stilo.toml` stay as they
+are.
 
 | Command | What |
 |---------|------|
@@ -192,20 +213,20 @@ that nothing listed uses any more; files nothing ever listed are left
 alone. A forge id needs a forge: `--forge URL`, or `$STILO_FORGE` (there
 is no default yet: Papiro will be). `onlabs/stilo@<version of this
 Stilo>` comes from Stilo itself. A fetched file must be a packed package
-with `package.texl` at its root. Copying a folder into `references/` by
+with `stilo.toml` at its root. Copying a folder into `references/` by
 hand still works: it is imported with `~`.
 
 ## Packed packages (`.texlz`)
 
 A package can also be one file: a **packed package**, a zip file named
-`*.texlz` with `package.texl` at its root, made with `stilo build texlz
+`*.texlz` with `stilo.toml` at its root, made with `stilo build texlz
 [folder] [-o file]` (or `stilo pack`; without the installed references
 unless `--with-references`, S38). It is shared as one file, as a Word file is, and a reference
 can be one:
 
 ```text
 beam/
-├─ package.texl
+├─ stilo.toml
 ├─ references/
 │  └─ steel@revA.texlz    a packed reference (examples/packages/steel, packed)
 └─ basis-of-design.texl   imports "steel"
@@ -219,14 +240,14 @@ importing a folder (`~/references/steel/`) imports the folder's
 `index.texl` (S25). Further: a path through the file names an entry
 inside it, relative imports resolve inside it, and `~` inside it stands
 for its root
-(it holds a `package.texl`), or for a package nested in it. Packed
+(it holds a `stilo.toml`), or for a package nested in it. Packed
 packages nested in packed packages work the same way. The file itself is
 an ordinary file: it is uploaded, renamed, moved and deleted, and its own
 path with `?download` serves the file. `stilo build texlz` leaves out hidden
 entries (`.git/`, `.trash/`), links and files git ignores (the rules of
 the repository the package belongs to; in a folder that repository
 ignores, or outside any, only the `.gitignore` files inside the package;
-S26), refuses a package whose `package.texl` would be left out, and gives the
+S26), refuses a package whose `stilo.toml` would be left out, and gives the
 same bytes for the same files, so a release can be named by its hash. Details:
 [The server](server.md#packed-packages-archivepy).
 
@@ -235,7 +256,7 @@ same bytes for the same files, so a release can be named by its hash. Details:
 `texl-lib/` at the repository root is the source of the library `stilo
 init` installs as `references/stilo@<version>.texlz` (`library_archive()` in
 `stilo/cli/package.py`, when the package is made, so the source stays
-plain files; git's ignore rules do not apply to it, S26). It is a package itself, with its own `package.texl`, which
+plain files; git's ignore rules do not apply to it, S26). It is a package itself, with its own `stilo.toml`, which
 packing needs. Its main document, `index.texl`,
 binds one name, `stilo`, a
 namespace of Swan functions, gathered from one document per function in the

@@ -569,7 +569,7 @@ asks in.
 badges after it, their tooltips and the read-only reason in its hover
 text, a decoration's icon in place of its own, and leaves filtered items
 out. Stilo uses the same hook for **package folders** (S10): a folder,
-not a packed package, holding a `package.texl` shows with `packageIcon`
+not a packed package, holding a `stilo.toml` shows with `packageIcon`
 and the hover line "A package" (`builtins/packages.js`, `isPackageFolder`);
 an extension's icon replaces it. The Move to… dialog refuses a
 read-only folder or a packed package (`chooseMove`, with `addReason`),
@@ -822,7 +822,7 @@ Its methods:
 | `uploadFile(path, file)`   | CREATE, with the bytes of a `File` | —        |
 | `updateFile(path, text, etag)` | UPDATE with `If-Match`, of a document or another file (`rewrite`), with a text or a `Blob` | the new ETag |
 | `sha256(path)`             | GET with `?download`, then hashed here (`crypto.subtle`, a secure context) | the SHA-256 of the file's bytes, hex: a packed package's identity (S29) |
-| `homeOf(folder)`           | HEAD of `<folder>/~/package.texl`, following its redirect | the folder's package home, as the server resolves `~`, or `null` |
+| `homeOf(folder)`           | HEAD of `<folder>/~/stilo.toml`, following its redirect | the folder's package home, as the server resolves `~`, or `null` |
 | `readTree(path, depth?)`   | QUERY the tree           | the tree           |
 | `createFolder(path)`       | CREATE a folder          | —                  |
 | `moveItem(path, to)`       | MOVE                     | —                  |

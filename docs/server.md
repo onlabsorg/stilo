@@ -118,7 +118,7 @@ def expand_home(self, path: str) -> str
 
 Returns `path` with each `~` segment, from the left, replaced by the
 package home of the folder before it: the nearest folder holding a
-`package.texl`, or the root (protocol: [URL space](protocol.md#url-space));
+`stilo.toml`, or the root (protocol: [URL space](protocol.md#url-space));
 inside a packed package, its root or a package nested in it.
 Raises `BadRequest` for malformed segments and for more than 16 `~`
 segments. The app calls it to redirect a read with `~` to the real path
@@ -267,7 +267,7 @@ trash and returns the number of files in it.
 ### Packed packages (`archive.py`)
 
 A packed package (S23) is a zip file named `*.texlz` (`ARCHIVE_SUFFIX`)
-with a `package.texl` at its root. `FolderStorage` reads it as a folder
+with a `stilo.toml` at its root. `FolderStorage` reads it as a folder
 that cannot be changed:
 
 - **Reads go inside.** A path is walked from the root; the first segment
@@ -286,7 +286,7 @@ that cannot be changed:
   an ordinary file: it is uploaded with `create`, moved, renamed and
   deleted.
 - **`~`** (`expand_home`) uses `Archives.is_package`, which looks for
-  `package.texl` inside archives too (`home.py` takes it as `is_package`).
+  `stilo.toml` inside archives too (`home.py` takes it as `is_package`).
   As every archive holds one at its root, `~` inside one stands for its
   root, or for a package nested in it; the search still never leaves the
   storage root.
@@ -296,7 +296,7 @@ it. On opening it checks every entry and raises `ArchiveError` for an
 absolute path (also `C:` or a backslash), an empty, `.` or `..` segment, a
 symbolic link, a duplicate name, a name that is both a file and a folder,
 encryption, a compression other than stored or deflate, a missing
-`package.texl`, more than `MAX_ENTRIES` (10 000) entries, more than
+`stilo.toml`, more than `MAX_ENTRIES` (10 000) entries, more than
 `MAX_UNPACKED` (256 MiB) unpacked, by the sizes the entries declare, and a
 file over `MAX_ARCHIVE_BYTES` (256 MiB). Reading an entry stops at its
 declared size, so an entry that lies about it fails its CRC check rather
@@ -331,8 +331,8 @@ uses it, so the library is packed in full wherever Stilo is installed. The entri
 comment, compressed with deflate at level 9, except `.texlz` entries,
 stored. The same files give the same bytes with the same zlib; the
 compressed bytes could differ with another zlib build. It raises
-`ArchiveError` for a folder without `package.texl`, one whose
-`package.texl` would be left out (ignored or excluded), or one that would
+`ArchiveError` for a folder without `stilo.toml`, one whose
+`stilo.toml` would be left out (ignored or excluded), or one that would
 give an archive `Archive` refuses. `stilo pack` calls it, and Papiro will for
 releases.
 
@@ -350,7 +350,7 @@ deterministic packed package. Under a lock:
 
 - the file changed by another program since it was opened or last
   written (its time and size) refuses the write, `409`: open it again;
-- a move or deletion of `package.texl` is refused, `403`;
+- a move or deletion of `stilo.toml` is refused, `403`;
 - a folder that cannot be packed (`ArchiveError`, a limit) refuses with
   `409`, the change kept only in the temporary folder.
 

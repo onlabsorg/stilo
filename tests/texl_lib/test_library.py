@@ -46,13 +46,13 @@ def test_the_library_binds_only_stilo():
 
 def test_the_example_package_has_the_current_library():
     """examples/packages/beam holds the library packed, as `stilo init`
-    writes it (S24), as the file of the tag its package.texl lists (S32).
+    writes it (S24), as the file of the tag its stilo.toml lists (S32).
     When the library changes, pack it again:
     `uv run stilo pack texl-lib -o "examples/packages/beam/references/stilo@<tag>.texlz"`.
     The entries are compared, not the bytes, which another zlib build could
     compress differently."""
     beam = Path(__file__).resolve().parents[2] / "examples" / "packages" / "beam"
-    tag = read_list((beam / "package.texl").read_text())["stilo"].tag
+    tag = read_list((beam / "stilo.toml").read_text())["stilo"].tag
     packed = beam / "references" / file_name("stilo", tag)
     with zipfile.ZipFile(packed) as archive:
         entries = {info.filename: archive.read(info) for info in archive.infolist()}

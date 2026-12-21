@@ -3,6 +3,7 @@
 import functools
 import http.server
 import threading
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -37,12 +38,12 @@ def releases(tmp_path):
             (source / path).write_text(text)
         (folder / f"{name}@{tag}.texlz").write_bytes(pack_package(source))
 
-    release("units", "1", {"package.texl": "", "index.texl": "<% mm = 1 %>"})
+    release("units", "1", {"stilo.toml": "", "index.texl": "<% mm = 1 %>"})
     release("steel", "A", {
-        "package.texl": f'<% references = {{units: "{(folder / "units@1.texlz").as_uri()}"}} %>\n',
+        "stilo.toml": f'[references]\nunits = "{(folder / "units@1.texlz").as_uri()}"\n',
         "index.texl": '<% texl.import "units" ~> (u -> bind "units" u.data) %><% fy = 355 * units.mm %>',
     })
-    release("steel", "B", {"package.texl": "", "index.texl": "<% fy = 460 %>"})
+    release("steel", "B", {"stilo.toml": "", "index.texl": "<% fy = 460 %>"})
     return folder
 
 
@@ -51,7 +52,7 @@ def refs(home, *args):
 
 
 def listed(home):
-    return {name: str(ref) for name, ref in read_list((home / "p" / "package.texl").read_text()).items()}
+    return {name: str(ref) for name, ref in read_list((home / "p" / "stilo.toml").read_text()).items()}
 
 
 def installed(home):
@@ -140,3 +141,19 @@ def test_add_from_a_forge(home, releases, capsys):
         assert "404" in capsys.readouterr().err
     finally:
         server.shutdown()
+
+
+def test_a_broken_manifest_is_refused_and_kept(home, releases, capsys):
+    manifest = home / "p" / "stilo.toml"
+    manifest.write_text("[references\n")
+    assert refs(home, "add", (releases / "steel@B.texlz").as_uri()) == 1
+    assert "not valid TOML" in capsys.readouterr().err
+    assert manifest.read_text() == "[references\n"
+    assert installed(home) == [Path(library_file()).name]
+
+
+def test_a_release_of_an_older_stilo_is_refused(home, tmp_path, capsys):
+    with zipfile.ZipFile(tmp_path / "old@1.texlz", "w") as archive:
+        archive.writestr("package.texl", "")
+    assert refs(home, "add", (tmp_path / "old@1.texlz").as_uri()) == 1
+    assert "no stilo.toml at its root, but a package.texl: an older Stilo made it" in capsys.readouterr().err

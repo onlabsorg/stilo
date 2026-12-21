@@ -37,9 +37,9 @@ def test_tutor_makes_a_package_copy(tmp_path, served, capsys):
     assert (folder / "index.texl").read_text() == (TUTORIAL / "index.texl").read_text()
     assert (folder / library_file()).is_file()  # as stilo init (S24, S32)
     assert (folder / "references" / "tutorial" / "index.texl").is_file()
-    manifest = (folder / "package.texl").read_text()
-    assert 'package_name = "Stilo tutorial"' in manifest
-    assert f'tutorial_folder = "{folder}"' in manifest
+    manifest = (folder / "stilo.toml").read_text()
+    assert 'name = "Stilo tutorial"' in manifest
+    assert f'folder = "{folder}"' in (folder / "references" / "tutorial" / "folder.texl").read_text()
     assert is_copy(folder)
     assert served == [(folder, 8123, None)]
     assert "a new copy" in capsys.readouterr().out
@@ -99,7 +99,7 @@ def test_tutor_refuses_a_file(tmp_path, served, capsys):
 def test_an_older_copy_proposes_reset(tmp_path, served, capsys, monkeypatch):
     folder = tmp_path / "copy"
     main(["tutor", "--dir", str(folder), "--no-browser"])
-    manifest = folder / "package.texl"
+    manifest = folder / "stilo.toml"
     version = copy_version(folder)
     manifest.write_text(manifest.read_text().replace(f'"{version}"', '"0.1.0"'))
     (folder / "01-welcome.texl").write_text("my progress")
@@ -111,17 +111,20 @@ def test_an_older_copy_proposes_reset(tmp_path, served, capsys, monkeypatch):
     assert served
 
 
-def test_a_copy_with_the_old_manifest_proposes_reset(tmp_path, served, capsys):
-    """A copy made before 0.6 has `project.texl` (S21): still a copy, reused,
-    and reset is proposed."""
+@pytest.mark.parametrize("name", ["package.texl", "project.texl"])
+def test_a_copy_with_an_old_manifest_proposes_reset(tmp_path, served, capsys, name):
+    """A copy made before 0.13 has `package.texl` (S46), before 0.6
+    `project.texl` (S21): still a copy, reused, and reset is proposed."""
     folder = tmp_path / "copy"
     main(["tutor", "--dir", str(folder), "--no-browser"])
-    (folder / "package.texl").rename(folder / "project.texl")
+    (folder / "stilo.toml").unlink()
+    (folder / "references" / "tutorial" / "folder.texl").unlink()
+    (folder / name).write_text(f'<% stilo_version = "0.12.1" %>\n<% tutorial_folder = "{folder}" %>\n')
     capsys.readouterr()
     assert main(["tutor", "--dir", str(folder), "--no-browser"]) == 0
     out = capsys.readouterr().out
     assert "your copy of the tutorial is in" in out and "stilo tutor --reset" in out
-    assert not (folder / "package.texl").exists()
+    assert not (folder / "stilo.toml").exists()
 
 
 @pytest.mark.parametrize("version, installed, older", [

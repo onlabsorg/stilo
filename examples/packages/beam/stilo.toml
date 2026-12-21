@@ -1,0 +1,12 @@
+# The configuration of a Stilo package. This file marks the package's home
+# folder, `~` in an import.
+
+[package]
+name = "Beam check"
+stilo_version = "0.2.0"
+
+# The packages this one uses, installed in references/ by `stilo refs`. A
+# document imports one by its name, as in "stilo/index.texl".
+[references]
+stilo = "onlabs/stilo@0.12.1"
+steel = "onlabs/steel@revA"

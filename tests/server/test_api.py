@@ -69,7 +69,7 @@ def test_a_browser_asking_for_a_folder_gets_the_app(client):
 
 
 def test_home_then_index(client, root):
-    (root / "packages" / "package.texl").write_text("")
+    (root / "packages" / "stilo.toml").write_text("")
     response = client.get("/packages/beam/~/", follow_redirects=False)
     assert response.headers["location"] == "/packages/index.texl"
 

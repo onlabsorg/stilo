@@ -1,6 +1,7 @@
-"""The package home and the `~` segment of import paths (DECISIONS.md S10, S21).
+"""The package home and the `~` segment of import paths (DECISIONS.md S10, S21, S46).
 
-A package is a folder holding a manifest, `package.texl`. The home of a
+A package is a folder holding a manifest, `stilo.toml`: its configuration,
+and nothing else (S46). The home of a
 folder is the nearest folder at or above it that holds one, or, without
 one, the top: the highest folder the caller lets the search reach (the
 served folder for the server; the user's home directory, or the file-system
@@ -36,7 +37,7 @@ from __future__ import annotations
 from pathlib import Path, PurePath
 from typing import Callable, Iterable
 
-MANIFEST = "package.texl"
+MANIFEST = "stilo.toml"
 HOME = "~"
 MAX_HOMES = 16
 

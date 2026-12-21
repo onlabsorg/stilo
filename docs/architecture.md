@@ -75,7 +75,7 @@ When a user opens `http://127.0.0.1:8010/packages/beam/beam-check.texl`:
    server returns the file. An import of a reference by its name,
    `texl.import("stilo/index.texl")`, is fetched as
    `/packages/beam/stilo/index.texl`, which names nothing; `stilo` is a
-   reference listed in the package's `package.texl`, so the server redirects
+   reference listed in the package's `stilo.toml`, so the server redirects
    it to the installed file,
    `/packages/beam/references/stilo@0.12.1.texlz/index.texl`, which Texl
    takes as the imported document's URL; `~` in a path is redirected the
@@ -145,7 +145,7 @@ A guide, `docs/extensions.md`, comes with the extension API.
 - [Development setup](setup.md): build, run and test everything.
 - [The server](server.md): `Storage` (the interface), `FolderStorage`, `StorageWrapper` and `create_app()`.
 - [The CLI](cli.md): `Command` and `COMMANDS`.
-- [Packages and the Stilo library](packages.md): `package.texl`, `~`,
+- [Packages and the Stilo library](packages.md): `stilo.toml`, `~`,
   `references/`.
 - [The web app](web-app.md): the shell around the editor.
 - [The editor](editor.md): `<texl-editor>`, cells, rendering;
