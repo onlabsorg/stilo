@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 
 from stilo.cli import main
 from stilo.server import create_app
-from stilo.vcs import (InvalidInput, NoRemote, NotARepository, NotFound, NothingToCommit, Repository,
-                       SyncConflict, changes_extension)
+from stilo.vcs import (GitFailed, InvalidInput, NoRemote, NotARepository, NotFound, NothingToCommit, Repository,
+                       SyncConflict, changes_extension, hide_credentials)
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
 
@@ -222,6 +222,39 @@ def test_clone_and_remote_commands(remote, tmp_path, capsys):
     assert Repository(tmp_path / "copy").remote_url() == "https://example.com/x.git"
     assert main(["changes", "--dir", str(tmp_path)]) == 1
     assert "not under version control" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("text, shown", [
+    ("https://ada:s3cret@example.com/x.git", "https://example.com/x.git"),
+    ("https://s3cret@example.com/x.git", "https://example.com/x.git"),
+    ("https://ada:s3@cret@example.com:8443/x.git", "https://example.com:8443/x.git"),
+    ("ssh://git:s3cret@example.com/x.git", "ssh://git@example.com/x.git"),
+    ("ssh://git@example.com/x.git", "ssh://git@example.com/x.git"),
+    ("git@example.com:ada/x.git", "git@example.com:ada/x.git"),
+    ("https://example.com/@ada/x.git", "https://example.com/@ada/x.git"),
+    ("fatal: 'https://ada:s3cret@a.com/x' and https://b:s3cret@b.com/y failed",
+     "fatal: 'https://a.com/x' and https://b.com/y failed"),
+])
+def test_hide_credentials(text, shown):
+    assert hide_credentials(text) == shown
+
+
+def test_credentials_in_an_address_are_not_shown(remote, tmp_path, monkeypatch, capsys):
+    url = "https://ada:s3cret@example.com/x.git"
+    # git gets the address as given, and finds the local repository there
+    git(tmp_path, "config", "--file", str(tmp_path / "gitconfig"), f"url.{remote}.insteadOf", url)
+    monkeypatch.chdir(tmp_path)
+    assert main(["clone", url]) == 0
+    assert "cloned https://example.com/x.git into" in capsys.readouterr().out
+    copy = tmp_path / "x"
+    assert git(copy, "config", "remote.origin.url").strip() == url  # kept, so that sync works
+    other = "https://ada:s3cret@example.invalid/y.git"
+    assert main(["remote", "--dir", str(copy), "set", other]) == 0
+    assert main(["remote", "--dir", str(copy)]) == 0
+    out = capsys.readouterr().out
+    assert "s3cret" not in out and out.count("https://example.invalid/y.git") == 2
+    assert Repository(copy).status()["remote"] == "https://example.invalid/y.git"
+    assert str(GitFailed(f"git fetch: unable to access '{other}'")).endswith("'https://example.invalid/y.git'")
 
 
 # -- the server extension -----------------------------------------------------------

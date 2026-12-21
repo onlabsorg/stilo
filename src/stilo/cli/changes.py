@@ -8,7 +8,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from stilo.vcs import Repository, SyncConflict, VersionError
+from stilo.vcs import Repository, SyncConflict, VersionError, hide_credentials
 
 ACTIONS = "{list,commit,diff,sync,log,resolve,restore}"
 
@@ -154,13 +154,14 @@ def clone_arguments(parser):
 
 def clone(args) -> int:
     """Gets a working copy of a remote repository."""
-    folder = args.folder or Path(args.url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git") or "package")
+    address = hide_credentials(args.url)  # what is shown, and may name the folder
+    folder = args.folder or Path(address.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git") or "package")
     try:
         repository = Repository.clone(args.url, folder)
     except VersionError as e:
         print(f"stilo: {e}", file=sys.stderr)
         return 1
-    say(f"cloned {args.url} into {repository.folder}")
+    say(f"cloned {address} into {repository.folder}")
     return 0
 
 
@@ -179,10 +180,10 @@ def remote(args) -> int:
         repository = Repository.around(args.dir)
         if args.action == "set":
             repository.set_remote(args.url)
-            say(f"the remote is {args.url}: stilo changes sync sends your commits there")
+            say(f"the remote is {hide_credentials(args.url)}: stilo changes sync sends your commits there")
         else:
             url = repository.remote_url()
-            print(url) if url else say("no remote: stilo remote set <url>")
+            print(hide_credentials(url)) if url else say("no remote: stilo remote set <url>")
         return 0
     except VersionError as e:
         print(f"stilo: {e}", file=sys.stderr)

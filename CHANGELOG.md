@@ -40,7 +40,8 @@ change the interfaces.
   `stilo changes diff` the differences, and `stilo changes restore <file>
   [--from <commit>]` brings a file back as it was. `stilo clone <url>` gets
   a package from a git host (Papiro, GitHub, any other); `stilo remote set
-  <url>` says where to sync.
+  <url>` says where to sync. Credentials in an address
+  (`https://user:token@host/…`) are not shown in messages.
 - **History and Conflicts panels**: `stilo serve` on the top of a git
   repository shows a History panel (Save, Commit…, Sync; the changes since
   the last commit, each with undo; the commits not synced and those on the

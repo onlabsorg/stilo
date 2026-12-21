@@ -229,6 +229,9 @@ Markdown underline is never taken for a conflict marker.
 
 A refusal (`VersionError`: no repository, no remote, nothing to commit, a
 sync in progress, git's own errors) prints its message and returns 1.
+Credentials in an address (`https://user:token@host/…`) are never shown:
+`hide_credentials` (`stilo.vcs`) takes them out of every message, git's
+included; git itself keeps the address as given, in `.git/config`.
 The same operations reach the web app through the server extension
 `changes` ([protocol](protocol.md#version-control-extension-changes)).
 

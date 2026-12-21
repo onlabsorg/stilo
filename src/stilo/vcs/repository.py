@@ -36,6 +36,17 @@ ATTRIBUTE = f"* conflict-marker-size={MARKER_SIZE}"
 OURS, BASE, SEP, THEIRS = ("<" * MARKER_SIZE, "|" * MARKER_SIZE, "=" * MARKER_SIZE, ">" * MARKER_SIZE)
 UNMERGED = {"DD", "AU", "UD", "UA", "DU", "AA", "UU"}
 COMMIT_ID = re.compile(r"[0-9a-f]{4,64}")
+# In http(s) addresses a token may stand alone, as the user name
+HTTP_USERINFO = re.compile(r"(https?://)[^/?#\s]*@", re.IGNORECASE)
+PASSWORD = re.compile(r"([a-z][a-z0-9+.-]*://[^/?#\s:@]*):[^/?#\s]*@", re.IGNORECASE)
+
+
+def hide_credentials(text: str) -> str:
+    """`text` (an address, or a message with some in it) without the
+    credentials in its addresses: `https://user:token@host/x` becomes
+    `https://host/x`; the user of `ssh://git@host/x` stays, a password
+    goes."""
+    return PASSWORD.sub(r"\1@", HTTP_USERINFO.sub(r"\1", text))
 
 
 class VersionError(Exception):
@@ -78,7 +89,12 @@ class SyncConflict(VersionError):
 
 
 class GitFailed(VersionError):
+    """Git's own message, which may quote the remote's address."""
+
     status = 502
+
+    def __init__(self, message: str):
+        super().__init__(hide_credentials(message))
 
 
 def run_git(args: list[str], cwd: Path | None = None, config: list[str] = (),
@@ -238,9 +254,10 @@ class Repository:
         return int(self.out("rev-list", "--count", f"HEAD..{self._remote_branch()}").strip())
 
     def status(self) -> dict:
+        remote = self.remote_url()
         return {
             "branch": self.branch(),
-            "remote": self.remote_url(),
+            "remote": hide_credentials(remote) if remote else None,
             "changed": self.changed(),
             "merging": self.merging(),
             "conflicts": self.conflicted(),

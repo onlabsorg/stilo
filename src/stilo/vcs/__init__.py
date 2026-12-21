@@ -7,8 +7,8 @@ imports it.
 """
 
 from .repository import (GitFailed, InvalidInput, NoRemote, NotARepository, NotFound, NothingToCommit,
-                         Repository, SyncConflict, VersionError, find_repository)
+                         Repository, SyncConflict, VersionError, find_repository, hide_credentials)
 from .server import changes_extension
 
-__all__ = ["Repository", "find_repository", "changes_extension", "VersionError", "InvalidInput",
+__all__ = ["Repository", "find_repository", "hide_credentials", "changes_extension", "VersionError", "InvalidInput",
            "NotFound", "NotARepository", "NothingToCommit", "NoRemote", "SyncConflict", "GitFailed"]

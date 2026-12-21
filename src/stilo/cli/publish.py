@@ -19,7 +19,7 @@ from pathlib import Path
 from stilo.server import ArchiveError, pack_package
 from stilo.server.home import MANIFEST
 from stilo.server.refs import RefIdError, parse_ref_id
-from stilo.vcs import find_repository
+from stilo.vcs import find_repository, hide_credentials
 
 from .builders.site import BuildError, _build_site
 from .builders.texlz import reference_files
@@ -28,7 +28,7 @@ from .forge import (FORGE_ENV, Forge, ForgeError, credential_helper, forge_url, 
 
 
 def _fail(message: str) -> int:
-    print(f"stilo: {message}", file=sys.stderr)
+    print(f"stilo: {hide_credentials(message)}", file=sys.stderr)
     return 1
 
 
@@ -101,7 +101,8 @@ def release(args) -> int:
         elif _git(folder, "remote", "get-url", "origin").returncode == 0:
             pushed = _git(folder, "push", "origin", f"refs/tags/{git_tag}")
             if pushed.returncode != 0:
-                print(f"stilo: the git tag {git_tag} was not pushed: {pushed.stderr.strip()}",
+                print(f"stilo: the git tag {git_tag} was not pushed: "
+                      f"{hide_credentials(pushed.stderr.strip())}",
                       file=sys.stderr)
         print(f"Stilo: tagged the commit {git_tag}")
     return 0

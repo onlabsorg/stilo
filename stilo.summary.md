@@ -816,6 +816,15 @@ publishing in Stilo yet, and no export command in the web app.
   own name at the top left, its own panels), a read-only review viewer
   with a Threads panel is built from the web app as an extension; a test
   builds one. Extension API version 1.1. Nothing changes for users.
+- 2026-12-21: **credentials kept off the screen**: when the address of a
+  git repository holds a user name and a token, Stilo leaves them out of
+  everything it shows: the messages of `stilo clone` and `stilo remote`,
+  git's own errors, and what the server tells the web app. Git still keeps
+  the address as given in the repository's settings. Not released yet.
+- 2026-12-21: **next version number, 0.13.0**, set in the Python project
+  only; the web app's package and the version the server reports are still
+  0.12.1, so the test that compares them fails until they follow. Not
+  released yet.
 
 ## Known limitations
 
@@ -858,6 +867,8 @@ publishing in Stilo yet, and no export command in the web app.
   or `stilo clone`), and `stilo serve` shows the History panel only when
   the served folder is the top of that repository; restoring works one
   file at a time; the author's name and e-mail come from git's settings.
+  A token written in a remote's address stays in git's settings, in plain
+  text.
 - Desktop window: no installer or shortcut (started from the terminal);
   on Linux its optional part is large (about 500 MB, for Qt).
 - Editing a packed package: empty folders are lost at the next save; the
