@@ -821,10 +821,9 @@ publishing in Stilo yet, and no export command in the web app.
   everything it shows: the messages of `stilo clone` and `stilo remote`,
   git's own errors, and what the server tells the web app. Git still keeps
   the address as given in the repository's settings. Not released yet.
-- 2026-12-21: **next version number, 0.13.0**, set in the Python project
-  only; the web app's package and the version the server reports are still
-  0.12.1, so the test that compares them fails until they follow. Not
-  released yet.
+- 2026-12-21: **next version number, 0.13.0**, set in the Python project,
+  the web app's package and the version the server reports. Not released
+  yet.
 - 2026-12-21: **a menu bar**: the commands moved from a panel at the right
   to a menu bar at the top of the window (File, Navigation pane, View,
   Document, While editing a cell, Versions), opened with F1 or the mouse,
