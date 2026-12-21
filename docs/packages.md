@@ -123,7 +123,7 @@ stilo = "onlabs/stilo@0.13.0"
 An empty file is enough to make a folder a package. Other keys and tables
 are left alone. It is not a document: text about the package goes in its
 `index.texl`, and a value documents share in a document they import. In the
-web app it opens in the text editor. `stilo build html` leaves it out of
+web app it opens in the text editor. `stilo build --format html` leaves it out of
 the site. A file that is not valid TOML still marks the home, but lists no
 references; `stilo refs` and `stilo init` say what is wrong, and never write
 over it.
@@ -220,7 +220,7 @@ hand still works: it is imported with `~`.
 ## Packed packages (`.texlz`)
 
 A package can also be one file: a **packed package**, a zip file named
-`*.texlz` with `stilo.toml` at its root, made with `stilo build texlz
+`*.texlz` with `stilo.toml` at its root, made with `stilo build --format texlz
 [folder] [-o file]` (or `stilo pack`; without the installed references
 unless `--with-references`, S38). It is shared as one file, as a Word file is, and a reference
 can be one:
@@ -244,7 +244,7 @@ for its root
 (it holds a `stilo.toml`), or for a package nested in it. Packed
 packages nested in packed packages work the same way. The file itself is
 an ordinary file: it is uploaded, renamed, moved and deleted, and its own
-path with `?download` serves the file. `stilo build texlz` leaves out hidden
+path with `?download` serves the file. `stilo build --format texlz` leaves out hidden
 entries (`.git/`, `.trash/`), links and files git ignores (the rules of
 the repository the package belongs to; in a folder that repository
 ignores, or outside any, only the `.gitignore` files inside the package;

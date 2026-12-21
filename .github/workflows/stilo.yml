@@ -38,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v10.4.2
-      # With the extra pdf (WeasyPrint), so `stilo build pdf` is tested too
+      # With the extra pdf (WeasyPrint), so `stilo build --format pdf` is tested too
       - run: uv run --extra pdf pytest
 
   # Builds the package `stilo` (CLI, server and web app in one wheel) and

@@ -84,15 +84,17 @@ To send a document to someone who has no Stilo, build it, as Word saves
 a copy as PDF:
 
 ```
-stilo build html files/report.texl
-stilo build pdf files/report.texl
+stilo build files/report.texl --format html
+stilo build files/report.texl --format pdf
 ```
 
 The first writes `files/report.html`, one web page that opens in any
 browser; the second `files/report.pdf` (it needs the PDF part of Stilo:
 `pip install "stilo-cli[pdf]"`). Given a folder instead of a document,
-`stilo build html` makes a small web site of all its documents, links
-between them kept, and `stilo build pdf` a PDF for each. `--strict`
-works here too.
+`--format html` makes a small web site of all its documents, links
+between them kept, and `--format pdf` a PDF for each. `--strict` works
+here too. Without `--format`, `stilo build` packs the package into one
+file, `.texlz` (lesson 14); without a path, it builds the package you
+are in.
 <!--{ cl08 : rich }-->
 Next: [12. Your first package](12-your-first-package.texl) · Back to the [index](index.texl)

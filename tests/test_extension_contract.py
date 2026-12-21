@@ -7,7 +7,7 @@ their own, with the public API alone.
   a CLI command `history` that lists them.
 - **Export to PDF** (7): an endpoint that turns the HTML the web app sends
   into a file to download, and a CLI command `pdf` that renders a document
-  and does the same; it also adds a builder, `stilo build plain` (S34),
+  and does the same; it also adds a builder, `stilo build --format plain` (S34, S47),
   the rendered text of a document.
 
 Everything Stilo-specific in this file comes from `stilo.server.__all__` and
@@ -157,13 +157,18 @@ def pdf_run(args) -> int:
 pdf_command = Command("pdf", "export a Texl document to PDF", pdf_arguments, pdf_run)
 
 
+def plain_arguments(parser):
+    parser.add_argument("--upper", action="store_true", help="in capitals")
+
+
 def plain_run(args) -> int:
-    doc = asyncio.run(create_engine().load(args.file.resolve().as_uri()))
-    (args.output or args.file.with_suffix(".txt")).write_text(doc.text)
+    doc = asyncio.run(create_engine().load(args.path.resolve().as_uri()))
+    text = doc.text.upper() if args.upper else doc.text
+    (args.output or args.path.with_suffix(".txt")).write_text(text)
     return 0
 
 
-plain_builder = Builder("plain", "a document's rendered text", pdf_arguments, plain_run)
+plain_builder = Builder("plain", "a document's rendered text", plain_arguments, plain_run)
 
 
 # -- The tests -----------------------------------------------------------------
@@ -240,8 +245,10 @@ def test_cli_commands_of_both_packages(installed, client, root, capsys):
     assert main(["history", str(root), "beam.texl"]) == 0
     assert capsys.readouterr().out == f"1 {etag(DOC.encode())}\n"
 
-    assert main(["build", "plain", str(root / "beam.texl")]) == 0
+    assert main(["build", str(root / "beam.texl"), "--format", "plain"]) == 0
     assert (root / "beam.txt").read_text() == "<!--{ bek4 : markdown }-->\n# Beam\n\nSpan: 6 m\n"
+    assert main(["build", str(root / "beam.texl"), "-f", "plain", "--upper"]) == 0
+    assert (root / "beam.txt").read_text().endswith("SPAN: 6 M\n")
 
     assert main(["pdf", str(root / "beam.texl")]) == 0
     assert (root / "beam.pdf").read_bytes().startswith(b"%PDF-1.7\n")

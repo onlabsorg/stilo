@@ -108,7 +108,7 @@ def test_undefined_values_are_marked_with_their_reason(tmp_path):
 
 def test_a_folder_becomes_a_site(tmp_path, capsys):
     out = tmp_path / "site"
-    assert main(["build", "html", str(EXAMPLES / "packages/beam"), "-o", str(out)]) == 0
+    assert main(["build", str(EXAMPLES / "packages/beam"), "-o", str(out), "--format", "html"]) == 0
     assert "built 3 pages" in capsys.readouterr().out
     for name in ("beam-check", "basis-of-design", "analysis"):
         assert (out / f"{name}.html").is_file()
@@ -125,29 +125,29 @@ def test_a_folder_becomes_a_site(tmp_path, capsys):
 def test_a_former_build_is_replaced_and_anything_else_refused(tmp_path, capsys):
     source = write(tmp_path / "p", {"stilo.toml": "", "a.texl": "A", "b.texl": "B"})
     out = tmp_path / "out"
-    assert main(["build", "html", str(source), "-o", str(out)]) == 0
+    assert main(["build", str(source), "-o", str(out), "--format", "html"]) == 0
     (source / "b.texl").unlink()
-    assert main(["build", "html", str(source), "-o", str(out)]) == 0
+    assert main(["build", str(source), "-o", str(out), "--format", "html"]) == 0
     assert not (out / "b.html").exists()
     mine = write(tmp_path / "mine", {"keep.txt": "mine"})
-    assert main(["build", "html", str(source), "-o", str(mine)]) == 1
+    assert main(["build", str(source), "-o", str(mine), "--format", "html"]) == 1
     assert "not empty" in capsys.readouterr().err
     assert (mine / "keep.txt").read_text() == "mine"
-    assert main(["build", "html", str(source / "x"), "-o", str(tmp_path)]) == 1
-    assert main(["build", "html", str(source), "-o", str(tmp_path)]) == 1
+    assert main(["build", str(source / "x"), "-o", str(tmp_path), "--format", "html"]) == 1
+    assert main(["build", str(source), "-o", str(tmp_path), "--format", "html"]) == 1
     assert (source / "a.texl").exists()
 
 
 def test_the_output_inside_the_folder_is_left_out(tmp_path):
     source = write(tmp_path / "p", {"stilo.toml": "", "a.texl": "A"})
-    assert main(["build", "html", str(source), "-o", str(source / "site")]) == 0
-    assert main(["build", "html", str(source), "-o", str(source / "site")]) == 0
+    assert main(["build", str(source), "-o", str(source / "site"), "--format", "html"]) == 0
+    assert main(["build", str(source), "-o", str(source / "site"), "--format", "html"]) == 0
     assert not (source / "site/site").exists()
 
 
 def test_one_document_becomes_a_page_that_stands_alone(tmp_path):
     source = write(tmp_path, {"r.texl": "<!--{ aaaa : markdown }-->\n# Report\n"})
-    assert main(["build", "html", str(source / "r.texl")]) == 0
+    assert main(["build", str(source / "r.texl"), "--format", "html"]) == 0
     page = (tmp_path / "r.html").read_text()
     assert "<h1>Report</h1>" in page
     assert "_stilo" not in page and "url(data:font/woff2;base64," in page
@@ -155,28 +155,48 @@ def test_one_document_becomes_a_page_that_stands_alone(tmp_path):
 
 def test_strict_fails_on_undefined_values(tmp_path, capsys):
     source = write(tmp_path, {"r.texl": "<% 1 + \"a\" %>"})
-    assert main(["build", "html", str(source / "r.texl")]) == 0
+    assert main(["build", str(source / "r.texl"), "--format", "html"]) == 0
     assert "1 undefined value" in capsys.readouterr().err
-    assert main(["build", "html", "--strict", str(source / "r.texl")]) == 1
+    assert main(["build", "--strict", str(source / "r.texl"), "--format", "html"]) == 1
 
 
 # -- texlz -------------------------------------------------------------------
 
 def test_texlz_leaves_out_the_references_unless_asked(tmp_path):
     out = tmp_path / "beam.texlz"
-    assert main(["build", "texlz", str(EXAMPLES / "packages/beam"), "-o", str(out)]) == 0
+    assert main(["build", str(EXAMPLES / "packages/beam"), "-o", str(out)]) == 0
     names = zipfile.ZipFile(out).namelist()
     assert "beam-check.texl" in names and not any(n.startswith("references/") for n in names)
-    assert main(["build", "texlz", "--with-references", str(EXAMPLES / "packages/beam"), "-o", str(out)]) == 0
+    assert main(["build", "--with-references", str(EXAMPLES / "packages/beam"), "-o", str(out), "--format", "texlz"]) == 0
     assert "references/steel@revA.texlz" in zipfile.ZipFile(out).namelist()
 
 
-def test_pack_is_build_texlz_and_build_alone_packs_the_current_folder(tmp_path, monkeypatch):
-    source = write(tmp_path / "p", {"stilo.toml": "", "a.texl": "A"})
+def test_pack_is_build_texlz_and_build_alone_packs_the_current_package(tmp_path, monkeypatch):
+    source = write(tmp_path / "p", {"stilo.toml": "", "a.texl": "A", "sub/b.texl": "B"})
     assert main(["pack", str(source), "-o", str(tmp_path / "one.texlz")]) == 0
-    monkeypatch.chdir(source)
+    monkeypatch.chdir(source / "sub")
     assert main(["build"]) == 0
     assert (tmp_path / "p.texlz").read_bytes() == (tmp_path / "one.texlz").read_bytes()
+    (tmp_path / "p.texlz").unlink()
+    assert main(["pack"]) == 0
+    assert (tmp_path / "p.texlz").read_bytes() == (tmp_path / "one.texlz").read_bytes()
+
+
+def test_build_without_a_path_builds_the_current_package_in_any_format(tmp_path, monkeypatch):
+    source = write(tmp_path / "p", {"stilo.toml": "", "a.texl": "A", "sub/b.texl": "B"})
+    monkeypatch.chdir(source / "sub")
+    assert main(["build", "-f", "html"]) == 0
+    assert sorted(p.name for p in (tmp_path / "p-html").glob("**/*.html")) == ["a.html", "b.html"]
+
+
+def test_an_option_of_another_format_is_refused(tmp_path, capsys):
+    source = write(tmp_path / "p", {"stilo.toml": "", "a.texl": "A"})
+    assert main(["build", str(source), "--strict"]) == 2
+    assert "--strict is not an option of the format texlz (only of html, pdf)" in capsys.readouterr().err
+    assert main(["build", str(source), "--format", "html", "--with-references"]) == 2
+    assert not (tmp_path / "p.texlz").exists() and not (tmp_path / "p-html").exists()
+    with pytest.raises(SystemExit):
+        main(["build", str(source), "--format", "docx"])
 
 
 # -- pdf ---------------------------------------------------------------------
@@ -193,10 +213,10 @@ def _weasyprint_works():
 
 @pytest.mark.skipif(not _weasyprint_works(), reason="WeasyPrint (stilo-cli[pdf]) not installed")
 def test_pdf_of_a_document_and_of_a_folder(tmp_path):
-    assert main(["build", "pdf", str(EXAMPLES / "packages/beam/analysis.texl"), "-o", str(tmp_path / "a.pdf")]) == 0
+    assert main(["build", str(EXAMPLES / "packages/beam/analysis.texl"), "-o", str(tmp_path / "a.pdf"), "--format", "pdf"]) == 0
     assert (tmp_path / "a.pdf").read_bytes().startswith(b"%PDF")
     out = tmp_path / "pdf"
-    assert main(["build", "pdf", str(EXAMPLES / "packages/beam"), "-o", str(out)]) == 0
+    assert main(["build", str(EXAMPLES / "packages/beam"), "-o", str(out), "--format", "pdf"]) == 0
     assert sorted(p.name for p in out.glob("*.pdf")) == [
         "analysis.pdf", "basis-of-design.pdf", "beam-check.pdf"]
 
@@ -212,7 +232,7 @@ def test_pdf_without_weasyprint_says_how_to_install_it(tmp_path, monkeypatch, ca
 
     monkeypatch.setattr(builtins, "__import__", no_weasyprint)
     source = write(tmp_path, {"r.texl": "R"})
-    assert main(["build", "pdf", str(source / "r.texl")]) == 1
+    assert main(["build", str(source / "r.texl"), "--format", "pdf"]) == 1
     assert "pip install 'stilo-cli[pdf]'" in capsys.readouterr().err
 
 
@@ -236,4 +256,4 @@ def test_builders_of_other_packages_are_added_and_bad_ones_skipped(monkeypatch, 
     assert plugin_builders({b.name for b in BUILDERS}) == [mine]
     err = capsys.readouterr().err
     assert "'html' already exists" in err and "boom" in err and "not a stilo.cli.Builder" in err
-    assert main(["build", "docx"]) == 0
+    assert main(["build", "--format", "docx"]) == 0

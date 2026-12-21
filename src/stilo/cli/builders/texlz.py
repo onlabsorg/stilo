@@ -1,4 +1,4 @@
-"""`stilo build texlz` (and `stilo pack`): a package in one file."""
+"""`stilo build --format texlz` (and `stilo pack`): a package in one file."""
 
 import hashlib
 import sys
@@ -11,11 +11,6 @@ from stilo.server.refs import REFERENCES, file_name, read_list
 
 
 def texlz_arguments(parser):
-    parser.add_argument("folder", type=Path, nargs="?", default=Path("."),
-                        help="folder of the package (default: the current folder)")
-    parser.add_argument("-o", "--output", type=Path,
-                        help=f"file to write (default: the folder's name with {ARCHIVE_SUFFIX}, "
-                             "next to the folder)")
     parser.add_argument("--with-references", action="store_true",
                         help="put the package's references in too (by default they are left "
                              "out: who uses the package installs them)")
@@ -36,9 +31,9 @@ def texlz(args) -> int:
     """Packs a package folder into one file, a packed package (.texlz),
     which Stilo opens as a read-only folder. The same files always give the
     same bytes."""
-    folder = args.folder.resolve()
+    folder = args.path.resolve()
     if not folder.is_dir():
-        print(f"stilo: {args.folder}: not a folder", file=sys.stderr)
+        print(f"stilo: {args.path}: not a folder", file=sys.stderr)
         return 1
     output = (args.output or folder.parent / f"{folder.name}{ARCHIVE_SUFFIX}").resolve()
     exclude = [output] if getattr(args, "with_references", False) else [output, *reference_files(folder)]

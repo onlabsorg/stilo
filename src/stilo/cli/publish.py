@@ -164,7 +164,7 @@ def push_to_branch(folder: Path, site: Path, branch: str) -> str:
 
 
 def publish(args) -> int:
-    """Builds the folder's site (`stilo build html`) and publishes it: on
+    """Builds the folder's site (`stilo build --format html`) and publishes it: on
     the forge (`--site`), or on a branch of the git remote (`--branch`)."""
     folder = args.folder.resolve()
     if not folder.is_dir():

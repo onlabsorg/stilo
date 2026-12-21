@@ -18,7 +18,7 @@ from stilo.server import ARCHIVE_SUFFIX
 from stilo.server.files import INDEX
 from stilo.server.refs import RefIdError
 
-from .builders import build, build_arguments
+from .builders import build, build_arguments, current_package, path_arguments
 from .builders.texlz import texlz, texlz_arguments
 from .errors import count_returned, find_errors, format_report, numbered_text
 from .package import MANIFEST, REFERENCES, add_library, create_engine, library_file, make_package
@@ -207,8 +207,21 @@ def report_old_library(folder: Path) -> None:
               f"~/{REFERENCES}/{old[0]}/ to stilo/ in the imports, then delete it")
 
 
+def pack_arguments(parser):
+    path_arguments(parser, f"file to write (default: the package folder's name with {ARCHIVE_SUFFIX}, "
+                           "next to it)")
+    texlz_arguments(parser)
+
+
+def pack(args) -> int:
+    """`stilo build --format texlz`."""
+    if args.path is None:
+        args.path = current_package()
+    return texlz(args)
+
+
 COMMANDS = [
-    Command("build", "build a package or a document: texlz (default), html, pdf",
+    Command("build", "build a package or a document: --format texlz (default), html, pdf",
             build_arguments, build),
     Command("changes", "the changes since the last commit: list, commit, diff, sync, log, resolve, restore",
             changes_arguments, changes),
@@ -218,8 +231,8 @@ COMMANDS = [
     Command("init", "make a folder a Stilo package, with the Stilo library", init_arguments, init),
     Command("login", "keep your credentials for a packages forge (with git's credential helper)",
             login_arguments, login),
-    Command("pack", "pack a package into one file (.texlz): the same as stilo build texlz",
-            texlz_arguments, texlz),
+    Command("pack", "pack a package into one file (.texlz): the same as stilo build --format texlz",
+            pack_arguments, pack),
     Command("publish", "build the folder's web site and publish it: on the forge, or on a git branch",
             publish_arguments, publish),
     Command("refs", "list, add, remove and install the references of a package", refs_arguments, refs),

@@ -79,7 +79,7 @@ Newest first. A package with no release, or none the user may see, is
 ## Sites
 
 A **site** is a static web site, the HTML build of a package (`stilo
-build html`), published at an address the forge chooses. Publishing
+build --format html`), published at an address the forge chooses. Publishing
 again replaces it.
 
 ```

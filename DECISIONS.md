@@ -1177,3 +1177,22 @@ configuration with text that had no function. TOML is a known format for
 configuration, which Stilo and other programs read without parsing Texl. It
 is done before 0.13, the first version with references by name, so that
 users migrate once.
+
+## S47 — 2026-12-21 — `stilo build [path] [--format FORMAT]`
+
+- `stilo build` takes the path first and the format as an option:
+  `stilo build [path] [--format texlz|html|pdf] [-o OUT]` (`-f` for
+  short), in place of `stilo build [texlz|html|pdf] [path]` (S34).
+  Without `--format` it builds the `.texlz`; without a path, the current
+  package: the nearest folder at or above the current folder that holds
+  `stilo.toml` (the current folder if none does), not the current folder
+  itself. `stilo pack` takes the same default path.
+- A `Builder`'s `add_arguments` adds options only; `stilo build` adds the
+  path and `-o`, and `run` gets them as `path` and `output`. An option
+  two builders add with the same flags is shared; an option the chosen
+  format does not have is refused, not ignored. Plugin builders written
+  for S34 (with a positional argument) must change.
+
+*Reason:* the founder's choice (2026-12-21): what is built comes first,
+and the common case, packing the package one is working in, needs no
+argument from anywhere inside it.

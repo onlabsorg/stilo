@@ -17,7 +17,7 @@ sync` installs it editable, so changes are seen at once.
 
 ```sh
 uv sync && uv run pytest     # all Python tests: tests/
-uv run --extra pdf pytest    # with WeasyPrint, so `stilo build pdf` is tested too
+uv run --extra pdf pytest    # with WeasyPrint, so `stilo build --format pdf` is tested too
 ```
 
 ## Web: the app and the editor

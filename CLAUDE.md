@@ -41,7 +41,7 @@ A monorepo with three parts, kept strictly modular:
 - **CLI** (`src/stilo/cli/`, module `stilo.cli`) — the `stilo` command:
   `init` a package, manage its `refs` (references), keep its versions
   (`changes`, `clone`, `remote`), `build` it (`texlz`, `html`, `pdf`;
-  `pack` = `build texlz`), `release` it to a packages forge and
+  `pack` = `build --format texlz`), `release` it to a packages forge and
   `publish` its site (`login` keeps the credentials), `render` a
   document, `serve` a folder (or a
   `.texlz` to edit), `edit` it in a window of its own, `tutor` (the
@@ -210,8 +210,8 @@ uv run stilo serve examples           # http://127.0.0.1:8010
 uv run stilo render examples/packages/beam/beam-check.texl
 uv run stilo init path/to/package     # stilo.toml, index.texl, references/stilo@<version>.texlz
 uv run stilo refs --package path/to/package   # list; add <owner>/<name>@<tag> | remove | install
-uv run stilo pack path/to/package     # path/to/stilo.tomlz, deterministic (= stilo build texlz)
-uv run --extra pdf stilo build html|pdf examples/packages/beam   # beam-html/, beam-pdf/
+uv run stilo pack path/to/package     # path/to/stilo.tomlz, deterministic (= stilo build --format texlz)
+uv run --extra pdf stilo build examples/packages/beam --format html|pdf   # beam-html/, beam-pdf/
 uv run stilo tutor --dir /tmp/t       # copies tutorial/ there, serves it
 uv run --extra app stilo edit examples/packages/beam   # the native window (S36)
 uv build                              # after npm run build: dist/stilo_cli-*.whl
@@ -388,9 +388,11 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
 - `src/stilo/cli/changes.py` — `stilo changes`, `stilo clone`, `stilo
   remote`; `builtin_extensions` in `commands.py` gives `serve` the
   `changes` extension.
-- `src/stilo/cli/builders/` — `stilo build` (S34, S38): `Builder` and
-  `BUILDERS` (`texlz`, `html`, `pdf`), `plugin_builders` (entry-point
-  group `stilo.builders`); `texlz.py` (also `stilo pack`; installed
+- `src/stilo/cli/builders/` — `stilo build [path] [--format F]` (S34,
+  S38, S47): `Builder` and `BUILDERS` (`texlz`, `html`, `pdf`; a
+  builder adds only options, `stilo build` the path, by default the
+  current package (`current_package`), and `-o`), `plugin_builders`
+  (entry-point group `stilo.builders`); `texlz.py` (also `stilo pack`; installed
   references left out unless `--with-references`); `cells.py` (cells and
   their outputs, the rules of the editor's `document.js`); `markdown.py`
   (markdown-it, equations by `math.js`'s rules typeset as SVG by ziamath,

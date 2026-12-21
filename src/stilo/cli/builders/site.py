@@ -1,4 +1,4 @@
-"""`stilo build html`: documents as web pages.
+"""`stilo build --format html`: documents as web pages.
 
 A document gives one page that stands alone (`report.html`, its style
 and fonts inside). A folder gives a static site (`<folder>-html/`): each
@@ -32,18 +32,13 @@ class BuildError(Exception):
     """A build that cannot be made; its message says why."""
 
 
-def output_arguments(parser, kind: str, suffix: str, folder_suffix: str):
-    parser.add_argument("path", type=Path, nargs="?", default=Path("."),
-                        help="a document, or a folder (default: the current folder)")
-    parser.add_argument("-o", "--output", type=Path,
-                        help=f"where to write (default: next to it, a document's name with {suffix}, "
-                             f"a folder's with {folder_suffix})")
+def output_arguments(parser):
     parser.add_argument("--strict", action="store_true",
                         help="fail (exit 1) if a document returns undefined values")
 
 
 def html_arguments(parser):
-    output_arguments(parser, "pages", ".html", "-html")
+    output_arguments(parser)
 
 
 def default_output(source: Path, suffix: str, folder_suffix: str) -> Path:

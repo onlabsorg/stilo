@@ -10,7 +10,7 @@ in a package's `references/` (S23). A file changed by another program
 since it was opened refuses the next write (`409`): reopen it.
 
 The references the package lists but the file does not hold (left out by
-`stilo build texlz`) are brought into the temporary folder, so that its
+`stilo build --format texlz`) are brought into the temporary folder, so that its
 documents render, by a function the caller gives (`fetch_reference`: the
 CLI finds them next to the file, or gives the library it bundles); they
 are left out again when the file is packed.

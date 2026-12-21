@@ -1,6 +1,6 @@
-"""`stilo build pdf`: documents as PDF files, printed by WeasyPrint.
+"""`stilo build --format pdf`: documents as PDF files, printed by WeasyPrint.
 
-The pages of `stilo build html`, printed on A4 with numbered pages: a
+The pages of `stilo build --format html`, printed on A4 with numbered pages: a
 document gives `report.pdf`; a folder gives `<folder>-pdf/`, a PDF for
 each document at the same path, links between documents leading from
 file to file. WeasyPrint is an optional dependency (`stilo-cli[pdf]`).
@@ -22,12 +22,12 @@ from ..package import create_engine, top_of
 from .page import ASSETS, page_html, render_page, stylesheet
 from .site import BuildError, default_output, documents_of, output_arguments, prepare_folder, report
 
-INSTALL_HINT = "stilo build pdf needs WeasyPrint: pip install 'stilo-cli[pdf]'"
+INSTALL_HINT = "stilo build --format pdf needs WeasyPrint: pip install 'stilo-cli[pdf]'"
 MARKER = ".stilo-build"
 
 
 def pdf_arguments(parser):
-    output_arguments(parser, "PDF files", ".pdf", "-pdf")
+    output_arguments(parser)
 
 
 def _weasyprint():
@@ -83,7 +83,7 @@ async def _build_folder(folder: Path, output: Path) -> tuple[int, int, bool]:
     documents, _ = documents_of(folder, output)
     printer = Printer(top_of(folder))
     prepare_folder(output, folder)
-    (output / MARKER).write_text("Made by stilo build pdf: rebuilt as a whole.\n", encoding="utf-8")
+    (output / MARKER).write_text("Made by stilo build --format pdf: rebuilt as a whole.\n", encoding="utf-8")
     engine = create_engine()
     errors, failed = 0, False
     for path in documents:

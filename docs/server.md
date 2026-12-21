@@ -358,7 +358,7 @@ The file is read-only, every item with the reason (`read_only`
 replaced), when it is an installed reference (in a package's
 `references/`: a release stays as it is, S23) or cannot be written.
 `fetch_reference(name, ref)` gives the bytes of a reference the package
-lists but the file does not hold (left out by `stilo build texlz`), or
+lists but the file does not hold (left out by `stilo build --format texlz`), or
 None; those brought in are written to `references/` for the documents to
 render and left out of the file again (`added`); `missing` names those
 neither held nor found. `close()` removes the temporary folder (also when

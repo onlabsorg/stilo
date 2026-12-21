@@ -1,4 +1,4 @@
-/* The pages `stilo build html` and `stilo build pdf` make: the editor's
+/* The pages `stilo build --format html` and `stilo build --format pdf` make: the editor's
    typography (web/src/editor/texl-cell.js, `.view`) in its light colours,
    on a page of text width; printed on A4 with numbered pages. */
 

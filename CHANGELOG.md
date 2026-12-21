@@ -6,6 +6,14 @@ change the interfaces.
 
 ## Unreleased
 
+- **`stilo build [path] [--format FORMAT]`** replaces `stilo build
+  [FORMAT] [path]`: `stilo build report.texl --format html` (or `-f
+  html`) in place of `stilo build html report.texl`. Without `--format`,
+  `stilo build` packs a `.texlz`, as before; without a path, it builds
+  the package you are in (from any of its folders), not the current
+  folder; `stilo pack` too. An option the format does not have
+  (`--strict` with `texlz`) is an error. For other packages' builders,
+  `add_arguments` adds options only, and `run` gets `path` and `output`.
 - **`stilo.toml` replaces `package.texl`**: the file that makes a folder a
   package now holds only its configuration, in TOML: `[package]` with
   `name` and `stilo_version`, and `[references]`, the packages it uses.

@@ -176,14 +176,14 @@ The publishers (`publish.py`; S37, S40), clients of a packages forge
 forge is `--forge` or `$STILO_FORGE`.
 
 - `stilo release <owner>/<name>@<tag> [--package DIR] [--no-tag]` packs
-  the package without its installed references (as `stilo build texlz`)
+  the package without its installed references (as `stilo build --format texlz`)
   and sends it (`PUT …/releases/{tag}`, with its SHA-256). In a git
   repository the package must have no uncommitted changes, and the
   commit is then tagged `<name>@<tag>` and the tag pushed to `origin`, if
   any; a tag that exists already stops it before sending. A release that
   exists on the forge (`409`) is refused: releases never change.
 - `stilo publish [FOLDER] (--site OWNER/NAME | --branch BRANCH) [--strict]`
-  builds the site (`stilo build html`, in a temporary folder) and
+  builds the site (`stilo build --format html`, in a temporary folder) and
   publishes it: as a zip to the forge (`PUT /sites/{owner}/{name}`), or
   as one commit on top of `BRANCH` of `origin`, pushed (`push_to_branch`:
   a temporary index and `commit-tree`, so the working copy, the index and
@@ -245,21 +245,33 @@ def build(args) -> int            # builders/__init__.py
 class Builder: name, help, add_arguments, run
 ```
 
-`stilo build <builder> [path]` (S34, S38) runs one of the **builders**,
-each a `Builder` (as a command is a `Command`): Stilo's own in
-`BUILDERS`, then those of other packages, from the entry-point group
-`stilo.builders` (`plugin_builders`: sorted by name; clashes, broken
-ones and non-`Builder`s skipped with a warning). `stilo build` alone
-builds the `.texlz` of the current folder. `Builder` and `BUILDERS` are
-public (`stilo.cli.__all__`).
+`stilo build [path] [--format FORMAT] [-o OUT]` (S34, S38, S47) runs
+the **builder** of the format (`-f`; `texlz` by default) on the path:
+a package, a folder or a document; without one, the **current
+package** (`current_package`: the nearest folder at or above the
+current folder that holds `stilo.toml`, or the current folder if none
+does). Each builder is a `Builder` (as a command is a `Command`):
+Stilo's own in `BUILDERS`, then those of other packages, from the
+entry-point group `stilo.builders` (`plugin_builders`: sorted by name;
+clashes, broken ones and non-`Builder`s skipped with a warning).
+`Builder` and `BUILDERS` are public (`stilo.cli.__all__`).
 
-| Builder | Makes |
-|---------|-------|
-| `texlz [folder] [-o FILE] [--with-references]` | a packed package (S23), `<folder>.texlz` next to the folder |
-| `html [path] [-o OUT] [--strict]` | a document: one page that stands alone, `<name>.html`; a folder: a static site, `<folder>-html/` |
-| `pdf [path] [-o OUT] [--strict]` | a document: `<name>.pdf`; a folder: `<folder>-pdf/`, one PDF per document |
+`stilo build` adds the path and `-o` (`path_arguments`) and `--format`;
+a builder's `add_arguments` adds only **options** (no positional
+argument), into one group of the parser, and its `run` gets them with
+`args.path` (a path, never `None`) and `args.output` (`None` for the
+default). An option two builders add with the same flags is one option,
+shared (`--strict`); the help names the formats of each. An option the
+format does not have is refused (exit 2, nothing built), not ignored.
 
-`stilo pack` is `stilo build texlz` (`builders/texlz.py`). The work, and
+| Format | Options | Makes |
+|--------|---------|-------|
+| `texlz` | `--with-references` | a packed package (S23), `<folder>.texlz` next to the folder |
+| `html` | `--strict` | a document: one page that stands alone, `<name>.html`; a folder: a static site, `<folder>-html/` |
+| `pdf` | `--strict` | a document: `<name>.pdf`; a folder: `<folder>-pdf/`, one PDF per document |
+
+`stilo pack [path] [-o FILE] [--with-references]` is `stilo build --format
+texlz` (`builders/texlz.py`). The work, and
 what goes in, is `pack_package` in the server's `archive.py`
 ([Packed packages](server.md#packed-packages-archivepy)), so the same
 files always give the same bytes; the output is left out when it is
