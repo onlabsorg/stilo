@@ -4,7 +4,7 @@ All notable changes to Stilo are listed here, newest first. Versions follow
 [semantic versioning](https://semver.org/); before 1.0, any version may
 change the interfaces.
 
-## 0.14.0 — unreleased
+## 0.14.0 — 2026-12-22
 
 - **References by owner and name.** `stilo.toml` lists a reference as
   `"kci/steel" = "revA"`, and documents import it as `kci/steel/…`; the Stilo
