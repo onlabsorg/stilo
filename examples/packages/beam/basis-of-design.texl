@@ -1,5 +1,5 @@
 <!--{ bd00 : formula | hidden }-->
-<% texl.import "stilo/index.texl" ~> (lib -> bind "stilo" lib.data.stilo) %>
+<% texl.import "onlabs/stilo/index.texl" ~> (lib -> bind "stilo" lib.data.stilo) %>
 <!--{ bd01 : markdown }-->
 # Basis of design
 
@@ -8,7 +8,7 @@ Mezzanine floor beam — document MZ-002, revision B. The design data of the
 combinations and acceptance criteria. The
 [calculation note](analysis.texl) imports them from here. Steel data come
 from the reference `steel`, installed as `references/steel@revA.texlz`.
-<% texl.import("steel") ~> (lib -> bind "steel" lib.data) %>
+<% texl.import("onlabs/steel") ~> (lib -> bind "steel" lib.data) %>
 <!--{ bd02 : rich }-->
 ## 1 Codes and standards
 

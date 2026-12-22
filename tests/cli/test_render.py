@@ -37,13 +37,13 @@ def test_render_examples_without_errors(capsys):
 
 
 def test_the_beam_package_has_the_current_steel_reference():
-    """examples/packages/beam/references/steel@revA.texlz is
+    """examples/packages/beam/references/onlabs/steel@revA.texlz is
     examples/packages/steel packed (S25). When the steel package changes,
-    pack it again: `uv run stilo pack examples/packages/steel -o
-    examples/packages/beam/references/steel@revA.texlz`. The entries are
+    pack it again: `uv run stilo build examples/packages/steel -o
+    examples/packages/beam/references/onlabs/steel@revA.texlz`. The entries are
     compared, not the bytes, which another zlib build could compress
     differently."""
-    packed = EXAMPLES / "packages/beam/references/steel@revA.texlz"
+    packed = EXAMPLES / "packages/beam/references/onlabs/steel@revA.texlz"
     with zipfile.ZipFile(packed) as archive:
         entries = {info.filename: archive.read(info) for info in archive.infolist()}
     with zipfile.ZipFile(io.BytesIO(pack_package(EXAMPLES / "packages/steel"))) as archive:

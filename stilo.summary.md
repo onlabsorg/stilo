@@ -23,9 +23,9 @@ to Word and Excel users, and renders them from the command line.
 | Web app | The user interface (Lit web components, Vite): a menu bar with all the commands (a single ⋮ menu on touch screens), a top bar with a tab for each open document, navigation pane with all the folder's files (documents, and other files greyed out) and commands to manage and upload them, the editor, right pane with errors, cell comments and the document's variables, opened from a narrow bar of buttons at the right edge of the window (the panel rail); the top bar also holds the other buttons. Light and dark theme. |
 | Editor | Inside the web app: `<texl-editor>`, a document as a stack of typed cells (rich text, the default; text, Markdown, table, formula, data table and chart; formulas as `<% %>` tags; LaTeX equations in Markdown and tables), live rendering, cell comments, errors shown where they happen. Beside it, a text editor for the other text files of the folder (notes, data, scripts), with the colours of their language. Until 2026-10-26 the separate `texl-editor` package. |
 | Server | Python (FastAPI): serves one folder of documents and the web app, for one user; for a folder kept in git, also its versions. |
-| CLI    | The `stilo` command: `stilo init [folder]` makes a folder a package, with the Stilo library listed and installed as its reference `stilo` (run again in a package, it only adds the library if missing); `stilo refs` lists, adds, removes and installs a package's references; `stilo changes` lists, commits, compares and syncs the changes of a folder kept in git, shows its history and brings files back, `stilo clone` gets a package from a git host and `stilo remote` says where to sync; `stilo build [path]` packs a package into one `.texlz` file (also `stilo pack`), or, with `--format html` or `--format pdf`, renders a document or a whole folder as web pages or PDF files; without a path it builds the package one is in; `stilo release` sends a package to a packages forge as a release that never changes, `stilo publish` puts its web pages online (on the forge, or on a branch of its git remote) and `stilo login` keeps the user's credentials for a forge, with git; `stilo render <file>` prints a rendered document (or writes it to a file), says how many errors it has and can explain them; `stilo serve [folder]` starts the server on a folder, or on a `.texlz` file to edit it; `stilo edit [path]` opens Stilo in a window of its own (an optional part); `stilo tutor` opens the tutorial. |
+| CLI    | The `stilo` command: `stilo init [folder]` makes a folder a package, with the Stilo library listed and installed as its reference `onlabs/stilo` (run again in a package, it only adds the library if missing); `stilo refs` lists, adds, removes and installs a package's references; `stilo changes` lists, commits, compares and syncs the changes of a folder kept in git, shows its history and brings files back, `stilo clone` gets a package from a git host and `stilo remote` says where to sync; `stilo build [path]` packs a package into one `.texlz` file; without a path it packs the package one is in; `stilo release` sends a package to a packages forge (a web server or a plain folder) as a release that never changes, `stilo forge` shows or sets the forge a package uses and `stilo login` keeps the user's credentials for a web forge, with git; `stilo render <file>` prints a rendered document (or writes it to a file), says how many errors it has and can explain them; `stilo serve [folder]` starts the server on a folder, or on a `.texlz` file to edit it; `stilo edit [path]` opens Stilo in a window of its own (an optional part); `stilo tutor` opens the tutorial. |
 | Desktop window | `stilo edit`: the web app in a native window, like any program, with no browser or port; there the web app's File menu also opens a package folder or a packed package; it asks before leaving unsaved changes. An optional part of the package (`stilo-cli[app]`: the system's web view on Windows and macOS, Qt on Linux). |
-| Stilo library | A package of Texl documents (`texl-lib/`) that `stilo init` puts into each package's references as one packed file, `references/stilo@<version>.texlz`, for documents to import as `stilo/index.texl`. `stilo.dataframe` makes a table of data, which the data table cell writes; `stilo.charts.line` draws a line chart as an image, which the chart cell writes. Tested on both Texl engines, the browser's and Python's, with the same cases. |
+| Stilo library | A package of Texl documents (`texl-lib/`) that `stilo init` puts into each package's references as one packed file, `references/onlabs/stilo@<version>.texlz`, for documents to import as `onlabs/stilo/index.texl`. `stilo.dataframe` makes a table of data, which the data table cell writes; `stilo.charts.line` draws a line chart as an image, which the chart cell writes. Tested on both Texl engines, the browser's and Python's, with the same cases. |
 | Tutorial | A guided tutorial for new users (`tutorial/`), Texl documents shipped in the package and served by `stilo tutor` in the web app: twelve short lessons (30–45 minutes) on the editor and the command line, from the first edit to one's own package, and two advanced ones. Many exercises check themselves and show "✓ Done"; an index shows the progress. The lessons link to the OnLabs.org manual instead of repeating it. Tested automatically, exercises included. |
 | Protocol | Plain HTTP between web app and server: GET a file, CREATE (POST), UPDATE (PUT, with an ETag so concurrent saves don't overwrite each other), QUERY a folder's tree (every file), create a folder, move or rename a file or folder, delete a file or folder. Any file can be created, so files can be uploaded, and any file can be updated, so extensions can keep their own data (a JSON file, say) in the folder. Reading a folder or a packed package leads to its `index.texl`; `?download` after an address downloads the file itself. |
 | Documentation | Developer documentation only, as plain Markdown in `docs/`, read on GitHub: architecture, setup, server, CLI, web app, editor, the protocol, the editor component and its API. No site is built. Users read the OnLabs.org manual instead. |
@@ -66,17 +66,22 @@ project, with a `project.texl`.
 A subfolder with its own `stilo.toml` is a separate package. The packages
 a package uses, its *references* (as a library is to software), live in its
 `references/` folder (called `lib/` until 2026-11-18), so the package works
-as a whole wherever it is copied. `stilo.toml` lists the references, each
-with the id it comes from (`owner/name@tag` on a packages forge, or the web
-address of a release), and `stilo refs` installs them in `references/`, one
-file each, named `name@tag.texlz`, together with their own references. A
-document imports a listed reference by its name (`stilo/index.texl`,
-`steel`), from any folder of the package; a package inside another also
-finds its parent's references. In an import, `~` stands for the package's
-folder, so `~/references/…` reaches any file there, in the browser and on
-the command line. Importing a folder or a packed package by itself
-(`steel`, or `~/references/steel@revA.texlz`) imports its main document,
-`index.texl`.
+as a whole wherever it is copied. `stilo.toml` lists the references, each by
+its owner and name with one tag (`"kci/steel" = "revA"`), or with the web
+address of a release, and `stilo refs` installs them in `references/`, one
+file each, `<owner>/<name>@<tag>.texlz`, together with their own references. A
+document imports a listed reference by its owner and name, without the tag
+(`onlabs/stilo/index.texl`, `kci/steel`), from any folder of the package; a
+package inside another also finds its parent's references. In an import, `~`
+stands for the package's folder, so `~/references/…` reaches any file there,
+in the browser and on the command line. Importing a folder or a packed package
+by itself (`kci/steel`) imports its main document, `index.texl`.
+
+A **packages forge** is where releases are kept: a web server that speaks a
+small documented protocol, or a plain folder, on the computer or shared, with
+no server and no account. A package's forge is written in its `stilo.toml`, or
+given with a command or a setting of the computer; there is no default. Stilo
+never writes over a release.
 
 A **packed package** is a package stored as one zip file named `*.texlz`,
 to share as one file, as a Word file is; a reference can be one, and the
@@ -86,21 +91,14 @@ included: its documents open read-only, imports reach into it, and the
 file itself can be uploaded, renamed, moved, deleted and downloaded. In
 the navigation pane a click on it opens its index; a double-click shows
 what is inside.
-`stilo build` (or `stilo pack`) makes one, giving the same bytes
+`stilo build` makes one, giving the same bytes
 for the same files, so a packed package can be identified by its
-fingerprint (hash); the references it lists are left out unless asked.
+fingerprint (hash); the installed references are left out unless asked.
 A packed package can also be edited itself, as Word edits a `.docx`:
 `stilo serve report.texlz` opens it in the web app and writes the file
 again at every save. The references it lists but does not hold are found
 next to the file, in Stilo itself or on their release, and left out of
 the file again. An installed reference stays read-only.
-
-**Builds.** `stilo build --format html` turns a document into one web page
-that opens in any browser, or a folder into a small static web site;
-`--format pdf` turns them into PDF files, on A4 with numbered pages (an
-optional part of Stilo, installed on request). They look as the editor
-shows the documents: tables, equations, charts and links included, with
-no program needed to read them. Other packages can add builders.
 
 **Versions.** A folder kept in a git repository has its versions in
 Stilo, on the command line (`stilo changes`) and in the web app: a History
@@ -112,8 +110,9 @@ brought back as it was. When two people changed the same lines, a
 Conflicts panel lets the user choose what to keep. The navigation pane
 marks the files changed since the last commit.
 
-Single-user by design: no accounts or permissions. There is no release or
-publishing in Stilo yet, and no export command in the web app.
+Single-user by design: no accounts or permissions. Releases are made on the
+command line only. There is no export to web pages or PDF, and no publishing of
+sites (both removed after 0.13.0).
 
 ## Status
 
@@ -896,6 +895,28 @@ publishing in Stilo yet, and no export command in the web app.
   name, versions on git, builds, editing a packed package, the window of
   its own, releases and publishing; and those of 2026-12-21: the menu bar,
   tabs, text files, `stilo.toml`, the new `stilo build` and the rest).
+- 2026-12-22: **references by owner and name**: a package's references are
+  listed, stored and imported by owner and name (`onlabs/stilo/index.texl`,
+  `kci/steel`), so packages of the same name from two owners no longer mix;
+  before, a reference could silently read the other's data. `stilo refs add`
+  takes an exact version, or the latest if none is given, and lists its exact
+  tag; the option to give a reference another name is gone. Packages made with
+  0.13 keep their lists and imports, after `stilo refs install` is run once in
+  each; until then their imports fail. The library, the examples and the
+  tutorial follow. Not released yet.
+- 2026-12-22: **a folder as a packages forge**: `stilo release` and `stilo refs`
+  work with a plain folder as with a web address, and any web server can offer
+  that folder for reading. `stilo forge set` writes the package's forge in
+  `stilo.toml`. The credentials for a web forge no longer follow when it
+  redirects to another server. The tutorial's lesson on references now releases
+  a package to a folder and uses the release. Not released yet.
+- 2026-12-22: **web pages, PDF and publishing removed**, for now: `stilo
+  publish`, `stilo pack` and the formats of `stilo build`, which now only packs
+  a `.texlz`; builders from other packages too. The old commands say so. A build
+  and a release now leave out every installed reference, a reference's own
+  included. Not released yet.
+- 2026-12-22: **next version number, 0.14.0**, set in the Python project, the
+  web app's package and the version the server reports. Not released yet.
 
 ## Known limitations
 
@@ -950,17 +971,15 @@ publishing in Stilo yet, and no export command in the web app.
 - Editing a packed package: empty folders are lost at the next save; the
   web app in a browser does not show which file is open (the window of
   `stilo edit` does).
-- Builds: equations are drawn in another math font than the editor's;
-  files outside the folder built (an image at `../x.png`) are not copied
-  into a site; cell types added by web extensions show as plain text;
-  PDF needs WeasyPrint and its system libraries.
-- Releases and publishing: no real packages forge implements the
-  protocol yet; there is no command to list a package's releases.
-- References: there is no default packages forge yet (one is given with
-  `--forge` or `STILO_FORGE`); a reference's name must be a plain name
-  (letters, digits, `_`); a folder or file with the same name as a
-  reference, next to the importing document, takes its place; nothing
-  checks a downloaded release against a recorded fingerprint.
+- Packages forge: no real web forge implements the protocol yet (tested
+  against a stand-in); there is no command to list a package's releases. A
+  folder has no permissions of its own, and in a synchronised folder two people
+  can release the same tag before their copies meet; not tested on real network
+  or synchronised drives.
+- References: a package uses one version of another at a time; a folder or
+  file at the same path as a reference, next to the importing document, takes
+  its place; no fingerprint is recorded, so a release changed on its forge is
+  not noticed.
 - Notes and threads on a release can be anchored only to cells that have
   a name in the file; Stilo names every cell when it saves a document.
 - Packed packages: read-only in Stilo; to change one, unpack it, edit the

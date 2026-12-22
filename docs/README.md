@@ -19,7 +19,7 @@ from the repository's [README](../README.md).
 - [The tutorial](tutorial.md): `tutorial/`, the lessons `stilo tutor`
   serves, how they check exercises and how they are tested.
 - [Packages and the Stilo library](packages.md): `stilo.toml`, the home
-  `~`, references by name, `stilo init`, `stilo refs`, and `texl-lib/`.
+  `~`, references by name, `stilo init`, `stilo refs`, `stilo forge`, and `texl-lib/`.
 - [The web app](web-app.md): the shell around the editor.
 - [Extensions](extensions.md): writing an extension for the web app, the
   server and the CLI, every hook, and the extensions the API is checked
@@ -30,7 +30,7 @@ from the repository's [README](../README.md).
 - [Protocol v1](protocol.md): documents over plain HTTP, the contract
   between the web app and the server.
 - [Packages forge protocol](forge-protocol.md): how Stilo sends,
-  fetches and lists releases on a packages forge, and publishes sites.
+  fetches and lists releases on a packages forge, a web server or a folder.
 - [The editor component](component/README.md): using `<texl-editor>` in
   your own page or app.
   - [Embedding the editor](component/guide.md): a step-by-step tutorial.

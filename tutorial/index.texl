@@ -49,7 +49,7 @@ For when you want more, after the lessons above.
 | #  | Lesson | Covers | Checks |
 |----|--------|--------|-------:|
 | 13 | [The formula language](13-formula-language.texl) | Lists, namespaces, functions, conditions | <% tutorial.progress l13 %> |
-| 14 | [Your own references](14-references.texl) | Writing a reference and importing it | <% tutorial.progress l14 %> |
+| 14 | [Your own references](14-references.texl) | Writing a reference, releasing it and importing it | <% tutorial.progress l14 %> |
 <!--{ in06 : rich }-->
 ## About this tutorial
 

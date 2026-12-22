@@ -41,7 +41,7 @@ jobs:
         working-directory: web
         run: npm run check-package -- --out="$GITHUB_WORKSPACE/npm"
       - name: Test the Python package
-        run: uv run --extra pdf pytest
+        run: uv run pytest
       - name: Build the package
         run: uv build
       - name: Check that the package has the web app

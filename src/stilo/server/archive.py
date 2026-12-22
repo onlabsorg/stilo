@@ -18,7 +18,7 @@ left out, as the protocol never shows them.
 archives in a small cache keyed by path, modification time and size. The
 server's `FolderStorage` and the CLI's file loader use it, so that both read
 the same way. `pack_package` makes a deterministic `.texlz` from a package
-folder (`stilo pack`, and Papiro's releases).
+folder (`stilo build`, `stilo release`).
 
 Used by the server only through `storage.py`; it must not import the rest of
 the package (tests/test_layout.py).

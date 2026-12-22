@@ -1,4 +1,4 @@
-"""`stilo init`, `~` and references found by their name in `stilo render` (DECISIONS.md S10, S24, S32)."""
+"""`stilo init`, `~` and references found by their name in `stilo render` (DECISIONS.md S10, S24, S51)."""
 
 import shutil
 import subprocess
@@ -12,7 +12,7 @@ from stilo.cli import main
 from stilo.cli import package as package_module
 from stilo.cli.package import TEXL_LIB, library_file, library_id, resolve_file
 
-IMPORT = '<% texl.import "stilo/index.texl" ~> (lib -> bind "stilo" lib.data.stilo) %>'
+IMPORT = '<% texl.import "onlabs/stilo/index.texl" ~> (lib -> bind "stilo" lib.data.stilo) %>'
 OLD_IMPORT = '<% texl.import "~/references/stilo.texlz/index.texl" ~> (lib -> bind "stilo" lib.data.stilo) %>'
 
 
@@ -36,10 +36,10 @@ def test_init(home, capsys):
     manifest = (package / "stilo.toml").read_text()
     assert tomllib.loads(manifest) == {
         "package": {"name": "beam", "stilo_version": library_id().tag},
-        "references": {"stilo": str(library_id())}}
-    # The library, listed and installed as the reference `stilo` (S24, S32)
-    assert library_file() == f"references/stilo@{library_id().tag}.texlz"
-    assert sorted(p.name for p in (package / "references").iterdir()) == [Path(library_file()).name]
+        "references": {"onlabs/stilo": library_id().tag}}
+    # The library, listed and installed as the reference onlabs/stilo (S24, S51)
+    assert library_file() == f"references/onlabs/stilo@{library_id().tag}.texlz"
+    assert [p for p in (package / "references").rglob("*") if p.is_file()] == [package / library_file()]
     with zipfile.ZipFile(package / library_file()) as library:
         for name in ("stilo.toml", "index.texl", "dataframe.texl", "charts.texl"):
             assert library.read(name) == (TEXL_LIB / name).read_bytes()
@@ -77,7 +77,7 @@ def test_init_says_what_an_old_manifest_is_now(home, capsys):
     assert main(["init", str(home)]) == 0
     out = capsys.readouterr().out
     assert "package.texl, of an older Stilo, is now an ordinary document" in out
-    assert "change ~/references/stilo.texlz/ to stilo/" in out
+    assert "change ~/references/stilo.texlz/ to onlabs/stilo/" in out
     assert (home / "package.texl").read_text() == "old"
 
 
@@ -99,8 +99,8 @@ def test_init_adds_the_library_to_an_existing_package(home, capsys):
     out = capsys.readouterr().out
     assert f"added the Stilo library, {library_file()}" in out
     assert "--name ignored" in out
-    assert "change ~/references/stilo.texlz/ to stilo/" in out
-    assert (home / "stilo.toml").read_text() == f'# mine\n\n[references]\nstilo = "{library_id()}"\n'
+    assert "change ~/references/stilo.texlz/ to onlabs/stilo/" in out
+    assert (home / "stilo.toml").read_text() == f'# mine\n\n[references]\n"onlabs/stilo" = "{library_id().tag}"\n'
     assert (home / "references" / "stilo.texlz").read_bytes() == b"old copy"
     with zipfile.ZipFile(home / library_file()) as library:
         assert library.read("index.texl") == (TEXL_LIB / "index.texl").read_bytes()
@@ -118,7 +118,7 @@ def test_init_in_a_complete_package_does_nothing(home, capsys):
 
 
 def test_init_keeps_an_existing_library(home, capsys):
-    (home / "references").mkdir()
+    (home / library_file()).parent.mkdir(parents=True)
     (home / library_file()).write_bytes(b"my copy")
     assert main(["init", str(home)]) == 0
     assert (home / library_file()).read_bytes() == b"my copy"

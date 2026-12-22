@@ -78,23 +78,18 @@ it again.
 More in the manual: [The stilo command](https://www.onlabs.org/manual/cli/index.html)
 and [stilo render](https://www.onlabs.org/manual/cli/render.html).
 <!--{ cl09 : rich }-->
-## Build a web page or a PDF
+## Pack a package
 
-To send a document to someone who has no Stilo, build it, as Word saves
-a copy as PDF:
+`stilo build` packs a whole package, a folder of documents, into one file
+that ends in `.texlz`, to send or to keep as you would a Word file. Without a
+path, it packs the package you are in:
 
 ```
-stilo build files/report.texl --format html
-stilo build files/report.texl --format pdf
+stilo build
 ```
 
-The first writes `files/report.html`, one web page that opens in any
-browser; the second `files/report.pdf` (it needs the PDF part of Stilo:
-`pip install "stilo-cli[pdf]"`). Given a folder instead of a document,
-`--format html` makes a small web site of all its documents, links
-between them kept, and `--format pdf` a PDF for each. `--strict` works
-here too. Without `--format`, `stilo build` packs the package into one
-file, `.texlz` (lesson 14); without a path, it builds the package you
-are in.
+It writes the file next to the folder and says where. Stilo opens such a file
+as it opens a folder: `stilo serve` followed by the file's name. Lesson 12
+makes a package of your own, and lesson 14 gives one to others.
 <!--{ cl08 : rich }-->
 Next: [12. Your first package](12-your-first-package.texl) · Back to the [index](index.texl)

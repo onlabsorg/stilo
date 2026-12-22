@@ -4,6 +4,42 @@ All notable changes to Stilo are listed here, newest first. Versions follow
 [semantic versioning](https://semver.org/); before 1.0, any version may
 change the interfaces.
 
+## 0.14.0 — unreleased
+
+- **References by owner and name.** `stilo.toml` lists a reference as
+  `"kci/steel" = "revA"`, and documents import it as `kci/steel/…`; the Stilo
+  library is `onlabs/stilo/index.texl`, which data and chart cells now write.
+  Files are installed as `references/<owner>/<name>@<tag>.texlz`. Fixed with
+  it: two packages with the same name and tag from different owners were
+  confused, so that a reference could silently read another's data.
+- **`stilo refs add <owner>/<name>`**, without a tag, adds the latest release,
+  and lists its exact tag. `--as` is gone: a reference has no name of its own
+  any more. A command that cannot fetch something changes nothing, and
+  `install` replaces a damaged file.
+- **Packages made with 0.13** keep working: their lists and imports
+  (`steel = "kci/steel@revA"`, `steel/…`) are still read. Run `stilo refs
+  install` once in each: it installs the references in their new place and
+  deletes the old files. Until then their imports fail; `stilo serve` says so.
+- **A folder as a packages forge**: `stilo release` and `stilo refs` work with a
+  folder, on the computer or shared, as with a web address, with no server and
+  no account. Any static web server can offer that folder. A release is never
+  written over (`docs/forge-protocol.md` says what a shared or synchronised
+  folder cannot guarantee).
+- **`stilo forge set <address or folder>`** writes the package's forge in
+  `stilo.toml`, and `stilo forge` shows the one in use. The order is `--forge`,
+  `stilo.toml`, `$STILO_FORGE`; with none, the commands say how to set one.
+- **Security**: the credentials for a forge are no longer sent on when it
+  redirects to another server.
+- **Fixed**: `stilo build` and `stilo release` packed the references of a
+  package's references; now they leave out every installed reference.
+- **Removed, for now**: web sites and PDF. `stilo publish`, `stilo build
+  --format`, the extra `stilo-cli[pdf]`, and builders from other packages
+  (`Builder`, `BUILDERS`, the entry-point group `stilo.builders`). `stilo build
+  [path] [-o FILE] [--with-references]` makes a `.texlz`; `stilo pack` is gone,
+  as it did the same.
+- The tutorial's lesson 14 releases a library to a folder and uses the release;
+  lesson 11 packs a package. A copy made before needs `stilo tutor --reset`.
+
 ## 0.13.0 — 2026-12-21
 
 - **`stilo build [path] [--format FORMAT]`** replaces `stilo build

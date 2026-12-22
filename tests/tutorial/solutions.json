@@ -111,12 +111,44 @@
   },
   "14-references.texl": {
     "files": {
-      "references/beams/index.texl": "<!--{ bf01 : rich }-->\nBeam formulas\n<!--{ bf02 : formula }-->\n<% moment = (q, L) -> q * L ^ 2 / 8 %>\n"
+      "references/beams/index.texl": "<!--{ bf01 : rich }-->\nBeam formulas\n<!--{ bf02 : formula }-->\n<% moment = (q, L) -> q * L ^ 2 / 8 %>\n",
+      "../beams/index.texl": "<!--{ bf01 : rich }-->\nBeam formulas\n<!--{ bf02 : formula }-->\n<% moment = (q, L) -> q * L ^ 2 / 8 %>\n",
+      "../my-forge/about.txt": "The folder of the releases.\n"
     },
     "replace": [
       [
         "<!--{ lb04 : rich }-->\n\n",
         "<!--{ lb04 : formula }-->\n<% texl.import \"~/references/beams/index.texl\" ~> (lib -> bind \"beams\" lib.data) %>\n"
+      ],
+      [
+        "<!--{ lb11 : rich }-->\n\n",
+        "<!--{ lb11 : formula }-->\n<% texl.import \"you/beams\" ~> (lib -> bind \"released\" lib.data) %>\n"
+      ]
+    ],
+    "run": [
+      [
+        "init",
+        "../beams"
+      ],
+      [
+        "forge",
+        "--package",
+        "../beams",
+        "set",
+        "../my-forge"
+      ],
+      [
+        "release",
+        "you/beams@r1",
+        "--package",
+        "../beams"
+      ],
+      [
+        "refs",
+        "--forge",
+        "../my-forge",
+        "add",
+        "you/beams@r1"
       ]
     ]
   }

@@ -20,7 +20,7 @@ def make_package(folder: Path, files: dict[str, str]) -> Path:
 @pytest.fixture
 def packed(tmp_path):
     source = make_package(tmp_path / "src", {
-        "stilo.toml": '[references]\nunits = "acme/units@1"\n',
+        "stilo.toml": '[references]\n"acme/units" = "1"\n',
         "index.texl": "Hello",
         "notes/a.texl": "A",
     })
@@ -84,26 +84,36 @@ def test_listed_references_are_brought_in_and_left_out_again(packed, units):
 
     def fetch(name, ref):
         asked.append((name, ref.tag))
-        return units if name == "units" else None
+        return units if name == "acme/units" else None
 
     storage, client = opened(packed, fetch)
-    assert asked == [("units", "1")]
-    assert client.get("/_api/files/references/units@1.texlz/index.texl").status_code == 200
+    assert asked == [("acme/units", "1")]
+    assert client.get("/_api/files/references/acme/units@1.texlz/index.texl").status_code == 200
     tag = client.get("/_api/files/index.texl").headers["etag"]
     client.put("/_api/files/index.texl", content=b"x", headers={"If-Match": tag})
     assert not any(name.startswith("references/") for name in entries(packed))
     storage.close()
 
 
+def test_the_references_of_a_reference_are_brought_in_too(packed, units, tmp_path):
+    lib = pack_package(make_package(tmp_path / "lib", {
+        "stilo.toml": '[references]\n"acme/mm" = "2"\n', "index.texl": "lib"}))
+    storage, client = opened(packed, lambda name, ref: {"acme/units": lib, "acme/mm": units}[name])
+    assert client.get("/_api/files/references/acme/mm@2.texlz/index.texl").status_code == 200
+    client.post("/_api/files/new.texl", content=b"n")
+    assert not any(name.startswith("references/") for name in entries(packed))
+    storage.close()
+
+
 def test_a_reference_the_file_holds_is_kept(tmp_path, units):
-    source = make_package(tmp_path / "src", {"stilo.toml": '[references]\nunits = "acme/units@1"\n'})
-    (source / "references").mkdir()
-    (source / "references/units@1.texlz").write_bytes(units)
+    source = make_package(tmp_path / "src", {"stilo.toml": '[references]\n"acme/units" = "1"\n'})
+    (source / "references/acme").mkdir(parents=True)
+    (source / "references/acme/units@1.texlz").write_bytes(units)
     file = tmp_path / "with.texlz"
     file.write_bytes(pack_package(source))
     storage, client = opened(file, lambda name, ref: pytest.fail("not asked"))
     client.post("/_api/files/new.texl", content=b"n")
-    assert "references/units@1.texlz" in entries(file)
+    assert "references/acme/units@1.texlz" in entries(file)
     storage.close()
 
 
@@ -119,8 +129,8 @@ def test_a_file_changed_by_another_program_refuses_the_next_write(packed):
 
 def test_an_installed_reference_opens_read_only(tmp_path, units):
     package = make_package(tmp_path / "p", {"stilo.toml": ""})
-    (package / "references").mkdir()
-    file = package / "references/units@1.texlz"
+    (package / "references/acme").mkdir(parents=True)
+    file = package / "references/acme/units@1.texlz"
     file.write_bytes(units)
     storage, client = opened(file)
     assert storage.read_only_reason.startswith("It is an installed reference")

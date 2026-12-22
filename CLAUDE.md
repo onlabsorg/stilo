@@ -16,16 +16,16 @@ file), locally or on a server the user runs, with no accounts or
 permissions of its own. Since OnLabs D26–D27 (2026-12-18; S31) it does the
 whole work of a package on the user's computer, as git does: it manages
 the package's **references** (`stilo refs`), keeps its **versions** in git
-(`stilo changes`, plain git remotes), **builds** it (`stilo build`:
-`.texlz`, HTML, PDF), **releases** a build to a packages forge and
-**publishes** an HTML build (`stilo release`, `stilo publish`, over a small
-HTTP protocol OnLabs publishes), and opens in a native window (`stilo
-edit`). Papiro, the private OnLabs platform, hosts what needs a server, as
-GitHub does: git repositories, the packages forge, review (threads, in a
-read-only viewer built from Stilo's code) and publishing; accounts,
+(`stilo changes`, plain git remotes), **builds** it (`stilo build`: one
+`.texlz` file), **releases** it to a packages forge, a web server (over a small
+HTTP protocol OnLabs publishes) or a plain folder (`stilo release`, `stilo
+forge`; D30, S48–S51), and opens in a native window (`stilo
+edit`). HTML, PDF and sites are gone for now (S48). Papiro, the private OnLabs platform, hosts what needs a server, as
+GitHub does: git repositories, the packages forge and review (threads, in a
+read-only viewer built from Stilo's code); accounts,
 organisations and permissions are Papiro's.
 The strategy lives one folder up, in the OnLabs.org coordination folder
-(`../VISION.md`, `../CONCEPTS.md`, `../DECISIONS.md`, D18–D19, D26–D28); read it only
+(`../VISION.md`, `../CONCEPTS.md`, `../DECISIONS.md`, D18–D19, D26–D28, D30); read it only
 when a task needs the "why". Stilo's own decisions (design, technology,
 architecture) are in `DECISIONS.md` at the root of this repository.
 
@@ -40,9 +40,8 @@ A monorepo with three parts, kept strictly modular:
   the documents of one folder over HTTP, and the built web app.
 - **CLI** (`src/stilo/cli/`, module `stilo.cli`) — the `stilo` command:
   `init` a package, manage its `refs` (references), keep its versions
-  (`changes`, `clone`, `remote`), `build` it (`texlz`, `html`, `pdf`;
-  `pack` = `build --format texlz`), `release` it to a packages forge and
-  `publish` its site (`login` keeps the credentials), `render` a
+  (`changes`, `clone`, `remote`), `build` it (a `.texlz`), `release` it to
+  a packages forge (`forge` sets which, `login` keeps the credentials), `render` a
   document, `serve` a folder (or a
   `.texlz` to edit), `edit` it in a window of its own, `tutor` (the
   tutorial).
@@ -59,8 +58,8 @@ A monorepo with three parts, kept strictly modular:
 
 Beside them, `texl-lib/` (root) is the **Stilo Texl library**: Texl
 documents, not code, a package itself (`texl-lib/stilo.toml`), that
-`stilo init` lists and installs as a package's reference `stilo`,
-`references/stilo@<version>.texlz` (S24, S32);
+`stilo init` lists and installs as a package's reference `onlabs/stilo`,
+`references/onlabs/stilo@<version>.texlz` (S24, S51);
 shipped in the wheel as `stilo/texl-lib` (hatch
 `force-include`), read in place in a checkout (`TEXL_LIB` in
 `src/stilo/cli/package.py`); `tutorial/` (root, S14) is shipped and read the
@@ -75,12 +74,14 @@ path) and by the CLI's file loader (which returns the real file as the final
 URL), with one shared rule in `src/stilo/server/home.py`. The real path is
 thus the document's identity for Texl (final URLs, Texl 0.8; S11). More
 than 16 `~` segments are refused, a safeguard. **References by name**
-(S32): `stilo.toml`, the package's configuration in TOML and nothing else (S46;
+(S32, S51): `stilo.toml`, the package's configuration in TOML and nothing else (S46;
 `package.texl`, a Texl document, until 0.12), lists the references in its
-table `[references]`, `stilo = "onlabs/stilo@0.12.1"` (import name → reference id,
-`<owner>/<name>@<tag>` on a forge or a release's URL), installed flat in
-`references/` as `<name>@<tag>.texlz` by `stilo refs`; a read path without
-`~` whose first missing segment is a listed name continues in that file,
+table `[references]`, `"onlabs/stilo" = "0.14.0"` (owner and name → tag, or a
+release's URL, whose host is then the owner), installed in
+`references/` as `<owner>/<name>@<tag>.texlz` by `stilo refs`; lists of 0.13
+(`steel = "kci/steel@revA"`, imported as `steel/…`) are still read, never
+rewritten; a read path without
+`~` whose first missing segments are a listed `<owner>/<name>` continues in that file,
 in the package's `references/` or its parent package's (Texl joins the path
 before the host sees it, so existing paths always win), with one shared
 rule in `src/stilo/server/refs.py`, redirected by the server and followed
@@ -90,12 +91,12 @@ a package in one zip file, `*.texlz` (`ARCHIVE_SUFFIX`) with
 `FolderStorage` and by the CLI's loader alike (`src/stilo/server/archive.py`):
 a path through the file names an entry, nested archives too; the tree
 lists it as a folder (`"archive": true`, items `readOnly`); writes
-inside get `403`; `~` inside one is its root. `stilo pack` makes one,
+inside get `403`; `~` inside one is its root. `stilo build` makes one,
 deterministically (`pack_package`, public). **A folder reads as its
 index** (S25): a read of a folder or a packed package (not by a browser
 asking for HTML) is redirected to its `index.texl` (`Storage.read_target`;
 the CLI's loader returns it as the final URL), so `texl.import
-"steel"` (or `"~/references/steel@revA.texlz"`) imports its main document; `?download`
+"kci/steel"` (or `"~/references/kci/steel@revA.texlz"`) imports its main document; `?download`
 fetches a file itself, the zip of a packed package included.
 
 **One package, one Python project.** `pyproject.toml` at the root is the
@@ -204,14 +205,14 @@ Rules:
 for rendering, managed with `uv`. All commands at the root.
 
 ```bash
-uv sync --extra pdf && uv run --extra pdf pytest   # tests/: server/, cli/, texl_lib/, tutorial/, test_layout.py,
+uv sync && uv run pytest              # tests/: server/, cli/, texl_lib/, tutorial/, test_layout.py,
                                       #   test_extension_contract.py
 uv run stilo serve examples           # http://127.0.0.1:8010
 uv run stilo render examples/packages/beam/beam-check.texl
-uv run stilo init path/to/package     # stilo.toml, index.texl, references/stilo@<version>.texlz
-uv run stilo refs --package path/to/package   # list; add <owner>/<name>@<tag> | remove | install
-uv run stilo pack path/to/package     # path/to/stilo.tomlz, deterministic (= stilo build --format texlz)
-uv run --extra pdf stilo build examples/packages/beam --format html|pdf   # beam-html/, beam-pdf/
+uv run stilo init path/to/package     # stilo.toml, index.texl, references/onlabs/stilo@<version>.texlz
+uv run stilo refs --package path/to/package   # list; add <owner>/<name>[@<tag>] | remove | install
+uv run stilo build path/to/package    # path/to/package.texlz, deterministic
+uv run stilo forge --package path/to/package set ../releases   # a folder (or a web address) as its forge
 uv run stilo tutor --dir /tmp/t       # copies tutorial/ there, serves it
 uv run --extra app stilo edit examples/packages/beam   # the native window (S36)
 uv build                              # after npm run build: dist/stilo_cli-*.whl
@@ -291,10 +292,11 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
 - `src/stilo/server/home.py` — the package home rule: `MANIFEST`
   (`stilo.toml`), `home_of`, `expand_home` (left to right, `MAX_HOMES`),
   shared by the server and the CLI.
-- `src/stilo/server/refs.py` — references by name (S32): reference ids
-  (`parse_ref_id`, `RefId`), the list in `stilo.toml` (`read_list`,
+- `src/stilo/server/refs.py` — references by name (S32, S51): reference ids
+  (`parse_ref_id`, `RefId`: `package`, the name imported by, and `file`, where
+  installed), the list in `stilo.toml` (`read_list`,
   `write_list`, `check_list`; read with `tomllib`, written with `tomlkit`,
-  which keeps comments), `file_name` (`<name>@<tag>.texlz`) and the
+  which keeps comments), `file_0_13` (where 0.13 installed one) and the
   rule `resolve_reference`, shared by the server (`expand_references`,
   `read_target`) and the CLI's loader (`find_reference_file`). Imports
   only `home.py` and `archive.py`.
@@ -348,19 +350,23 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   is made; its file loader resolves `~`, top: `$HOME` or `/`, finds
   references by name and reads inside packed packages through
   `ARCHIVES`), `TEXL_LIB`, the library as a reference (`library_id`,
-  `library_file`, `add_library`, `is_bundled`), the text of a new
+  `library_file`, `add_library`, `is_bundled`, `SAME_LIBRARY`: earlier versions
+  with the same functions, to review when the library changes), the text of a new
   `stilo.toml` and `index.texl`.
-- `src/stilo/cli/refs.py` — `stilo refs` (S32): `Package` (list, install
-  flat with own references, `needed`, `prune`), `fetch` (bundled library,
-  a URL, or a forge: `docs/forge-protocol.md`, `--forge`/`$STILO_FORGE`).
-- `src/stilo/cli/forge.py` — `Forge`, the client of a packages forge
-  (`whoami`, `send_release`, `releases`, `publish_site`, `ForgeError`
-  with the status), `forge_url`; credentials through `git credential`
-  (`stored_credentials`, `store_credentials`, `forget_credentials`,
-  `credential_helper`). `publish.py` — `stilo release`, `stilo publish`
-  (`--site` on the forge, `--branch` pushed with a temporary index,
-  `push_to_branch`), `stilo login`. Tested against a fake forge in
-  `tests/cli/test_publish.py`, with git's configuration the test's own.
+- `src/stilo/cli/refs.py` — `stilo refs` (S32, S51): `Package` (`installed`,
+  `install` with own references, `prune`, `reference_files`: what a build leaves
+  out), `Wanted` (a reference and its forge), `fetch` (bundled library, a URL,
+  or a forge; never a `file://` another's package lists).
+- `src/stilo/cli/forge.py` — the packages forge: `Forge`, the client of a web
+  one (`whoami`, `send_release`, `get_release`, `releases`, `ForgeError`
+  with the status; credentials never follow a redirect to another server),
+  `FolderForge`, the same on a folder (S49), `open_forge`, `choose_forge`
+  (`--forge`, `stilo.toml`, `$STILO_FORGE`; S50), `latest_tag`; credentials
+  through `git credential` (`stored_credentials`, `store_credentials`,
+  `forget_credentials`, `credential_helper`). `release.py` — `stilo release`,
+  `stilo forge`, `stilo login`. Tested against a fake forge in
+  `tests/cli/test_release.py`, with git's configuration the test's own, and on
+  a folder and a static web server in `tests/cli/test_folder_forge.py`.
 - `texl-lib/` — the Stilo Texl library, a package (`stilo.toml`): `index.texl` binds `stilo`,
   gathering one document per function (`dataframe.texl`:
   `stilo.dataframe`; `charts.texl`: `stilo.charts.line`, an SVG line
@@ -388,20 +394,8 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
 - `src/stilo/cli/changes.py` — `stilo changes`, `stilo clone`, `stilo
   remote`; `builtin_extensions` in `commands.py` gives `serve` the
   `changes` extension.
-- `src/stilo/cli/builders/` — `stilo build [path] [--format F]` (S34,
-  S38, S47): `Builder` and `BUILDERS` (`texlz`, `html`, `pdf`; a
-  builder adds only options, `stilo build` the path, by default the
-  current package (`current_package`), and `-o`), `plugin_builders`
-  (entry-point group `stilo.builders`); `texlz.py` (also `stilo pack`; installed
-  references left out unless `--with-references`); `cells.py` (cells and
-  their outputs, the rules of the editor's `document.js`); `markdown.py`
-  (markdown-it, equations by `math.js`'s rules typeset as SVG by ziamath,
-  captions); `page.py` (a document as HTML, as each cell type's `viewHtml`
-  shows it, sanitised by nh3, errors marked, `.texl` links to pages);
-  `site.py` (`html`: a page that stands alone, or a site with `_stilo/`);
-  `pdf.py` (WeasyPrint, the extra `stilo-cli[pdf]`, a limited URL
-  fetcher); `assets/` (the pages' `style.css`, the document font, OFL).
-  A change to a cell type's view in the editor follows here.
+- `src/stilo/cli/build.py` — `stilo build [path] [-o FILE]
+  [--with-references]` (S48): a `.texlz`; `current_package`, the default path.
 - `src/stilo/cli/targets.py` — `open_target(path, web)` → `Target`
   (app, document, warnings, `close`): a folder, a `.texlz` to edit
   (`packed_reference`), or a document in its package; `builtin_extensions`.
@@ -412,8 +406,8 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   `tests/desktop/` with a stand-in for pywebview.
 - `src/stilo/cli/web.py` — `WEB_DIST`, `run_server(app, host, port,
   open_url)` (serve, tutor and plugins' commands).
-- `src/stilo/cli/commands.py` — the subcommands (`build`, `changes`, `clone`, `edit`, `init`, `login`, `pack`, `publish`, `refs`, `release`, `remote`, `render`, `serve`, `tutor`) as
-  `Command` entries in `COMMANDS`; `main()` in `src/stilo/cli/__init__.py`
+- `src/stilo/cli/commands.py` — the subcommands (`build`, `changes`, `clone`, `edit`, `forge`, `init`, `login`, `refs`, `release`, `remote`, `render`, `serve`, `tutor`) as
+  `Command` entries in `COMMANDS` (`REMOVED`: what a command that is gone says); `main()` in `src/stilo/cli/__init__.py`
   builds the parser from them and from `plugin_commands()` (the
   entry-point group `stilo.commands`: after Stilo's, sorted by name;
   clashes and broken plugins skipped with a warning) (the `stilo` script,
@@ -589,15 +583,15 @@ the tarball the check packed) and creates the GitHub release. Bump the version i
   the package `packages/steel/` (a steel reference: `index.texl` imports
   `sections.texl`), and the package `packages/beam/`: `beam-check.texl`, a short design
   report that links to and imports `basis-of-design.texl` (design data,
-  imports its reference `steel`, `references/steel@revA.texlz`,
+  imports its reference `onlabs/steel`, `references/onlabs/steel@revA.texlz`,
   `packages/steel/` packed, checked against it in
-  `tests/cli/test_render.py`; repack with `uv run stilo pack
+  `tests/cli/test_render.py`; repack with `uv run stilo build
   examples/packages/steel -o
-  "examples/packages/beam/references/steel@revA.texlz"`) and
-  `analysis.texl` (the checks); its `references/stilo@<tag>.texlz` (the
+  "examples/packages/beam/references/onlabs/steel@revA.texlz"`) and
+  `analysis.texl` (the checks); its `references/onlabs/stilo@<tag>.texlz` (the
   tag its `stilo.toml` lists) is the library packed, checked against
   `texl-lib/` (`tests/texl_lib/test_library.py`; repack with `uv run
-  stilo pack texl-lib -o "examples/packages/beam/references/stilo@<tag>.texlz"`
+  stilo build texl-lib -o "examples/packages/beam/references/onlabs/stilo@<tag>.texlz"`
   when the library changes). Every
   example renders with `stilo render --strict` (`tests/cli/test_render.py`)
   and its cells fit their types (`web/test/examples.test.js`).

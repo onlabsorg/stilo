@@ -18,12 +18,11 @@ from stilo.server import ARCHIVE_SUFFIX
 from stilo.server.files import INDEX
 from stilo.server.refs import RefIdError
 
-from .builders import build, build_arguments, current_package, path_arguments
-from .builders.texlz import texlz, texlz_arguments
+from .build import build, build_arguments
 from .errors import count_returned, find_errors, format_report, numbered_text
-from .package import MANIFEST, REFERENCES, add_library, create_engine, library_file, make_package
+from .package import LIBRARY, MANIFEST, REFERENCES, add_library, create_engine, library_file, make_package
 from .changes import changes, changes_arguments, clone, clone_arguments, remote, remote_arguments
-from .publish import login, login_arguments, publish, publish_arguments, release, release_arguments
+from .release import forge, forge_arguments, login, login_arguments, release, release_arguments
 from .refs import refs, refs_arguments
 from .targets import TargetError, builtin_extensions, open_target  # noqa: F401 (builtin_extensions: tests)
 from .tutor import tutor, tutor_arguments
@@ -157,12 +156,12 @@ def init_arguments(parser):
 
 def init(args) -> int:
     """Makes a folder a Stilo package: writes stilo.toml, listing the
-    Stilo library as the reference `stilo`, and index.texl, the package's
+    Stilo library as a reference, and index.texl, the package's
     main document, with its name as the title; and installs the library in
-    references/ (references/stilo@<version>.texlz), never over an existing
+    references/ (references/onlabs/stilo@<version>.texlz), never over an existing
     file. In a folder that is already a package, it leaves stilo.toml as
-    it is but for listing the library if it lists no `stilo`, and installs
-    the library if it is missing (S24, S32)."""
+    it is but for listing the library if it does not, and installs
+    the library if it is missing (S24, S51)."""
     folder = args.folder.resolve()
     if (folder / MANIFEST).exists():
         return complete_package(args, folder)
@@ -204,42 +203,32 @@ def report_old_library(folder: Path) -> None:
     old = [name for name in ("stilo.texlz", "stilo") if (folder / REFERENCES / name).exists()]
     if old:
         print(f"Stilo: the old {REFERENCES}/{old[0]} is left as it is: change "
-              f"~/{REFERENCES}/{old[0]}/ to stilo/ in the imports, then delete it")
-
-
-def pack_arguments(parser):
-    path_arguments(parser, f"file to write (default: the package folder's name with {ARCHIVE_SUFFIX}, "
-                           "next to it)")
-    texlz_arguments(parser)
-
-
-def pack(args) -> int:
-    """`stilo build --format texlz`."""
-    if args.path is None:
-        args.path = current_package()
-    return texlz(args)
+              f"~/{REFERENCES}/{old[0]}/ to {LIBRARY}/ in the imports, then delete it")
 
 
 COMMANDS = [
-    Command("build", "build a package or a document: --format texlz (default), html, pdf",
-            build_arguments, build),
+    Command("build", "pack a package into one file (.texlz)", build_arguments, build),
     Command("changes", "the changes since the last commit: list, commit, diff, sync, log, resolve, restore",
             changes_arguments, changes),
     Command("clone", "get a working copy of a package kept in a git repository", clone_arguments, clone),
     Command("edit", "open a package, a packed package or a document in Stilo's own window",
             edit_arguments, edit),
+    Command("forge", "show or set the packages forge a package releases to and gets references from",
+            forge_arguments, forge),
     Command("init", "make a folder a Stilo package, with the Stilo library", init_arguments, init),
     Command("login", "keep your credentials for a packages forge (with git's credential helper)",
             login_arguments, login),
-    Command("pack", "pack a package into one file (.texlz): the same as stilo build --format texlz",
-            pack_arguments, pack),
-    Command("publish", "build the folder's web site and publish it: on the forge, or on a git branch",
-            publish_arguments, publish),
     Command("refs", "list, add, remove and install the references of a package", refs_arguments, refs),
     Command("release", "send the package to a packages forge, as a release that never changes",
             release_arguments, release),
-    Command("remote", "show or set the remote a package syncs with", remote_arguments, remote),
+    Command("remote", "show or set the git remote a package syncs with", remote_arguments, remote),
     Command("render", "render a Texl document", render_arguments, render),
     Command("serve", "serve a folder of Texl documents with the web app", serve_arguments, serve),
     Command("tutor", "learn Stilo: open the tutorial in the web app", tutor_arguments, tutor),
 ]
+
+# Commands that are gone, and what to say instead (S48)
+REMOVED = {
+    "pack": "stilo pack is gone: stilo build does the same",
+    "publish": "stilo publish is gone: Stilo makes and publishes no web sites for now",
+}

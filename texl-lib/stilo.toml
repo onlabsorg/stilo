@@ -1,5 +1,5 @@
 # The Stilo library, a package: `stilo init` packs this folder and installs it
-# as a package's reference `stilo`. Its main document is index.texl.
+# as a package's reference `onlabs/stilo`. Its main document is index.texl.
 
 [package]
 name = "stilo"

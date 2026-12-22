@@ -1,4 +1,4 @@
-"""`stilo pack` and `pack_package` (S23): a deterministic `.texlz` of a
+"""`stilo build` and `pack_package` (S23, S48): a deterministic `.texlz` of a
 package folder; and `stilo render` reading inside packed packages."""
 
 import hashlib
@@ -141,10 +141,10 @@ def test_packed_packages_inside_are_stored(package, tmp_path):
     assert info.compress_type == zipfile.ZIP_STORED
 
 
-# -- stilo pack ------------------------------------------------------------------
+# -- stilo build -----------------------------------------------------------------
 
-def test_pack_writes_next_to_the_folder(package, capsys):
-    assert main(["pack", str(package)]) == 0
+def test_build_writes_next_to_the_folder(package, capsys):
+    assert main(["build", str(package)]) == 0
     output = package.parent / "lib.texlz"
     assert output.read_bytes() == pack_package(package)
     out = capsys.readouterr().out
@@ -152,16 +152,34 @@ def test_pack_writes_next_to_the_folder(package, capsys):
     assert hashlib.sha256(output.read_bytes()).hexdigest() in out
 
 
-def test_pack_leaves_out_its_output_inside_the_folder(package):
+def test_build_leaves_out_its_output_inside_the_folder(package):
     output = package / "lib.texlz"
-    assert main(["pack", str(package), "-o", str(output)]) == 0
-    assert main(["pack", str(package), "-o", str(output)]) == 0  # once more, over it
+    assert main(["build", str(package), "-o", str(output)]) == 0
+    assert main(["build", str(package), "-o", str(output)]) == 0  # once more, over it
     assert "lib.texlz" not in names(output.read_bytes())
 
 
-def test_pack_refuses_a_folder_that_is_not_a_package(tmp_path, capsys):
-    assert main(["pack", str(tmp_path)]) == 1
+def test_build_refuses_a_folder_that_is_not_a_package(tmp_path, capsys):
+    assert main(["build", str(tmp_path)]) == 1
     assert "not a package" in capsys.readouterr().err
+
+
+def test_build_without_a_path_packs_the_current_package(package, monkeypatch):
+    monkeypatch.chdir(package / "docs")
+    assert main(["build"]) == 0
+    assert (package.parent / "lib.texlz").read_bytes() == pack_package(package)
+
+
+def test_what_is_gone_says_what_to_use(package, capsys):
+    assert main(["pack", str(package)]) == 2
+    assert "stilo build does the same" in capsys.readouterr().err
+    assert main(["publish", "--site", "a/b"]) == 2
+    assert "no web sites for now" in capsys.readouterr().err
+    assert main(["build", str(package), "--format", "texlz"]) == 2
+    assert "with no option" in capsys.readouterr().err
+    assert main(["build", str(package), "--format", "pdf"]) == 2
+    assert "no pdf for now" in capsys.readouterr().err
+    assert not (package.parent / "lib.texlz").exists()
 
 
 # -- stilo render through packed packages ----------------------------------------

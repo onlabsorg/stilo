@@ -10,10 +10,10 @@ in a package's `references/` (S23). A file changed by another program
 since it was opened refuses the next write (`409`): reopen it.
 
 The references the package lists but the file does not hold (left out by
-`stilo build --format texlz`) are brought into the temporary folder, so that its
+`stilo build`) are brought into the temporary folder, so that its
 documents render, by a function the caller gives (`fetch_reference`: the
-CLI finds them next to the file, or gives the library it bundles); they
-are left out again when the file is packed.
+CLI finds them next to the file, or gives the library it bundles), and so
+are their own references; they are left out again when the file is packed.
 """
 
 from __future__ import annotations
@@ -29,14 +29,16 @@ from typing import Callable
 
 from .archive import ARCHIVE_SUFFIX, Archive, ArchiveError, pack_package
 from .home import MANIFEST
-from .refs import REFERENCES, RefId, file_name, read_list
+from .refs import REFERENCES, RefId, read_list
 from .storage import Conflict, FolderStorage, Forbidden, StorageWrapper
 
 FetchReference = Callable[[str, RefId], "bytes | None"]
 
 
 def _read_only_reason(file: Path) -> str | None:
-    if file.parent.name == REFERENCES and (file.parent.parent / MANIFEST).is_file():
+    # references/<owner>/<name>@<tag>.texlz, or a file right in references/
+    if any(folder.name == REFERENCES and (folder.parent / MANIFEST).is_file()
+           for folder in (file.parent, file.parent.parent)):
         return "It is an installed reference: a release, which stays as it is"
     if not os.access(file, os.W_OK) or not os.access(file.parent, os.W_OK):
         return f"The file {file.name} cannot be written"
@@ -68,7 +70,7 @@ class PackedStorage(StorageWrapper):
         # The references listed but neither held nor brought in, by name
         self.missing = [name for name, ref in read_list(
             (folder / MANIFEST).read_text(encoding="utf-8", errors="replace")).items()
-            if not (folder / REFERENCES / file_name(name, ref.tag)).exists()]
+            if not (folder / REFERENCES / ref.file).exists()]
         self.read_only_reason = read_only
         self._lock = threading.RLock()
         self._stamp = self._file_stamp()
@@ -97,21 +99,31 @@ class PackedStorage(StorageWrapper):
 
     @staticmethod
     def _add_references(folder: Path, fetch_reference: FetchReference | None) -> list[Path]:
-        """The listed references the package does not hold, brought in."""
+        """The listed references the package does not hold, brought in, and
+        the references these list."""
         if fetch_reference is None:
             return []
         added = []
-        refs = read_list((folder / MANIFEST).read_text(encoding="utf-8", errors="replace"))
-        for name, ref in refs.items():
-            target = folder / REFERENCES / file_name(name, ref.tag)
-            if target.exists():
+        pending = list(read_list((folder / MANIFEST).read_text(encoding="utf-8", errors="replace")).items())
+        asked = set()
+        while pending:
+            name, ref = pending.pop(0)
+            target = folder / REFERENCES / ref.file
+            if ref.file in asked:
                 continue
-            data = fetch_reference(name, ref)
-            if data is None:
+            asked.add(ref.file)
+            if not target.exists():
+                data = fetch_reference(name, ref)
+                if data is None:
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+                added.append(target)
+            try:
+                text = Archive(target.read_bytes(), ref.file).read(MANIFEST).decode("utf-8", "replace")
+            except (OSError, ArchiveError):
                 continue
-            target.parent.mkdir(exist_ok=True)
-            target.write_bytes(data)
-            added.append(target)
+            pending.extend(read_list(text).items())
         return added
 
     def close(self) -> None:

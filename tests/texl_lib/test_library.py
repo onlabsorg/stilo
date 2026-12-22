@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from stilo.cli.package import TEXL_LIB, create_engine, library_archive
-from stilo.server.refs import file_name, read_list
+from stilo.server.refs import read_list
 
 CASES = [
     (path.name.removesuffix("-cases.json"), data["import"], case)
@@ -46,14 +46,13 @@ def test_the_library_binds_only_stilo():
 
 def test_the_example_package_has_the_current_library():
     """examples/packages/beam holds the library packed, as `stilo init`
-    writes it (S24), as the file of the tag its stilo.toml lists (S32).
+    writes it (S24), as the file of the tag its stilo.toml lists (S51).
     When the library changes, pack it again:
-    `uv run stilo pack texl-lib -o "examples/packages/beam/references/stilo@<tag>.texlz"`.
+    `uv run stilo build texl-lib -o "examples/packages/beam/references/onlabs/stilo@<tag>.texlz"`.
     The entries are compared, not the bytes, which another zlib build could
     compress differently."""
     beam = Path(__file__).resolve().parents[2] / "examples" / "packages" / "beam"
-    tag = read_list((beam / "stilo.toml").read_text())["stilo"].tag
-    packed = beam / "references" / file_name("stilo", tag)
+    packed = beam / "references" / read_list((beam / "stilo.toml").read_text())["onlabs/stilo"].file
     with zipfile.ZipFile(packed) as archive:
         entries = {info.filename: archive.read(info) for info in archive.infolist()}
     with zipfile.ZipFile(io.BytesIO(library_archive())) as archive:

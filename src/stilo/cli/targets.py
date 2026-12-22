@@ -9,13 +9,14 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import quote
 
-from stilo.server import ARCHIVE_SUFFIX, DOCUMENT_SUFFIX, PackedStorage, create_app
+from stilo.server import ARCHIVE_SUFFIX, DOCUMENT_SUFFIX, ArchiveError, PackedStorage, create_app
+from stilo.server.archive import Archive
 from stilo.server.home import MANIFEST, home_of
-from stilo.server.refs import file_name
 from stilo.vcs import VersionError, changes_extension
 
+from .forge import FORGE_ENV, ForgeError, check_address, is_web, read_forge
 from .package import REFERENCES, is_bundled, library_archive, top_of
-from .refs import FORGE_ENV, RefsError
+from .refs import Package, RefsError, Wanted
 from .refs import fetch as fetch_release
 
 
@@ -70,27 +71,48 @@ def open_target(path: Path, web: Path) -> Target:
         return target
     if not path.is_dir():
         raise TargetError(f"{path}: not a folder, a document or a packed package ({ARCHIVE_SUFFIX})")
-    return Target(path, create_app(path, web, extensions=builtin_extensions(path)), "folder")
+    return Target(path, create_app(path, web, extensions=builtin_extensions(path)), "folder",
+                  warnings=not_installed(path))
+
+
+def not_installed(folder: Path) -> list[str]:
+    """A warning, if the package in `folder` lists references that are not
+    installed."""
+    try:
+        package = Package(folder)
+        names = [name for name, ref in package.listed().items() if not (package.folder / ref.file).is_file()]
+    except (OSError, UnicodeDecodeError):  # no package
+        return []
+    return [f"references not installed, their imports fail: {', '.join(names)} (stilo refs install)"] \
+        if names else []
 
 
 def packed_reference(file: Path):
     """How a packed package being edited gets the references it lists but
     does not hold: the library this Stilo bundles, the installed file in a
     `references/` folder at or above the file's folder, or its release (a
-    URL, or on the forge `$STILO_FORGE`)."""
+    web address, or on the forge: the file's own, if that is a web address,
+    else `$STILO_FORGE`). A folder or a `file://` in it is not opened: the
+    file may come from someone else."""
+    def forge():
+        try:
+            named = check_address(read_forge(Archive(file.read_bytes()).read(MANIFEST).decode("utf-8", "replace")) or "")
+        except (OSError, ArchiveError, ForgeError):
+            named = ""
+        return named if is_web(named) else os.environ.get(FORGE_ENV)
+
     def fetch(name, ref):
         if is_bundled(ref):
             return library_archive()
-        installed = file_name(name, ref.tag)
         top = top_of(file.parent)
         for folder in (file.parent, *file.parent.parents):
-            candidate = folder / REFERENCES / installed
+            candidate = folder / REFERENCES / ref.file
             if candidate.is_file():
                 return candidate.read_bytes()
             if folder == top:
                 break
         try:  # its release, as stilo refs install fetches it
-            return fetch_release(ref, os.environ.get(FORGE_ENV))
+            return fetch_release(Wanted(ref, forge(), own=False))
         except RefsError:
             return None
     return fetch

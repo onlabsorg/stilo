@@ -1,4 +1,4 @@
-"""`stilo release`, `stilo publish`, `stilo login` (S37, S40), against a
+"""`stilo release` and `stilo login` (S37, S40), against a
 small fake packages forge (docs/forge-protocol.md). git's configuration,
 home and credentials are the test's own: the user's are never read."""
 
@@ -23,10 +23,9 @@ USERS = {"ada": "secret-token"}
 
 
 class FakeForge(BaseHTTPRequestHandler):
-    """The forge protocol, in memory: releases, sites, whoami."""
+    """The forge protocol, in memory: releases, whoami."""
 
     releases: dict = {}
-    sites: dict = {}
 
     def log_message(self, *args):
         pass
@@ -58,7 +57,7 @@ class FakeForge(BaseHTTPRequestHandler):
             return self._answer(200, raw=release) if release else self._answer(404, {"error": "no such release"})
         if len(parts) == 4 and parts[0] == "packages" and parts[3] == "releases":
             found = [{"tag": key[2], "sha256": hashlib.sha256(data).hexdigest(), "date": "2026-12-18T00:00:00Z"}
-                     for key, data in self.releases.items() if list(key[:2]) == parts[1:3]]
+                     for key, data in reversed(self.releases.items()) if list(key[:2]) == parts[1:3]]
             return self._answer(200, {"releases": found}) if found else self._answer(404, {"error": "none"})
         self._answer(404, {"error": "unknown"})
 
@@ -76,15 +75,12 @@ class FakeForge(BaseHTTPRequestHandler):
             self.releases[key] = body
             return self._answer(201, {"id": f"{key[0]}/{key[1]}@{key[2]}",
                                       "sha256": hashlib.sha256(body).hexdigest()})
-        if len(parts) == 3 and parts[0] == "sites":
-            self.sites[tuple(parts[1:])] = body
-            return self._answer(200, {"url": f"https://sites.example/{parts[1]}/{parts[2]}/"})
         self._answer(404, {"error": "unknown"})
 
 
 @pytest.fixture
 def forge(monkeypatch):
-    FakeForge.releases, FakeForge.sites = {}, {}
+    FakeForge.releases = {}
     server = ThreadingHTTPServer(("127.0.0.1", 0), FakeForge)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_address[1]}"
@@ -156,7 +152,7 @@ def test_a_release_is_sent_without_its_references(home, forge, package, monkeypa
     assert f"sha256 {hashlib.sha256(sent).hexdigest()}" in out
     names = zipfile.ZipFile(io.BytesIO(sent)).namelist()
     assert names == ["index.texl", "stilo.toml"]
-    assert sent == pack_package(package, exclude=list((package / "references").iterdir()))
+    assert sent == pack_package(package, exclude=list((package / "references").rglob("*")))
 
 
 def test_a_release_never_changes(home, forge, package, monkeypatch, capsys):
@@ -176,7 +172,7 @@ def test_a_released_package_is_found_by_stilo_refs(home, forge, package, monkeyp
     assert main(["release", "kci/steel@revA", "--package", str(package)]) == 0
     assert main(["init", str(home / "beam")]) == 0
     assert main(["refs", "--package", str(home / "beam"), "add", "kci/steel@revA"]) == 0
-    assert (home / "beam/references/steel@revA.texlz").read_bytes() == FakeForge.releases[("kci", "steel", "revA")]
+    assert (home / "beam/references/kci/steel@revA.texlz").read_bytes() == FakeForge.releases[("kci", "steel", "revA")]
 
 
 def test_in_git_the_package_must_be_committed_and_the_commit_is_tagged(home, forge, package, monkeypatch, capsys):
@@ -199,35 +195,27 @@ def test_ids_that_are_not_releases_are_refused(home, forge, package, capsys):
     assert "not a package" in capsys.readouterr().err
 
 
-# -- publish ---------------------------------------------------------------------
-
-def test_a_site_is_published_on_the_forge(home, forge, package, monkeypatch, capsys):
+def test_without_a_tag_the_latest_release_is_added(home, forge, package, monkeypatch):
     login(monkeypatch, forge)
-    assert main(["publish", str(package), "--site", "kci/steel"]) == 0
-    assert "published 1 page at https://sites.example/kci/steel/" in capsys.readouterr().out
-    names = zipfile.ZipFile(io.BytesIO(FakeForge.sites[("kci", "steel")])).namelist()
-    assert "index.html" in names and "_stilo/style.css" in names
+    for tag in ("revB", "revA"):  # by date, not by name
+        (package / "index.texl").write_text(tag)
+        assert main(["release", f"kci/steel@{tag}", "--package", str(package)]) == 0
+    assert main(["init", str(home / "beam")]) == 0
+    assert main(["refs", "--package", str(home / "beam"), "add", "kci/steel"]) == 0
+    assert '"kci/steel" = "revA"' in (home / "beam/stilo.toml").read_text()
 
 
-def test_a_site_is_pushed_to_a_branch_of_the_remote(home, package, capsys, tmp_path):
-    remote = tmp_path / "remote.git"
-    git(tmp_path, "init", "-q", "--bare", str(remote))
-    git(package, "init", "-q")
-    git(package, "add", "-A")
-    git(package, "commit", "-qm", "First")
-    git(package, "remote", "add", "origin", str(remote))
-    status = git(package, "status", "--porcelain")
-    assert main(["publish", str(package), "--branch", "pages"]) == 0
-    files = git(remote, "ls-tree", "-r", "--name-only", "pages").split()
-    assert "index.html" in files and "stilo.toml" not in files
-    assert git(package, "status", "--porcelain") == status  # the working copy is untouched
-    first = git(remote, "rev-parse", "pages")
-    assert main(["publish", str(package), "--branch", "pages"]) == 0
-    assert git(remote, "rev-parse", "pages^") == first  # on top of what the branch had
-
-
-def test_publish_strictly_publishes_nothing_with_errors(home, forge, package, monkeypatch, capsys):
+def test_references_of_references_are_left_out_too(home, forge, package, monkeypatch, put_release, static_server,
+                                                   tmp_path):
+    put_release(tmp_path / "f", "a/mm@1", {"stilo.toml": "", "index.texl": "mm"})
+    put_release(tmp_path / "f", "a/units@1", {"stilo.toml": '[references]\n"a/mm" = "1"\n', "index.texl": "u"})
+    url = static_server(tmp_path / "f")
+    assert main(["refs", "--package", str(package), "--forge", url, "add", "a/units@1"]) == 0
+    assert (package / "references/a/mm@1.texlz").is_file()
     login(monkeypatch, forge)
-    (package / "bad.texl").write_text('<% 1 + "a" %>')
-    assert main(["publish", str(package), "--site", "kci/steel", "--strict"]) == 1
-    assert FakeForge.sites == {}
+    assert main(["release", "kci/steel@revA", "--package", str(package)]) == 0
+    names = zipfile.ZipFile(io.BytesIO(FakeForge.releases[("kci", "steel", "revA")])).namelist()
+    assert names == ["index.texl", "stilo.toml"]
+    assert main(["build", str(package), "-o", str(tmp_path / "all.texlz"), "--with-references"]) == 0
+    assert {"references/a/mm@1.texlz", "references/a/units@1.texlz"} <= set(
+        zipfile.ZipFile(tmp_path / "all.texlz").namelist())

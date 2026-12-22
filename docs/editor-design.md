@@ -486,7 +486,8 @@ this section keeps the outline.
   value. A source of another shape (edited by hand: comments inside the
   tag, other members) is edited as text. **The import:** when a data
   table is first written with content and no cell mentions
-  `stilo/index.texl` (the library, a reference found by its name; S32), the
+  `stilo/index.texl` (the end of the library's import, `onlabs/stilo/index.texl`,
+  and all of it in documents of Stilo 0.13; S51), the
   editor adds a hidden formula cell with the
   import at the top (S12, S13).
 - Forms (first version, 2026-11-10): a cell whose source makes a namespace

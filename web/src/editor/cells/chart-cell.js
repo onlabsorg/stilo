@@ -1,6 +1,6 @@
 import { html } from "lit";
 import { FormCell } from "./form-cell.js";
-import { STILO_IMPORT, STILO_LIBRARY } from "./data-cell.js";
+import { LIBRARY_MENTION, STILO_IMPORT } from "./data-cell.js";
 
 /**
  * A chart: one formula, `<% stilo.charts.line {x: ..., y: ..., x_label:
@@ -32,7 +32,7 @@ export class ChartCell extends FormCell {
 
     static needs = "a chart";
 
-    static requires = { url: STILO_LIBRARY, source: STILO_IMPORT };
+    static requires = { url: LIBRARY_MENTION, source: STILO_IMPORT };
 
     static kindLabel = "Chart type";
 

@@ -6,7 +6,7 @@ name = "Beam check"
 stilo_version = "0.2.0"
 
 # The packages this one uses, installed in references/ by `stilo refs`. A
-# document imports one by its name, as in "stilo/index.texl".
+# document imports one by its owner and name, as in "onlabs/stilo/index.texl".
 [references]
-stilo = "onlabs/stilo@0.12.1"
-steel = "onlabs/steel@revA"
+"onlabs/stilo" = "0.14.0"
+"onlabs/steel" = "revA"

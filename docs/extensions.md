@@ -230,14 +230,6 @@ A command renders with `create_engine()` as `stilo render` does, and
 serves a folder with its server extensions with
 `run_server(create_app(folder, WEB_DIST, extensions=[...]), host, port)`.
 
-**Builders** (S34) are `Builder`s (`name`, `help`, `add_arguments`,
-`run`, as a `Command`) in the entry-point group `stilo.builders`:
-`stilo build [path] --format <name>` runs them, after Stilo's own
-`texlz`, `html` and `pdf` (`BUILDERS`), with the same rules for broken
-or clashing ones. A builder's `add_arguments` adds options only; `run`
-gets them with `args.path` and `args.output`, which `stilo build`
-gives ([The CLI](cli.md#build-pack)).
-
 Until phase 6, `stilo serve` has no server extensions: a package that
 has one offers its own command to serve (`stilo history serve`), and
 its web part comes in a front end built with `startStilo({extensions})`

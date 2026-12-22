@@ -7,20 +7,18 @@ their own, with the public API alone.
   a CLI command `history` that lists them.
 - **Export to PDF** (7): an endpoint that turns the HTML the web app sends
   into a file to download, and a CLI command `pdf` that renders a document
-  and does the same; it also adds a builder, `stilo build --format plain` (S34, S47),
-  the rendered text of a document.
+  and does the same.
 
 Everything Stilo-specific in this file comes from `stilo.server.__all__` and
 `stilo.cli.__all__`, which `test_uses_the_public_api_alone` checks from the
 file's own source. The one exception is test plumbing: `stilo.cli`'s
-`entry_points`, and `importlib.metadata.entry_points` for builders, are
+`entry_points` is
 replaced to stand for the two packages being installed.
 A change that breaks one of these hooks breaks this test.
 """
 
 import ast
 import asyncio
-import importlib.metadata
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -31,7 +29,7 @@ from fastapi.testclient import TestClient
 
 import stilo.cli
 import stilo.server
-from stilo.cli import Builder, Command, create_engine, main
+from stilo.cli import Command, create_engine, main
 from stilo.server import (NotFound, ServerExtension, Storage, StorageWrapper, create_app, etag,
                           get_storage, is_document)
 
@@ -157,20 +155,6 @@ def pdf_run(args) -> int:
 pdf_command = Command("pdf", "export a Texl document to PDF", pdf_arguments, pdf_run)
 
 
-def plain_arguments(parser):
-    parser.add_argument("--upper", action="store_true", help="in capitals")
-
-
-def plain_run(args) -> int:
-    doc = asyncio.run(create_engine().load(args.path.resolve().as_uri()))
-    text = doc.text.upper() if args.upper else doc.text
-    (args.output or args.path.with_suffix(".txt")).write_text(text)
-    return 0
-
-
-plain_builder = Builder("plain", "a document's rendered text", plain_arguments, plain_run)
-
-
 # -- The tests -----------------------------------------------------------------
 
 DOC = "<!--{ bek4 : markdown }-->\n# Beam\n\nSpan: <% 2 * 3 %> m\n"
@@ -197,9 +181,6 @@ def installed(monkeypatch):
               SimpleNamespace(name="pdf", dist=SimpleNamespace(name="stilo-pdf"),
                               load=lambda: pdf_command)]
     monkeypatch.setattr(stilo.cli, "entry_points", lambda group: points)
-    builders = [SimpleNamespace(name="plain", dist=SimpleNamespace(name="stilo-pdf"), load=lambda: plain_builder)]
-    monkeypatch.setattr(importlib.metadata, "entry_points",
-                        lambda group: builders if group == "stilo.builders" else [])
 
 
 def test_info_lists_both_extensions(client):
@@ -244,11 +225,6 @@ def test_cli_commands_of_both_packages(installed, client, root, capsys):
     client.put("/_api/files/beam.texl", content=DOC.encode(), headers={"If-Match": tag})
     assert main(["history", str(root), "beam.texl"]) == 0
     assert capsys.readouterr().out == f"1 {etag(DOC.encode())}\n"
-
-    assert main(["build", str(root / "beam.texl"), "--format", "plain"]) == 0
-    assert (root / "beam.txt").read_text() == "<!--{ bek4 : markdown }-->\n# Beam\n\nSpan: 6 m\n"
-    assert main(["build", str(root / "beam.texl"), "-f", "plain", "--upper"]) == 0
-    assert (root / "beam.txt").read_text().endswith("SPAN: 6 M\n")
 
     assert main(["pdf", str(root / "beam.texl")]) == 0
     assert (root / "beam.pdf").read_bytes().startswith(b"%PDF-1.7\n")

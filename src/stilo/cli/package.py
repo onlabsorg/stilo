@@ -20,12 +20,11 @@ from pytexl.loaders import file_path, load_file
 from stilo.server.archive import ArchiveError, Archives, pack_package
 from stilo.server.files import INDEX
 from stilo.server.home import MANIFEST, expand_home, has_home
-from stilo.server.refs import (REFERENCES, RefId, file_name, parse_ref_id, read_list, resolve_reference,
-                               write_list)
+from stilo.server.refs import REFERENCES, RefId, parse_ref_id, read_list, resolve_reference, write_list
 
 # The Texl library Stilo bundles, a package installed as a reference of
-# every package by `stilo init`, `references/stilo@<version>.texlz` (S24,
-# S32). Its source is `texl-lib/` at the root of the checkout; the wheel
+# every package by `stilo init`, `references/onlabs/stilo@<version>.texlz`
+# (S24, S51). Its source is `texl-lib/` at the root of the checkout; the wheel
 # ships it as `stilo/texl-lib` (pyproject.toml), and it is packed when a
 # package is made.
 STILO_DIR = Path(__file__).resolve().parents[1]
@@ -34,6 +33,11 @@ TEXL_LIB = _INSTALLED_LIB if _INSTALLED_LIB.is_dir() else STILO_DIR.parents[1] /
 
 LIBRARY_NAME = "stilo"
 LIBRARY_OWNER = "onlabs"
+LIBRARY = f"{LIBRARY_OWNER}/{LIBRARY_NAME}"
+# The library's earlier versions this Stilo gives too: those whose functions
+# are the same. When the library changes, keep here only what still holds,
+# and ship the older one if packages list it (S51).
+SAME_LIBRARY = {"0.13.0"}
 
 # The packed packages the loader opened, kept until their file changes
 ARCHIVES = Archives()
@@ -54,14 +58,14 @@ def library_id() -> RefId:
 
 
 def library_file() -> str:
-    """Where `stilo init` installs the library: `references/stilo@<version>.texlz`."""
-    return f"{REFERENCES}/{file_name(LIBRARY_NAME, library_id().tag)}"
+    """Where `stilo init` installs the library: `references/onlabs/stilo@<version>.texlz`."""
+    return f"{REFERENCES}/{library_id().file}"
 
 
 def make_package(folder: Path, name: str) -> bool:
     """Makes `folder` a package: creates it if missing, writes `stilo.toml`
     (never over an existing one: `FileExistsError`), listing the Stilo
-    library as its reference `stilo`, writes its main document,
+    library as its reference, writes its main document,
     `index.texl`, if there is none, and installs the library in
     `references/`. Returns whether the library's file was already there,
     which is then left as it is."""
@@ -78,30 +82,31 @@ def make_package(folder: Path, name: str) -> bool:
 
 def add_library(folder: Path) -> bool:
     """Makes sure the package in `folder` has the Stilo library: lists it
-    in `stilo.toml` as `stilo` if it lists no `stilo`, and writes the
-    bundled library into `references/` if the listed one is this Stilo's
-    and its file is missing. Returns whether it changed anything. Raises
-    `RefIdError` if `stilo.toml` cannot be read."""
+    in `stilo.toml` if it is not listed, and writes the bundled library into
+    `references/` if the listed one is Stilo's own and its file is missing.
+    Returns whether it changed anything. Raises `RefIdError` if `stilo.toml`
+    cannot be read."""
     path = folder / MANIFEST
     text = path.read_text(encoding="utf-8")
     refs = read_list(text)
     changed = False
-    if LIBRARY_NAME not in refs:
-        refs[LIBRARY_NAME] = library_id()
+    ref = next((ref for ref in refs.values() if ref.package == LIBRARY), None)
+    if ref is None:
+        ref = refs[LIBRARY] = library_id()
         path.write_text(write_list(text, refs), encoding="utf-8")
         changed = True
-    ref = refs[LIBRARY_NAME]
-    target = folder / REFERENCES / file_name(LIBRARY_NAME, ref.tag)
+    target = folder / REFERENCES / ref.file
     if is_bundled(ref) and not target.exists():
-        target.parent.mkdir(exist_ok=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(library_archive())
         changed = True
     return changed
 
 
 def is_bundled(ref: RefId) -> bool:
-    """Whether `ref` is the library this Stilo bundles."""
-    return ref.owner == LIBRARY_OWNER and ref.name == LIBRARY_NAME and ref.tag == stilo_version()
+    """Whether `ref` is the library this Stilo bundles, or an earlier
+    version with the same functions."""
+    return ref.owner is not None and ref.package == LIBRARY and ref.tag in {stilo_version(), *SAME_LIBRARY}
 
 
 def stilo_version() -> str:
@@ -188,9 +193,9 @@ name = {_toml(name)}
 stilo_version = {_toml(stilo_version())}
 
 # The packages this one uses, installed in references/ by `stilo refs`. A
-# document imports one by its name, as in "stilo/index.texl".
+# document imports one by its owner and name, as in "onlabs/stilo/index.texl".
 [references]
-{LIBRARY_NAME} = {_toml(str(library_id()))}
+"{LIBRARY}" = {_toml(stilo_version())}
 """
 
 

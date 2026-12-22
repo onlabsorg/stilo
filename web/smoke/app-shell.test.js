@@ -420,7 +420,7 @@ test("reads a packed package as `stilo render` does, and opens it read-only", as
             "packed/stilo.toml": '[package]\nname = "packed"\n',
             "packed/report.texl": '<% texl.import "~/references/demo.texlz/index.texl" ~> (l -> bind "l" l.text) %>Report: <% l %>',
         });
-        await stilo(["pack", source, "-o", join(folder, "packed/references/demo.texlz")]);
+        await stilo(["build", source, "-o", join(folder, "packed/references/demo.texlz")]);
     } finally {
         await rm(source, { recursive: true, force: true });
     }

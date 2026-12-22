@@ -197,11 +197,11 @@ describe("data cell in the editor", () => {
     const FETCH = window.fetch;
     afterEach(() => (window.fetch = FETCH));
 
-    /** Serves the Stilo library from texl-lib/ where a package would have it, under stilo/, as a reference found by its name would be. */
+    /** Serves the Stilo library from texl-lib/ where a package would have it, under onlabs/stilo/, as a reference found by its name would be. */
     async function serveLibrary() {
         const files = {};
         for (const name of ["index.texl", "dataframe.texl", "charts.texl"])
-            files[`/stilo/${name}`] = await (await FETCH(`/texl-lib/${name}`)).text();
+            files[`/onlabs/stilo/${name}`] = await (await FETCH(`/texl-lib/${name}`)).text();
         window.fetch = async (url, ...rest) => {
             const name = Object.keys(files).find((file) => String(url.url ?? url).endsWith(file));
             return name ? new Response(files[name]) : FETCH(url, ...rest);
@@ -251,6 +251,14 @@ describe("data cell in the editor", () => {
         for (let i = 0; i < 3; i++) await editor.runCommand("undo");
         expect(editor.value).to.not.contain("stilo.dataframe");
         expect(editor.value).to.not.contain(STILO_IMPORT);
+    });
+
+    it("adds no import to a document that imports the library as Stilo 0.13 did", async () => {
+        const old = STILO_IMPORT.replace("onlabs/stilo/", "stilo/");
+        const editor = await editorWith(`<!--{ imp1 : formula }-->\n${old}\n<!--{ tex1 : text }-->\nx`);
+        const [cells, added] = editor._withImports([...editor._cells, { type: "data", texl: SOURCE }]);
+        expect(added).to.equal(0);
+        expect(cells.length).to.equal(3);
     });
 
     it("shows the table that stilo.dataframe renders", async () => {

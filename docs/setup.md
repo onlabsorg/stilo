@@ -17,7 +17,6 @@ sync` installs it editable, so changes are seen at once.
 
 ```sh
 uv sync && uv run pytest     # all Python tests: tests/
-uv run --extra pdf pytest    # with WeasyPrint, so `stilo build --format pdf` is tested too
 ```
 
 ## Web: the app and the editor
@@ -125,7 +124,7 @@ tarball there; `--keep` keeps the consumer project.
 | Part    | Tests                        | Run with                 |
 |---------|------------------------------|--------------------------|
 | Server  | `tests/server/test_api.py`: every interaction of the protocol, path validation, errors; `test_home.py`: the package home `~` | `uv run pytest` |
-| CLI     | `tests/cli/`: `test_render.py` (`stilo render`, every example renders), `test_errors.py` (the error report), `test_package.py` (`stilo init`, `~`), `test_tutor.py` (`stilo tutor`), `test_web.py` (stopping with Ctrl+C), `test_build.py` (`stilo build`: cells, Markdown and equations, sanitising, sites, `.texlz`, PDF if WeasyPrint is installed) | `uv run pytest` |
+| CLI     | `tests/cli/`: `test_render.py` (`stilo render`, every example renders), `test_errors.py` (the error report), `test_package.py` (`stilo init`, `~`), `test_tutor.py` (`stilo tutor`), `test_web.py` (stopping with Ctrl+C), `test_pack.py` (`stilo build`), `test_refs_command.py`, `test_folder_forge.py` and `test_release.py` (references, forges, releases) | `uv run pytest` |
 | Layout  | `tests/test_layout.py`: the server does not import the rest of the package | `uv run pytest` |
 | Stilo library | `tests/texl_lib/`: the cases in `<function>-cases.json`, run on pytexl; `web/test/texl-lib.test.js` runs the same cases in the browser | `uv run pytest`, `npm test` in `web/` |
 | Tutorial | `tests/tutorial/`: every lesson renders, `solutions.json` turns every check to ✓ Done; `web/test/tutorial.test.js`: every cell fits its type | `uv run pytest`, `npm test` in `web/` |

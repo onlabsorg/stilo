@@ -6,7 +6,11 @@ import { isBlank } from "../document.js";
 import { expressionError } from "../expression.js";
 
 /** The import path of the Stilo library, in a package (docs/packages.md). */
-export const STILO_LIBRARY = "stilo/index.texl";
+export const STILO_LIBRARY = "onlabs/stilo/index.texl";
+
+/** What the import of the library holds, also in documents of Stilo 0.13,
+ * which import it as `stilo/index.texl`. */
+export const LIBRARY_MENTION = "stilo/index.texl";
 
 /** The tag that imports the Stilo library and binds it as `stilo`. */
 export const STILO_IMPORT = `<% texl.import "${STILO_LIBRARY}" ~> (lib -> bind "stilo" lib.data.stilo) %>`;
@@ -229,7 +233,7 @@ export class DataCell extends GridCell {
 
     static needs = "a data table";
 
-    static requires = { url: STILO_LIBRARY, source: STILO_IMPORT };
+    static requires = { url: LIBRARY_MENTION, source: STILO_IMPORT };
 
     static accepts(source) {
         return isBlank(source) || parseData(source) !== null;

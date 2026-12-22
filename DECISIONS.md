@@ -1196,3 +1196,87 @@ users migrate once.
 *Reason:* the founder's choice (2026-12-21): what is built comes first,
 and the common case, packing the package one is working in, needs no
 argument from anywhere inside it.
+
+## S48 — 2026-12-22 — `stilo build` makes a `.texlz` only; no sites, HTML or PDF
+
+Applies OnLabs D30. Supersedes S38 and S47, S34 on formats and builders, and
+S37 and S40 on `stilo publish` and sites.
+- `stilo build [path] [-o FILE] [--with-references]` packs a package. Gone:
+  `--format`, the HTML and PDF builders with their dependencies (`nh3`,
+  `markdown-it-py`, `ziamath`, the extra `pdf`), `stilo publish`, the forge
+  protocol's sites, `stilo pack` (the same as `stilo build`), and the builders of
+  other packages (`Builder`, `BUILDERS`, `stilo.builders`).
+- A command or option that is gone says what to use, or that it is gone for now
+  (`REMOVED`), and does nothing. The code stays in git history.
+- A build and a release leave out every installed reference, a reference's own
+  included; before, those were packed.
+- The credentials for a forge go only to its scheme, host and port, also after a
+  redirect; `urllib` alone sends them on.
+
+*Reason:* D30: fewer things to build and explain. A group for plugins that make
+a format has no use while there is one format; commands from other packages
+(`stilo.commands`) can still make any.
+
+## S49 — 2026-12-22 — A folder as a packages forge
+
+- A forge is a web address or a folder (a path or `file://`), with the same
+  commands. The folder holds the protocol's addresses as files,
+  `packages/<owner>/<name>/releases/<tag>`, and `releases/index.json`, the
+  answer of the protocol's list. Where a web forge has no such list, the client
+  tries that file: so a static web server that offers the folder is a forge to
+  read from.
+- `index.json` gives the order and the dates, never the files. A release the
+  list lost is put back last, without a date; if a date is missing and there
+  are several releases, "the latest" is not guessed: Stilo asks for a tag.
+- A release takes its name by a hard link, refused if the name exists; without
+  hard links, by a look and a rename under a `.lock` file.
+- The forge's folder is never created, so an unmounted drive is an error; names
+  that would lead outside it, or that Windows cannot keep, are refused.
+
+*Reason:* D30: Stilo complete without Papiro, offline and with no account. What a
+shared or synchronised folder cannot guarantee is in `docs/forge-protocol.md`.
+
+## S50 — 2026-12-22 — The package's forge: `forge` in `[package]`, `stilo forge`
+
+- `--forge`, then `forge` in the table `[package]` of `stilo.toml`, then
+  `$STILO_FORGE`; no default. `stilo forge set` writes it, `stilo forge` shows it
+  and where it is set. It supersedes S37's "Papiro is the default service".
+- An address with a user name or password is refused. A relative folder stays
+  relative to the package; a folder inside the package is refused, as releases
+  would hold it. `forge set` says that a folder's path goes into every release.
+- **A reference's own references** come from the forge its `stilo.toml` names, if
+  a web address, else from the forge it came from. A folder or a `file://`
+  written by someone else is never opened; the user can add that release by
+  hand.
+
+*Reason:* D30. A web address in another's package is reasonable to follow, as git
+gives credentials only for their own host; a path is about another computer, and
+opening it would let a package choose which local files Stilo reads.
+
+## S51 — 2026-12-22 — References by owner and name, as npm's scoped packages
+
+The founder's choice (2026-12-22), in place of D30's hashes and aliases (to be
+superseded in the coordination folder). Supersedes S32 on the list, the files and
+the names, and S24 on where the library is.
+- `[references]` lists `"<owner>/<name>" = "<tag>"`: one tag of a package, no
+  alias. A release given by its URL has the URL as its value, and its host as
+  owner (`file` for `file://`).
+- It is installed as `references/<owner>/<name>@<tag>.texlz`, the release as it
+  is, and imported as `<owner>/<name>/…`, without the tag, found by the rule of
+  S32 with two segments in place of one. The library is `onlabs/stilo/…`.
+- `stilo refs add <id>` replaces the tag listed; without a tag it takes the
+  latest release and lists its exact tag. No `--as`, no `update`.
+- Two different releases for one file (two forges, or two URLs of one host) are
+  refused. Nothing is written unless everything was fetched.
+- **No hash is recorded**: a release changed on a folder forge is not noticed.
+- **Lists of Stilo 0.13** (`steel = "kci/steel@revA"`) are still read, with their
+  imports (`steel/…`), and never rewritten: releases made then cannot change, and
+  documents import by those names. `stilo refs install` puts the files in the new
+  place and deletes the old ones, unless a document imports one by its path.
+- Stilo gives the library's earlier versions too while their functions are the
+  same (`SAME_LIBRARY`: 0.13.0), so packages and releases made then stay offline.
+
+*Reason:* the owner in the path tells apart the releases that 0.13.0 confused
+(`alice/steel@r1` and `bob/steel@r1` were one file, and a reference silently read
+the other's data), with names people can read in the navigation pane and in an
+import, and nothing new to learn: no hash, no alias, no second command.

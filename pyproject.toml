@@ -18,7 +18,7 @@
 
 [project]
 name = "stilo-cli"
-version = "0.13.0"
+version = "0.14.0"
 description = "Stilo: edit and render a folder of linked Texl documents"
 readme = "README.md"
 license = "MIT"
@@ -26,13 +26,10 @@ license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
-    "markdown-it-py>=3",
-    "nh3>=0.2.17",
     "platformdirs>=4",
     "pytexl>=0.10.0",
     "tomlkit>=0.13",
     "uvicorn>=0.30",
-    "ziamath>=0.12",
 ]
 
 [project.scripts]
@@ -43,9 +40,6 @@ Documentation = "https://www.onlabs.org/manual/"
 Source = "https://github.com/onlabsorg/stilo"
 
 [project.optional-dependencies]
-pdf = [
-    "weasyprint>=70",
-]
 app = [
     "pywebview>=5 ; sys_platform != 'linux'",
     "pywebview[qt]>=5 ; sys_platform == 'linux'",

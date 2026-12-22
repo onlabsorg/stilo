@@ -7,7 +7,8 @@
 functions for other documents to use: material properties, load factors,
 the checks of a design code. Kept in a folder of `references`, it is a
 **reference** of the package: you write it once, and every document of the
-package imports it. About six minutes.
+package imports it. Then you release it, as you would to give it to others.
+About ten minutes.
 <!--{ lb02 : rich }-->
 ## Write a library
 
@@ -52,16 +53,67 @@ With your library, a load of 12.5 kN/m on a span of 6 m gives a moment of
   to open its `index`; double-click it to see what is inside. To change a
   packed package itself, open the file: `stilo serve beams.texlz`. Every
   save writes the file again, as Word does with its files.
-- A released package, on a packages forge, is added with `stilo refs add`:
-  it is listed in `stilo.toml`, installed in `references` as
-  `name@tag.texlz`, and imported by its name, as `stilo/index.texl` is.
-- To release your own package for others, log in to the forge once
-  (`stilo login`), then `stilo release yourname/beams@revA`: it is sent
-  as it is now, never to change again; the next one needs a new tag.
-  `stilo publish --site yourname/beams` puts its web pages online.
 - An address can also be a full web address, `https://…`, of a document on
   another server that allows it.
+<!--{ lb09 : rich }-->
+## Release it
 
+A folder in `references` can change at any time. A **release** cannot: it is a
+package as it was on one day, with a name that says which one, as a drawing
+has a revision. Releases are kept on a **packages forge**: a web server of
+your company, or a plain folder, on your computer or shared. Here you use a
+folder, so there is nothing to sign up for.
+
+In the second terminal, make a folder for the releases, and a package for the
+library, both beside each other in your home folder:
+
+```
+cd ~
+mkdir my-forge
+stilo init beams
+```
+
+Then copy your library into it: the file `index.texl` from the folder
+`references/beams` of this tutorial, over the one in the new folder `beams`.
+(Lesson 11 shows where this tutorial is.) Now say where the package's releases
+go, and make the first one:
+
+```
+cd beams
+stilo forge set ../my-forge
+stilo release you/beams@r1
+```
+
+`you` is the owner, `beams` the name and `r1` the tag. The release never
+changes: after an edit, the next one needs a new tag, as `you/beams@r2`.
+<!--{ lb10 : rich }-->
+## Use the release
+
+**Your turn.** In the terminal, go to the folder of this tutorial and add the
+release to its references:
+
+```
+stilo refs --forge ~/my-forge add you/beams@r1
+```
+
+It is now in `references/you/beams@r1.texlz` and listed in `stilo.toml`.
+Documents import it by its owner and name, without the tag. On the empty line
+just above the check below, press **=** and write:
+
+`texl.import "you/beams" ~> (lib -> bind "released" lib.data)`
+<!--{ lb11 : rich }-->
+
+<!--{ lb12 : formula }-->
+<% tutorial.check (released.moment (10, 4) == 20) %>
+<!--{ lb13 : rich }-->
+- To move to another release, add it: `stilo refs add you/beams@r2` takes the
+  place of `r1`, and no document needs to change. Without a tag, `stilo refs
+  add you/beams` takes the latest.
+- A colleague who can open the same folder uses your releases in the same way.
+  In a shared folder anybody could change a file: Stilo never writes over a
+  release, but it cannot stop others.
+- A forge on a web server also knows who may release what: log in once with
+  `stilo login` and its address.
 More in the manual: [Documents and imports](https://www.onlabs.org/manual/templates/documents.html)
 and [Packages and references](https://www.onlabs.org/manual/editor/projects.html).
 <!--{ lb08 : rich }-->

@@ -121,15 +121,15 @@ def init(args) -> int
 Makes `args.folder` (default: the current folder, created if missing) a
 package: writes `stilo.toml` (S46), with `name` (`--name`, default the
 folder's name) and `stilo_version` (the installed package's version) in
-`[package]`, and the library, `stilo = "onlabs/stilo@<version>"`, in `[references]`
+`[package]`, and the library, `"onlabs/stilo" = "<version>"`, in `[references]`
 (`library_id()`), and `index.texl`, the main document, with the name as its
 title in a `rich` cell (`index()`), creates `references/`, and writes `TEXL_LIB` packed
-there, `references/stilo@<version>.texlz` (`library_file()`,
-`library_archive()`, deterministic; S24, S32). An existing file is left as
+there, `references/onlabs/stilo@<version>.texlz` (`library_file()`,
+`library_archive()`, deterministic; S24, S51). An existing file is left as
 it is. In a folder that is already a package (`complete_package`), it
 leaves `stilo.toml` as it is, adds no `index.texl` (`--name` is ignored, with a note) but for
-listing the library if it lists no `stilo`, installs the listed library if
-it is this Stilo's and missing (`add_library`), and says how to move off
+listing the library if it is not listed, installs the listed library if
+it is Stilo's own (`is_bundled`) and missing (`add_library`), and says how to move off
 an old `references/stilo.texlz` or `references/stilo/` if there is one;
 with nothing to add it says so. It returns 0 in both cases, 1 only if a file
 cannot be written or `stilo.toml` is not valid TOML. A `package.texl` left by
@@ -143,61 +143,70 @@ The work is done by `make_package(folder, name)` in `package.py`, which
 def refs(args) -> int
 ```
 
-`stilo refs [--package DIR] [--forge URL] [list|add|remove|install]`
-(`refs.py`; S32): the references of the package around `--package`
-(default: the current folder). `list` (the default) prints each listed
-reference, its id and its file, marking those not installed; `add <ref-id>
-[--as NAME]` installs the release and its own references and lists it (a
-new tag replaces the old one); `remove <name>` unlists it; `install`
-fetches what is listed and missing. `add` and `remove` then delete the
-files of `references/` that were used and no longer are (`Package.prune`).
-A forge id is fetched from `--forge` or `$STILO_FORGE`
-([forge protocol](forge-protocol.md)), a URL as it is (`http(s)://`,
-`file://`); `onlabs/stilo@<this version>` is the bundled library
-(`is_bundled`). A fetched file must open as a packed package with
-`stilo.toml` at its root. Problems in the list (`check_list`) are
-reported on standard error. Returns 1 when a reference cannot be fetched,
-an id or `stilo.toml` cannot be read, or the folder is in no package. The rule that finds
-a reference by its name is `stilo.server.refs` ([Packages](packages.md#references-by-name)).
+`stilo refs [--package DIR] [--forge FORGE] [list|add|remove|install]`
+(`refs.py`; S32, S51): the references of the package around `--package`
+(default: the current folder). What each action does for the user is in
+[Packages](packages.md#stilo-init-and-stilo-refs). The work is in `Package`:
 
-Forge requests (fetching, too) send the credentials git keeps for the
-forge (`stilo login`), so private releases can be fetched.
+- `installed(listed)` walks the listed references and their own through the
+  files that are there (`Installed`: each file with its sources, what is
+  missing, and the files Stilo 0.13 made).
+- `install(refs, report, others, before)` walks them fetching what is missing
+  or damaged, and writes only when everything is there; two different releases
+  for one file are refused.
+- `prune(before, report)` deletes the files that were used and no longer are,
+  and those of Stilo 0.13 that no document imports by their path
+  (`replaced`); nothing while a reference is missing.
+- `reference_files()` gives the installed references, a reference's own
+  included: what `stilo build` and `stilo release` leave out.
 
-## `release`, `publish`, `login`
+A `Wanted` is a reference with the forge it is fetched from and whether the
+user's own package lists it; `references_of` gives those of a packed package,
+from the forge it names, if on the web, else the one it came from. `fetch`
+opens no `file://` listed by another's package. `onlabs/stilo` is the bundled
+library (`is_bundled`). Problems in the list (`check_list`) are reported on
+standard error. Returns 1 when a reference cannot be fetched, an id or
+`stilo.toml` cannot be read, or the folder is in no package. The rule that
+finds a reference by its name is `stilo.server.refs`
+([Packages](packages.md#references-by-name)).
+
+## `forge`, `release`, `login`
 
 ```python
+def forge(args) -> int
 def release(args) -> int
-def publish(args) -> int
 def login(args) -> int
 ```
 
-The publishers (`publish.py`; S37, S40), clients of a packages forge
-([forge protocol](forge-protocol.md)) through `Forge` (`forge.py`). The
-forge is `--forge` or `$STILO_FORGE`.
+In `release.py` (S37, S40, S49, S50), clients of a packages forge
+([forge protocol](forge-protocol.md)) through `forge.py`: `open_forge(address)`
+gives a `Forge` (a web server) or a `FolderForge` (a folder), with the same
+`send_release`, `get_release` and `releases`. `choose_forge(given, home)` says
+which one a package uses: `--forge`, `stilo.toml`, `$STILO_FORGE`, else an
+error that says how to set one.
 
+- `stilo forge [--package DIR] [show | set ADDRESS]` shows the forge in use
+  and where it is set, or writes it in `stilo.toml` (`write_forge`, `tomlkit`:
+  the rest stays). It refuses an address with credentials, a folder that does
+  not exist, and one inside the package.
 - `stilo release <owner>/<name>@<tag> [--package DIR] [--no-tag]` packs
-  the package without its installed references (as `stilo build --format texlz`)
-  and sends it (`PUT …/releases/{tag}`, with its SHA-256). In a git
+  the package without its installed references (as `stilo build`)
+  and sends it. In a git
   repository the package must have no uncommitted changes, and the
   commit is then tagged `<name>@<tag>` and the tag pushed to `origin`, if
   any; a tag that exists already stops it before sending. A release that
   exists on the forge (`409`) is refused: releases never change.
-- `stilo publish [FOLDER] (--site OWNER/NAME | --branch BRANCH) [--strict]`
-  builds the site (`stilo build --format html`, in a temporary folder) and
-  publishes it: as a zip to the forge (`PUT /sites/{owner}/{name}`), or
-  as one commit on top of `BRANCH` of `origin`, pushed (`push_to_branch`:
-  a temporary index and `commit-tree`, so the working copy, the index and
-  the current branch are not touched). A document that cannot be loaded,
-  or with `--strict` one that returns undefined values, publishes
-  nothing.
 - `stilo login [FORGE] [--user NAME] [--forget]` asks for a user name and
   a token, checks them (`GET /whoami`; a forge without it keeps them
   unchecked, with a warning) and has git keep them (`git credential
   approve`), per forge, as git keeps those of a git host. Without a
   credential helper set in git it refuses, saying how to set one. Stilo
-  never writes credentials itself.
+  never writes credentials itself. A folder needs no login, and it says so.
 
-A `401` from the forge says to run `stilo login`.
+Every request to a web forge, fetching too, sends the credentials git keeps
+for it. They go to that server only: a redirect to another scheme, host or port
+goes without them (`_Redirects`; `urllib` alone sends them on). A `401` says to
+run `stilo login`.
 
 ## `changes`, `clone`, `remote`
 
@@ -238,83 +247,28 @@ included; git itself keeps the address as given, in `.git/config`.
 The same operations reach the web app through the server extension
 `changes` ([protocol](protocol.md#version-control-extension-changes)).
 
-## `build`, `pack`
+## `build`
 
 ```python
-def build(args) -> int            # builders/__init__.py
-class Builder: name, help, add_arguments, run
+def build(args) -> int
 ```
 
-`stilo build [path] [--format FORMAT] [-o OUT]` (S34, S38, S47) runs
-the **builder** of the format (`-f`; `texlz` by default) on the path:
-a package, a folder or a document; without one, the **current
-package** (`current_package`: the nearest folder at or above the
-current folder that holds `stilo.toml`, or the current folder if none
-does). Each builder is a `Builder` (as a command is a `Command`):
-Stilo's own in `BUILDERS`, then those of other packages, from the
-entry-point group `stilo.builders` (`plugin_builders`: sorted by name;
-clashes, broken ones and non-`Builder`s skipped with a warning).
-`Builder` and `BUILDERS` are public (`stilo.cli.__all__`).
+`stilo build [path] [-o FILE] [--with-references]` (`build.py`; S23, S48)
+packs a package into one file, `<folder>.texlz` next to the folder; without a
+path, the **current package** (`current_package`: the nearest folder at or
+above the current folder that holds `stilo.toml`, or the current folder if none
+does). The work, and what goes in, is `pack_package` in the server's
+`archive.py` ([Packed packages](server.md#packed-packages-archivepy)), so the
+same files always give the same bytes; the output is left out when it is
+inside the folder, and so are the installed references, a reference's own
+included (`Package.reference_files`), unless `--with-references`: who uses the
+package installs them (`stilo refs install`). It prints the number of files and
+the SHA-256 of the result. Returns 1 for a folder that is not a package or an
+output that cannot be written.
 
-`stilo build` adds the path and `-o` (`path_arguments`) and `--format`;
-a builder's `add_arguments` adds only **options** (no positional
-argument), into one group of the parser, and its `run` gets them with
-`args.path` (a path, never `None`) and `args.output` (`None` for the
-default). An option two builders add with the same flags is one option,
-shared (`--strict`); the help names the formats of each. An option the
-format does not have is refused (exit 2, nothing built), not ignored.
-
-| Format | Options | Makes |
-|--------|---------|-------|
-| `texlz` | `--with-references` | a packed package (S23), `<folder>.texlz` next to the folder |
-| `html` | `--strict` | a document: one page that stands alone, `<name>.html`; a folder: a static site, `<folder>-html/` |
-| `pdf` | `--strict` | a document: `<name>.pdf`; a folder: `<folder>-pdf/`, one PDF per document |
-
-`stilo pack [path] [-o FILE] [--with-references]` is `stilo build --format
-texlz` (`builders/texlz.py`). The work, and
-what goes in, is `pack_package` in the server's `archive.py`
-([Packed packages](server.md#packed-packages-archivepy)), so the same
-files always give the same bytes; the output is left out when it is
-inside the folder, and so are the installed references the package
-lists (`references/<name>@<tag>.texlz`, S32) unless `--with-references`:
-who uses the package installs them (`stilo refs install`). It prints the
-number of files and the SHA-256 of the result. Returns 1 for a folder
-that is not a package or an output that cannot be written.
-
-`html` and `pdf` render in Python (S38), with `create_engine()`, as
-`stilo render` does:
-
-- `builders/cells.py` splits a document into cells and finds what each
-  output (`parse_cells`, `output_spans`): the rules of the editor's
-  `document.js` on the file's text.
-- `builders/page.py` makes the HTML of each cell as its type shows it
-  (`viewHtml`): `markdown`, `rich`, `table` and `data` as Markdown, the
-  others as they are; sanitised with nh3 (`sanitize`: no scripts,
-  handlers, forms or `javascript:`; SVG kept); hidden cells left out;
-  undefined values marked as in the editor (`.undefined-value`, the
-  description as hover text); each table in a `.table-box`; relative
-  links to `*.texl` made links to `*.html` (or `*.pdf`). `page_html`
-  wraps it in a page; `stylesheet()` is `assets/style.css`, the editor's
-  typography in its light colours, with the document font
-  (`assets/fonts/`, OFL).
-- `builders/markdown.py`: markdown-it (CommonMark, tables,
-  strikethrough, raw HTML), equations by the rules of `math.js` (`$…$`,
-  `$$…$$`, amounts of money stay text), typeset by ziamath as SVG sized
-  in ems; captions moved into their tables.
-- `builders/site.py` (`html`): a folder's documents and files are those
-  a `.texlz` would hold (`package_files`, less the output); pages at the
-  same paths, other files copied, the style and fonts once in `_stilo/`.
-  An existing output folder is replaced only if it is an earlier build
-  (it has `_stilo/` or `.stilo-build`); the output may not be the folder
-  or hold it.
-- `builders/pdf.py`: prints each page with WeasyPrint, the optional
-  dependency `stilo-cli[pdf]` (without it: a message saying how to
-  install it). Its URL fetcher reads data URLs, web addresses and files
-  under the user's home folder with no hidden segment.
-
-A document that cannot be loaded is reported and the others built (exit
-1); undefined values are counted on standard error, and fail the build
-with `--strict`.
+HTML and PDF builds, `--format`, `stilo pack` and `stilo publish` are gone
+(S48): each says so, or what to use, and returns 2 (`REMOVED` in
+`commands.py`).
 
 ## `create_engine`
 
@@ -363,8 +317,9 @@ server ([Editing a packed package](server.md#editing-a-packed-package-packedpy))
 closed when the server stops. `packed_reference` gives the references
 the package lists but the file does not hold: the library this Stilo
 bundles, the installed file in a `references/` folder at or above the
-file's folder, or the release (a URL, or on `$STILO_FORGE`, as `stilo refs
-install` fetches it); those still missing are named on standard error.
+file's folder, or the release (a web address, or on the forge the file's
+`stilo.toml` names, if that is a web address, else `$STILO_FORGE`; a folder or
+a `file://` in it is not opened); those still missing are named on standard error.
 Returns 1 for a file that is not a packed package.
 
 Ctrl+C stops the server. uvicorn shuts down cleanly, then re-raises the
@@ -545,7 +500,12 @@ it writes to a temporary folder. `tests/cli/test_tutor.py` covers `stilo
 tutor`: copy, reuse, reset, refusals, the version check (with `run_server`
 replaced), and the real command serving the index in a subprocess.
 `tests/cli/test_web.py` covers Ctrl+C in `run_server`.
-`tests/cli/test_pack.py` covers `stilo pack` and `pack_package`: the
+`tests/cli/test_refs_command.py` and `test_refs_owners.py` cover `stilo refs`,
+`test_folder_forge.py` a folder as a forge, `stilo forge` and the full cycle
+with no server, `test_forge_redirects.py` that credentials stay with their
+server, `test_release.py` `stilo release` and `stilo login` against a fake
+forge.
+`tests/cli/test_pack.py` covers `stilo build` and `pack_package`: the
 same bytes from the same files (other times and permissions), sorted
 entries with fixed dates and permissions, hidden entries, links and
 git-ignored files left out by the rules of S26 (the enclosing
