@@ -291,3 +291,15 @@ def test_serve_turns_versions_on_in_a_repository(mine, tmp_path):
     from stilo.cli.commands import builtin_extensions
     assert [e.id for e in builtin_extensions(mine.folder)] == ["changes"]
     assert builtin_extensions(tmp_path) == []
+
+
+def test_a_folder_that_does_not_exist_is_named(tmp_path, capsys, monkeypatch):
+    assert main(["changes", "--dir", str(tmp_path / "gone")]) == 1
+    assert f"{tmp_path / 'gone'}: no such folder" in capsys.readouterr().err
+    (tmp_path / "file.txt").write_text("")
+    assert main(["changes", "--dir", str(tmp_path / "file.txt")]) == 1
+    assert "no such folder" in capsys.readouterr().err
+    # A missing git is still called that
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert main(["changes", "--dir", str(tmp_path)]) == 1
+    assert "git is not installed" in capsys.readouterr().err

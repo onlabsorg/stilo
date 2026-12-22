@@ -74,3 +74,29 @@ def test_references_not_found_are_named(home, served, capsys, monkeypatch):
     assert main(["build", str(home / "p"), "-o", str(home / "elsewhere.texlz")]) == 0
     assert main(["serve", str(home / "elsewhere.texlz")]) == 0
     assert "references not found, their imports fail: acme/steel" in capsys.readouterr().err
+
+
+def test_references_not_found_say_which_forge_was_asked(home, served, capsys, monkeypatch):
+    """`$STILO_FORGE` is advised only where it would help: not when it is
+    set, nor when the file names a forge of its own, which wins."""
+    assert main(["init", str(home / "p")]) == 0
+    manifest = home / "p/stilo.toml"
+    manifest.write_text(manifest.read_text().replace("[references]", '[references]\n"acme/steel" = "A"'))
+    packed = home / "elsewhere.texlz"
+
+    def warning():
+        assert main(["build", str(home / "p"), "-o", str(packed)]) == 0
+        capsys.readouterr()
+        assert main(["serve", str(packed)]) == 0
+        return capsys.readouterr().err
+
+    monkeypatch.delenv("STILO_FORGE", raising=False)
+    assert "set STILO_FORGE" in warning()
+    (home / "forge").mkdir()
+    monkeypatch.setenv("STILO_FORGE", str(home / "forge"))
+    said = warning()
+    assert f"the forge {home / 'forge'} did not give them" in said and "stilo login" not in said
+    assert main(["forge", "--package", str(home / "p"), "set", "http://127.0.0.1:1"]) == 0
+    said = warning()
+    assert "the forge http://127.0.0.1:1 did not give them" in said and "stilo login" in said
+    assert "STILO_FORGE" not in said

@@ -58,8 +58,12 @@ def open_target(path: Path, web: Path) -> Target:
             raise TargetError(str(e)) from e
         warnings = []
         if storage.missing:
+            address = packed_forge(path)
+            tried = f"the forge {address} did not give them: log in to it with stilo login if it needs that, or " \
+                if address and is_web(address) else f"the forge {address} did not give them: " if address else ""
+            otherwise = "" if address else f", or, if they are on a packages forge, set {FORGE_ENV} to it"
             warnings.append(f"references not found, their imports fail: {', '.join(storage.missing)} "
-                            "(install them next to the file, in references/, or set STILO_FORGE)")
+                            f"({tried}install them next to the file, in references/{otherwise})")
         return Target(path, create_app(storage, web), "packed", read_only=storage.read_only_reason,
                       warnings=warnings, close=storage.close)
     if path.is_file() and path.suffix == DOCUMENT_SUFFIX:
@@ -87,6 +91,16 @@ def not_installed(folder: Path) -> list[str]:
         if names else []
 
 
+def packed_forge(file: Path) -> str | None:
+    """The forge a packed package gets its references from: the one it
+    names, if that is a web address, else `$STILO_FORGE`, if set."""
+    try:
+        named = check_address(read_forge(Archive(file.read_bytes()).read(MANIFEST).decode("utf-8", "replace")) or "")
+    except (OSError, ArchiveError, ForgeError):
+        named = ""
+    return named if is_web(named) else os.environ.get(FORGE_ENV)
+
+
 def packed_reference(file: Path):
     """How a packed package being edited gets the references it lists but
     does not hold: the library this Stilo bundles, the installed file in a
@@ -94,13 +108,6 @@ def packed_reference(file: Path):
     web address, or on the forge: the file's own, if that is a web address,
     else `$STILO_FORGE`). A folder or a `file://` in it is not opened: the
     file may come from someone else."""
-    def forge():
-        try:
-            named = check_address(read_forge(Archive(file.read_bytes()).read(MANIFEST).decode("utf-8", "replace")) or "")
-        except (OSError, ArchiveError, ForgeError):
-            named = ""
-        return named if is_web(named) else os.environ.get(FORGE_ENV)
-
     def fetch(name, ref):
         if is_bundled(ref):
             return library_archive()
@@ -112,7 +119,7 @@ def packed_reference(file: Path):
             if folder == top:
                 break
         try:  # its release, as stilo refs install fetches it
-            return fetch_release(Wanted(ref, forge(), own=False))
+            return fetch_release(Wanted(ref, packed_forge(file), own=False))
         except RefsError:
             return None
     return fetch

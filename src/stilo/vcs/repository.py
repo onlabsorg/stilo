@@ -103,7 +103,10 @@ def run_git(args: list[str], cwd: Path | None = None, config: list[str] = (),
     try:
         return subprocess.run(["git", *options, *args], cwd=cwd, capture_output=True, text=True,
                               input=input, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
-    except FileNotFoundError:
+    except (FileNotFoundError, NotADirectoryError):
+        # Python says the same of a missing git and of a missing folder to run it in
+        if cwd is not None and not Path(cwd).is_dir():
+            raise NotFound(f"{cwd}: no such folder") from None
         raise GitFailed("git is not installed: Stilo keeps versions with git") from None
 
 

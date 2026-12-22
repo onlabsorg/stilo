@@ -32,6 +32,10 @@ change the interfaces.
   redirects to another server.
 - **Fixed**: `stilo build` and `stilo release` packed the references of a
   package's references; now they leave out every installed reference.
+- **Fixed**: two misleading messages. `stilo serve` of a `.texlz` whose
+  references are not found names the forge it asked, instead of always advising
+  to set `STILO_FORGE`; `stilo changes --dir` with a folder that does not exist
+  says so, instead of "git is not installed".
 - **Removed, for now**: web sites and PDF. `stilo publish`, `stilo build
   --format`, the extra `stilo-cli[pdf]`, and builders from other packages
   (`Builder`, `BUILDERS`, the entry-point group `stilo.builders`). `stilo build
