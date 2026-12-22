@@ -927,6 +927,11 @@ sites (both removed after 0.13.0).
   npm, with the changes since 0.13.0 (those of 2026-12-22 above: references
   by owner and name, a folder as a packages forge, web pages, PDF and
   publishing removed, clearer messages and buttons).
+- 2026-12-22: **0.14.1 released**: tagged `v0.14.1`, published on PyPI and
+  npm. Corrections only: the tutorial's links to the manual's page on
+  packages and references, and the name of the steel reference in the
+  examples. The Stilo library is the same as in 0.14.0, so packages made
+  with 0.14.0 need no change.
 
 ## Known limitations
 
