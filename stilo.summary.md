@@ -923,6 +923,10 @@ sites (both removed after 0.13.0).
   and New folder buttons of the navigation pane are greyed out, with the
   reason, where nothing can be added, and disappear when an extension hides
   their commands, as in a read-only review viewer. Not released yet.
+- 2026-12-22: **0.14.0 released**: tagged `v0.14.0`, published on PyPI and
+  npm, with the changes since 0.13.0 (those of 2026-12-22 above: references
+  by owner and name, a folder as a packages forge, web pages, PDF and
+  publishing removed, clearer messages and buttons).
 
 ## Known limitations
 
