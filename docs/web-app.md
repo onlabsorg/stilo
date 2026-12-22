@@ -668,8 +668,8 @@ stilo.commands.list();                  // in the order added: the menu bar
 ```
 
 A command whose `enabled` returns a text (the reason) or `false` does not
-apply now: the menus and the menu bar show it greyed out, with the reason
-as hover text, and `run` does not run it but says in the status "Save is
+apply now: the menus, the menu bar and the navigation pane's buttons (New
+document, New folder) show it greyed out, with the reason as hover text, and `run` does not run it but says in the status "Save is
 not available: …". Stilo's own: Save and the editor commands that change
 the document (`changes` in `editorCommands()`) do not apply to a read-only
 document; Rename, Move to… and Delete not to a read-only item, nor to a

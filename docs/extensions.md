@@ -136,7 +136,7 @@ details of each service.
 | Put a badge on a panel's button, Stilo's too | `panels.setBadge(id, badge)`, `null` to remove it; called as often as needed | `dispose` |
 | Replace a panel, Stilo's too | `panels.replace("comments", panel)`; disposing brings the old one back | `dispose` |
 | Hide a panel, Stilo's too | `panels.hide("variables")`: no button in the rail, nothing shown if it is opened; `topBar`, `status` and `views` have `hide` too (API 1.1) | `dispose` |
-| Hide a command, Stilo's too | `commands.hide("new-document")`: left out of the menu bar and the menus, its keys do not run it. A command that only does not apply now is better greyed out with its reason (`enabled`); hide what a front end never offers (API 1.1) | `dispose` |
+| Hide a command, Stilo's too | `commands.hide("new-document")`: left out of the menu bar, the menus and the navigation pane's buttons, its keys do not run it. A command that only does not apply now is better greyed out with its reason (`enabled`); hide what a front end never offers (API 1.1) | `dispose` |
 | Add to the top bar (a button that runs an action, a user's name) | `topBar.register({id, order, render})` | `dispose` |
 | Show your own brand at the top left, in place of "¶stilo" | `topBar.setBrand(stilo => html\`<a href="/" title="Home">Papiro</a>\`)`: readable text, a link with a `title`; it keeps the brand's style, a link its colour. The latest set shows; disposing it brings back the one before | `dispose` |
 | Add to the status line | `status.register({id, order, render})`; the line shows only with items | `dispose` |
@@ -317,11 +317,12 @@ Each sketch uses the public API alone.
     read-only (the editor too, and every command that would change one
     greys out with that reason); `commands.hide` takes away what a viewer
     never offers (Save, New document…, New file…, New folder…, Upload files…,
-    Rename, Duplicate, Move to…, Delete); `panels.hide("variables")`
-    keeps only the panels a reviewer needs; `topBar.setBrand` and
+    Rename, Duplicate, Move to…, Delete); `panels.hide` of
+    `variables`, `changes.history` and `changes.conflicts` keeps only the
+    panels a reviewer needs; `topBar.setBrand` and
     `panels.register` add the platform's brand and its Threads panel
     (Validation 11). The server need not offer more than `files` and
-    `tree`, and the History panel shows only with `changes`.
+    `tree`; the versions panels exist only if it offers `changes`.
     `web/test/review-viewer.test.js` builds it.
 
 ## Example: review notes on a packed package

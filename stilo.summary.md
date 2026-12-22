@@ -917,6 +917,12 @@ sites (both removed after 0.13.0).
   included. Not released yet.
 - 2026-12-22: **next version number, 0.14.0**, set in the Python project, the
   web app's package and the version the server reports. Not released yet.
+- 2026-12-22: **clearer messages and buttons**: opening a packed package whose
+  references are not found names the forge that was asked, and `stilo changes`
+  and `stilo remote` on a folder that does not exist say so. The New document
+  and New folder buttons of the navigation pane are greyed out, with the
+  reason, where nothing can be added, and disappear when an extension hides
+  their commands, as in a read-only review viewer. Not released yet.
 
 ## Known limitations
 

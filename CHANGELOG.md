@@ -36,6 +36,9 @@ change the interfaces.
   references are not found names the forge it asked, instead of always advising
   to set `STILO_FORGE`; `stilo changes --dir` with a folder that does not exist
   says so, instead of "git is not installed".
+- **Fixed**: the navigation pane's New document and New folder buttons are
+  greyed out, with the reason, where nothing can be added (a read-only folder),
+  and gone when an extension hides their commands.
 - **Removed, for now**: web sites and PDF. `stilo publish`, `stilo build
   --format`, the extra `stilo-cli[pdf]`, and builders from other packages
   (`Builder`, `BUILDERS`, the entry-point group `stilo.builders`). `stilo build

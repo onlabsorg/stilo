@@ -258,7 +258,7 @@ export class NavPane extends LitElement {
         this._menu = null;
         this._naming = null;
         this._shownTree = null;
-        this._stilo = new StiloController(this, (stilo) => [stilo.tree, stilo.router, stilo.document, stilo.menus, stilo.commands, stilo.keys]);
+        this._stilo = new StiloController(this, (stilo) => [stilo.tree, stilo.router, stilo.document, stilo.menus, stilo.commands, stilo.keys, stilo.info]);
     }
 
     get _services() {
@@ -504,12 +504,19 @@ export class NavPane extends LitElement {
         </ul>`;
     }
 
-    /** A button of the header. No node: the command chooses from the current item. */
+    /** A button of the header, for a command: none if it is hidden, greyed
+     * out with the reason if it does not apply now (a click tells it in the
+     * status). No node: the command chooses from the current item. */
     _headerButton(id, label, icon) {
+        const { commands } = this._services;
+        if (!commands.get(id)) return "";
+        const reason = commands.disabledReason(id, { node: null });
         return html`<button
             class="icon-button"
-            title=${label}
+            data-command=${id}
+            title=${reason ? `${label}: ${reason}` : label}
             aria-label=${label}
+            aria-disabled=${reason !== null ? "true" : "false"}
             @click=${() => this._run(id, null)}
         >
             ${icon}

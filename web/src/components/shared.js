@@ -38,6 +38,14 @@ export const base = css`
         background: var(--hover);
         color: var(--text);
     }
+    button.icon-button[aria-disabled="true"] {
+        opacity: 0.45;
+        cursor: default;
+    }
+    button.icon-button[aria-disabled="true"]:hover {
+        background: none;
+        color: inherit;
+    }
     button.icon-button[aria-pressed="true"] {
         background: var(--active);
         color: var(--accent);
