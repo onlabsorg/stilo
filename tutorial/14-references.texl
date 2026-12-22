@@ -115,7 +115,7 @@ just above the check below, press **=** and write:
 - A forge on a web server also knows who may release what: log in once with
   `stilo login` and its address.
 More in the manual: [Documents and imports](https://www.onlabs.org/manual/templates/documents.html)
-and [Packages and references](https://www.onlabs.org/manual/editor/projects.html).
+and [Packages and references](https://www.onlabs.org/manual/editor/packages.html).
 <!--{ lb08 : rich }-->
 ## The end
 

@@ -89,7 +89,7 @@ change every document of the folder. By default it accepts connections from
 your own computer only. Keep it that way, unless you put your own access
 control in front of it.
 
-More in the manual: [Packages and references](https://www.onlabs.org/manual/editor/projects.html),
+More in the manual: [Packages and references](https://www.onlabs.org/manual/editor/packages.html),
 [stilo init](https://www.onlabs.org/manual/cli/init.html) and
 [stilo serve](https://www.onlabs.org/manual/cli/serve.html).
 <!--{ pr05 : rich }-->

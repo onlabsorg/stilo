@@ -7,7 +7,8 @@ Mezzanine floor beam — document MZ-002, revision B. The design data of the
 [design report](beam-check.texl): codes, structure, materials, loads,
 combinations and acceptance criteria. The
 [calculation note](analysis.texl) imports them from here. Steel data come
-from the reference `steel`, installed as `references/steel@revA.texlz`.
+from the reference `onlabs/steel`, installed as
+`references/onlabs/steel@revA.texlz`.
 <% texl.import("onlabs/steel") ~> (lib -> bind "steel" lib.data) %>
 <!--{ bd02 : rich }-->
 ## 1 Codes and standards
