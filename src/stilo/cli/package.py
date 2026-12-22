@@ -37,7 +37,7 @@ LIBRARY = f"{LIBRARY_OWNER}/{LIBRARY_NAME}"
 # The library's earlier versions this Stilo gives too: those whose functions
 # are the same. When the library changes, keep here only what still holds,
 # and ship the older one if packages list it (S51).
-SAME_LIBRARY = {"0.13.0"}
+SAME_LIBRARY = {"0.13.0", "0.14.0"}
 
 # The packed packages the loader opened, kept until their file changes
 ARCHIVES = Archives()

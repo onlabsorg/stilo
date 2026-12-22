@@ -4,6 +4,15 @@ All notable changes to Stilo are listed here, newest first. Versions follow
 [semantic versioning](https://semver.org/); before 1.0, any version may
 change the interfaces.
 
+## 0.14.1 — 2026-12-22
+
+- **Tutorial:** lessons 12 and 14 link to the manual's page *Packages and
+  references* at its present address.
+- **Examples:** the steel package and the beam's basis of design name the
+  reference as documents import it since 0.14.0, `onlabs/steel`.
+- The Stilo library is the same as in 0.14.0: packages that list
+  `"onlabs/stilo" = "0.14.0"` (or `"0.13.0"`) need no change.
+
 ## 0.14.0 — 2026-12-22
 
 - **References by owner and name.** `stilo.toml` lists a reference as
